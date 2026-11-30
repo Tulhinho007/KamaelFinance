@@ -12576,13 +12576,23 @@ export async function createCommitmentAction(input: {
     });
   }
 
+  safeRevalidatePath("/contas");
   safeRevalidatePath("/despesas");
   safeRevalidatePath("/cartoes");
   safeRevalidatePath("/dashboard");
   safeRevalidatePath("/compromissos");
   safeRevalidatePath("/historico-pagamentos");
 
-  return created;
+  // Retorna objeto plano (sem Prisma.Decimal / Date bruto) para evitar erro de serialização no Next.js
+  return {
+    success: true,
+    id: created.id,
+    description: created.description,
+    amount: Number(created.amount),
+    walletId: created.walletId,
+    competenceMonth: created.competenceMonth,
+    competenceYear: created.competenceYear,
+  };
 }
 
 export async function payCommitmentAction(input: {
@@ -12594,145 +12604,164 @@ export async function payCommitmentAction(input: {
   faturaId?: string;
   deductFromBalance?: boolean;
 }) {
-  const userId = await getActiveUserId();
-  const shouldDeduct = input.deductFromBalance !== false;
+  try {
+    const userId = await getActiveUserId();
+    if (!userId) {
+      return { success: false, error: "Sessão expirada. Faça login novamente para confirmar o pagamento." };
+    }
 
-  // Se for uma Fatura de Cartão de Crédito
-  const isInvoice = Boolean(input.faturaId || input.commitmentId.startsWith("invoice-"));
-  if (isInvoice) {
-    let cardWalletId = "";
-    let month = 0;
-    let year = 0;
+    const shouldDeduct = input.deductFromBalance !== false;
 
-    if (input.faturaId && input.faturaId.includes(":")) {
-      const parts = input.faturaId.split(":");
-      cardWalletId = parts[0];
-      month = Number(parts[1]);
-      year = Number(parts[2]);
-    } else if (input.commitmentId.startsWith("invoice-")) {
-      const raw = input.commitmentId.replace("invoice-", "");
-      const lastDash = raw.lastIndexOf("-");
-      const secondLastDash = raw.lastIndexOf("-", lastDash - 1);
-      if (secondLastDash !== -1 && lastDash !== -1) {
-        cardWalletId = raw.substring(0, secondLastDash);
-        month = Number(raw.substring(secondLastDash + 1, lastDash));
-        year = Number(raw.substring(lastDash + 1));
+    // Se for uma Fatura de Cartão de Crédito
+    const isInvoice = Boolean(input.faturaId || input.commitmentId.startsWith("invoice-"));
+    if (isInvoice) {
+      let cardWalletId = "";
+      let month = 0;
+      let year = 0;
+
+      if (input.faturaId && input.faturaId.includes(":")) {
+        const parts = input.faturaId.split(":");
+        cardWalletId = parts[0];
+        month = Number(parts[1]);
+        year = Number(parts[2]);
+      } else if (input.commitmentId.startsWith("invoice-")) {
+        const raw = input.commitmentId.replace("invoice-", "");
+        const lastDash = raw.lastIndexOf("-");
+        const secondLastDash = raw.lastIndexOf("-", lastDash - 1);
+        if (secondLastDash !== -1 && lastDash !== -1) {
+          cardWalletId = raw.substring(0, secondLastDash);
+          month = Number(raw.substring(secondLastDash + 1, lastDash));
+          year = Number(raw.substring(lastDash + 1));
+        }
+      }
+
+      if (!cardWalletId || !month || !year) {
+        return { success: false, error: "Identificador da fatura de cartão inválido." };
+      }
+
+      const card = await prisma.wallet.findFirst({
+        where: { id: cardWalletId, userId },
+      });
+      if (!card) {
+        return { success: false, error: "Cartão de crédito não encontrado." };
+      }
+
+      const cardPurchases = await getCardInvoiceTransactions(cardWalletId, month, year);
+
+      const totalInvoiceAmount = cardPurchases.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      const targetWalletId = shouldDeduct ? input.contaBancariaId : undefined;
+      if (shouldDeduct && !targetWalletId) {
+        return { success: false, error: "Selecione a conta corrente para debitar o pagamento da fatura." };
+      }
+
+      await payCardInvoiceAction(
+        cardWalletId,
+        month,
+        year,
+        totalInvoiceAmount,
+        targetWalletId,
+        input.dataBaixa,
+        shouldDeduct
+      );
+
+      safeRevalidatePath("/contas");
+      safeRevalidatePath("/cartoes");
+      safeRevalidatePath("/cartoes/" + cardWalletId);
+      safeRevalidatePath("/despesas");
+      safeRevalidatePath("/dashboard");
+      safeRevalidatePath("/compromissos");
+
+      return { success: true };
+    }
+
+    const tx = await prisma.transaction.findFirst({
+      where: {
+        id: input.commitmentId,
+        OR: [{ userId }, { wallet: { userId } }],
+      },
+      include: { wallet: true },
+    });
+
+    if (!tx) {
+      return { success: false, error: "Compromisso não encontrado no banco de dados. Recarregue a página e tente novamente." };
+    }
+
+    const pDate = parseInputDate(input.dataBaixa);
+
+    let cleanDesc = tx.description;
+    if (cleanDesc.startsWith("Pagamento Boleto: ")) cleanDesc = cleanDesc.replace("Pagamento Boleto: ", "");
+    if (cleanDesc.startsWith("Pagamento: ")) cleanDesc = cleanDesc.replace("Pagamento: ", "");
+
+    const newDesc = "Pagamento Boleto: " + cleanDesc;
+
+    const previousWalletId = tx.walletId;
+    let targetWalletId = tx.walletId;
+    let pm: PaymentMethod = "DEBITO";
+
+    if (shouldDeduct) {
+      if (["SALDO_CONTA", "DEBITO_AUTOMATICO", "PIX"].includes(input.formaPagamento)) {
+        if (!input.contaBancariaId) return { success: false, error: "Selecione a conta corrente para debitar." };
+        targetWalletId = input.contaBancariaId;
+        pm = input.formaPagamento === "PIX" ? "PIX" : "DEBITO";
+      } else if (input.formaPagamento === "CARTAO_CREDITO") {
+        if (!input.cartaoCreditoId) return { success: false, error: "Selecione o cartão de crédito." };
+        targetWalletId = input.cartaoCreditoId;
+        pm = "CREDITO";
+      } else if (input.formaPagamento === "DINHEIRO") {
+        pm = "DINHEIRO";
       }
     }
 
-    if (!cardWalletId || !month || !year) {
-      throw new Error("Identificador da fatura de cartão inválido.");
-    }
+    const tagParts = [
+      "#compromisso",
+      "#pago",
+      shouldDeduct ? "FORMA:" + input.formaPagamento : "FORMA:SEM_DEBITO",
+      "origDesc:" + cleanDesc,
+    ];
+    if (tx.isRecurring) tagParts.push("#mensal");
 
-    const card = await prisma.wallet.findFirst({
-      where: { id: cardWalletId, userId },
+    // 1. Atualiza a transação com a data da baixa, novo status e descrição
+    await prisma.transaction.update({
+      where: { id: tx.id },
+      data: {
+        userId,
+        walletId: targetWalletId,
+        description: newDesc,
+        status: "COMPLETED",
+        paymentDate: pDate,
+        date: pDate,
+        paymentMethod: pm,
+        tags: tagParts.join(" "),
+      },
     });
-    if (!card) {
-      throw new Error("Cartão de crédito não encontrado.");
+
+    // 2. Se debitado de conta corrente e shouldDeduct for true, sincroniza o saldo definitivo do banco
+    if (shouldDeduct && ["SALDO_CONTA", "DEBITO_AUTOMATICO", "PIX"].includes(input.formaPagamento) && targetWalletId) {
+      await syncBankAccountBalance(targetWalletId);
+    }
+    if (previousWalletId && previousWalletId !== targetWalletId) {
+      await syncBankAccountBalance(previousWalletId);
     }
 
-    const cardPurchases = await getCardInvoiceTransactions(cardWalletId, month, year);
-
-    const totalInvoiceAmount = cardPurchases.reduce((sum, t) => sum + Number(t.amount || 0), 0);
-    const targetWalletId = shouldDeduct ? input.contaBancariaId : undefined;
-    if (shouldDeduct && !targetWalletId) {
-      throw new Error("Selecione a conta corrente para debitar o pagamento da fatura.");
-    }
-
-    await payCardInvoiceAction(
-      cardWalletId,
-      month,
-      year,
-      totalInvoiceAmount,
-      targetWalletId,
-      input.dataBaixa,
-      shouldDeduct
-    );
-
-    safeRevalidatePath("/contas");
-    safeRevalidatePath("/cartoes");
-    safeRevalidatePath("/cartoes/" + cardWalletId);
     safeRevalidatePath("/despesas");
+    safeRevalidatePath("/cartoes");
+    if (targetWalletId) {
+      safeRevalidatePath("/cartoes/" + targetWalletId);
+      safeRevalidatePath("/contas/" + targetWalletId);
+    }
     safeRevalidatePath("/dashboard");
+    safeRevalidatePath("/contas");
     safeRevalidatePath("/compromissos");
+    safeRevalidatePath("/historico-pagamentos");
 
     return { success: true };
+  } catch (error: any) {
+    console.error("Erro em payCommitmentAction:", error);
+    return {
+      success: false,
+      error: error?.message || "Erro interno ao registrar o pagamento do compromisso.",
+    };
   }
-
-  const tx = await prisma.transaction.findFirst({
-    where: { id: input.commitmentId, wallet: { userId } },
-    include: { wallet: true },
-  });
-
-  if (!tx) {
-    throw new Error("Compromisso não encontrado.");
-  }
-
-  const pDate = parseInputDate(input.dataBaixa);
-
-  let cleanDesc = tx.description;
-  if (cleanDesc.startsWith("Pagamento Boleto: ")) cleanDesc = cleanDesc.replace("Pagamento Boleto: ", "");
-  if (cleanDesc.startsWith("Pagamento: ")) cleanDesc = cleanDesc.replace("Pagamento: ", "");
-
-  const newDesc = "Pagamento Boleto: " + cleanDesc;
-
-  let targetWalletId = tx.walletId;
-  let pm: PaymentMethod = "DEBITO";
-
-  if (shouldDeduct) {
-    if (["SALDO_CONTA", "DEBITO_AUTOMATICO", "PIX"].includes(input.formaPagamento)) {
-      if (!input.contaBancariaId) throw new Error("Selecione a conta corrente para debitar.");
-      targetWalletId = input.contaBancariaId;
-      pm = input.formaPagamento === "PIX" ? "PIX" : "DEBITO";
-    } else if (input.formaPagamento === "CARTAO_CREDITO") {
-      if (!input.cartaoCreditoId) throw new Error("Selecione o cartão de crédito.");
-      targetWalletId = input.cartaoCreditoId;
-      pm = "CREDITO";
-    } else if (input.formaPagamento === "DINHEIRO") {
-      pm = "DINHEIRO";
-    }
-  }
-
-  const tagParts = [
-    "#compromisso",
-    "#pago",
-    shouldDeduct ? "FORMA:" + input.formaPagamento : "FORMA:SEM_DEBITO",
-    "origDesc:" + cleanDesc,
-  ];
-  if (tx.isRecurring) tagParts.push("#mensal");
-
-  // 1. Atualiza a transação com a data da baixa, novo status e descrição
-  await prisma.transaction.update({
-    where: { id: tx.id },
-    data: {
-      userId,
-      walletId: targetWalletId,
-      description: newDesc,
-      status: "COMPLETED",
-      paymentDate: pDate,
-      date: pDate,
-      paymentMethod: pm,
-      tags: tagParts.join(" "),
-    },
-  });
-
-  // 2. Se debitado de conta corrente e shouldDeduct for true, sincroniza o saldo definitivo do banco
-  if (shouldDeduct && ["SALDO_CONTA", "DEBITO_AUTOMATICO", "PIX"].includes(input.formaPagamento) && targetWalletId) {
-    await syncBankAccountBalance(targetWalletId);
-  }
-
-  safeRevalidatePath("/despesas");
-  safeRevalidatePath("/cartoes");
-  if (targetWalletId) {
-    safeRevalidatePath("/cartoes/" + targetWalletId);
-    safeRevalidatePath("/contas/" + targetWalletId);
-  }
-  safeRevalidatePath("/dashboard");
-  safeRevalidatePath("/contas");
-  safeRevalidatePath("/compromissos");
-  safeRevalidatePath("/historico-pagamentos");
-
-  return { success: true };
 }
 
 export async function payBatchCommitmentsAction(input: {
@@ -12955,59 +12984,108 @@ export async function updateCommitmentAction(input: {
   competenceYear?: number;
   walletId?: string;
 }) {
-  if (input.id.startsWith("invoice-")) {
-    throw new Error("Faturas de cartão de crédito são gerenciadas pelo módulo de cartões e não podem ser editadas manualmente aqui.");
+  try {
+    if (input.id.startsWith("invoice-")) {
+      return {
+        success: false,
+        error: "Faturas de cartão de crédito são gerenciadas pelo módulo de cartões e não podem ser editadas manualmente aqui.",
+      };
+    }
+
+    const userId = await getActiveUserId();
+    if (!userId) {
+      return { success: false, error: "Sessão expirada. Faça login novamente." };
+    }
+
+    const tx = await prisma.transaction.findFirst({
+      where: {
+        id: input.id,
+        OR: [{ userId }, { wallet: { userId } }],
+      },
+    });
+
+    if (!tx) {
+      return { success: false, error: "Compromisso não encontrado no banco de dados." };
+    }
+
+    const parsedAmount = Number(input.amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
+      return { success: false, error: "Informe um valor numérico válido." };
+    }
+
+    const due = input.dueDate ? parseInputDate(input.dueDate) : (tx.dueDate || tx.date || new Date());
+    const isMensal = input.recorrencia === "MENSAL";
+    const dueMonth = due.getUTCMonth() + 1;
+    const dueYear = due.getUTCFullYear();
+    const compMonth = input.competenceMonth || tx.competenceMonth || dueMonth;
+    const compYear = input.competenceYear || tx.competenceYear || dueYear;
+    const compDate = new Date(Date.UTC(compYear, compMonth - 1, 1, 12, 0, 0));
+
+    const isPaid = tx.status === "COMPLETED" || tx.status === "PAID";
+    // Mantém estritamente a descrição digitada pelo usuário, sem inventar prefixos nem nomes novos
+    const newDesc = input.description.trim();
+
+    // Preserva metadados de forma de pagamento caso o compromisso já esteja pago
+    const existingFormaMatch = (tx.tags || "").match(/FORMA:[A-Z_]+/i);
+    const formaTag = existingFormaMatch ? ` ${existingFormaMatch[0]}` : "";
+    const tags =
+      "#compromisso #" +
+      input.tipo.toLowerCase() +
+      " #" +
+      input.recorrencia.toLowerCase() +
+      (isPaid ? ` #pago${formaTag}` : "");
+
+    const oldWalletId = tx.walletId;
+    const targetWalletId = input.walletId || tx.walletId;
+
+    await prisma.transaction.update({
+      where: { id: tx.id },
+      data: {
+        description: newDesc,
+        amount: parsedAmount,
+        dueDate: due,
+        // Se já está pago, preserva a data efetiva do pagamento em vez de sobrescrever pelo vencimento
+        date: isPaid ? (tx.paymentDate || tx.date || due) : due,
+        competenceMonth: compMonth,
+        competenceYear: compYear,
+        competenceDate: compDate,
+        isRecurring: isMensal,
+        recurringDay: due.getUTCDate(),
+        installmentGroupId: tx.installmentGroupId || tx.id,
+        // Se já está pago, preserva o método real (DEBITO/PIX/etc.) em vez de resetar para BOLETO
+        paymentMethod: isPaid ? tx.paymentMethod : (input.tipo === "ASSINATURA" ? "CREDITO" : "BOLETO"),
+        ...(input.walletId ? { walletId: input.walletId } : {}),
+        tags,
+      },
+    });
+
+    // Se o compromisso já foi pago, recalcula o saldo real da conta bancária afetada
+    if (isPaid) {
+      if (targetWalletId) {
+        await syncBankAccountBalance(targetWalletId);
+        safeRevalidatePath("/contas/" + targetWalletId);
+      }
+      if (oldWalletId && oldWalletId !== targetWalletId) {
+        await syncBankAccountBalance(oldWalletId);
+        safeRevalidatePath("/contas/" + oldWalletId);
+      }
+    }
+
+    safeRevalidatePath("/despesas");
+    safeRevalidatePath("/cartoes");
+    safeRevalidatePath("/dashboard");
+    safeRevalidatePath("/contas");
+    safeRevalidatePath("/compromissos");
+    safeRevalidatePath("/historico-pagamentos");
+
+    return { success: true, id: tx.id, amount: parsedAmount };
+  } catch (error: any) {
+    console.error("Erro em updateCommitmentAction:", error);
+    return {
+      success: false,
+      error: error?.message || "Erro ao atualizar compromisso no banco de dados.",
+    };
   }
-
-  const userId = await getActiveUserId();
-
-  const tx = await prisma.transaction.findFirst({
-    where: { id: input.id, wallet: { userId } },
-  });
-
-  if (!tx) throw new Error("Compromisso não encontrado.");
-
-  const due = input.dueDate ? parseInputDate(input.dueDate) : (tx.dueDate || tx.date || new Date());
-  const isMensal = input.recorrencia === "MENSAL";
-  const dueMonth = due.getUTCMonth() + 1;
-  const dueYear = due.getUTCFullYear();
-  const compMonth = input.competenceMonth || dueMonth;
-  const compYear = input.competenceYear || dueYear;
-  const compDate = new Date(Date.UTC(compYear, compMonth - 1, 1, 12, 0, 0));
-
-  const isPaid = tx.status === "COMPLETED" || tx.status === "PAID";
-  // Mantém estritamente a descrição digitada pelo usuário, sem inventar prefixos nem nomes novos
-  const newDesc = input.description.trim();
-
-  const tags = "#compromisso #" + input.tipo.toLowerCase() + " #" + input.recorrencia.toLowerCase() + (isPaid ? " #pago" : "");
-
-  await prisma.transaction.update({
-    where: { id: input.id },
-    data: {
-      description: newDesc,
-      amount: input.amount,
-      dueDate: due,
-      date: due,
-      competenceMonth: compMonth,
-      competenceYear: compYear,
-      competenceDate: compDate,
-      isRecurring: isMensal,
-      recurringDay: due.getUTCDate(),
-      installmentGroupId: tx.installmentGroupId || tx.id,
-      paymentMethod: input.tipo === "ASSINATURA" ? "CREDITO" : "BOLETO",
-      ...(input.walletId ? { walletId: input.walletId } : {}),
-      tags,
-    },
-  });
-
-  safeRevalidatePath("/despesas");
-  safeRevalidatePath("/cartoes");
-  safeRevalidatePath("/dashboard");
-  safeRevalidatePath("/contas");
-  safeRevalidatePath("/compromissos");
-  safeRevalidatePath("/historico-pagamentos");
-
-  return { success: true };
 }
 
 export async function deleteCommitmentAction(commitmentId: string) {
@@ -14177,7 +14255,14 @@ export async function duplicateCommitmentToNextMonthAction(commitmentId: string)
 
   return {
     success: true,
-    duplicated,
+    duplicated: {
+      id: duplicated.id,
+      description: duplicated.description,
+      amount: Number(duplicated.amount),
+      dueDate: safeIsoDate(duplicated.dueDate),
+      competenceMonth: duplicated.competenceMonth,
+      competenceYear: duplicated.competenceYear,
+    },
     targetMonthName,
     targetYear: nextCompYear,
     formattedTarget: `${targetMonthName}/${nextCompYear}`,

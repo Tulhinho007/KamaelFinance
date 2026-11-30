@@ -187,7 +187,15 @@ export async function createSubscriptionAction(data: {
   });
 
   revalidatePath("/assinaturas");
-  return created;
+  revalidatePath("/contas");
+  return {
+    id: created.id,
+    name: created.name,
+    amount: Number(created.amount),
+    dueDay: created.dueDay,
+    category: created.category,
+    defaultWalletId: created.defaultWalletId,
+  };
 }
 
 // 3. Editar assinatura
@@ -219,7 +227,15 @@ export async function updateSubscriptionAction(
   });
 
   revalidatePath("/assinaturas");
-  return updated;
+  revalidatePath("/contas");
+  return {
+    id: updated.id,
+    name: updated.name,
+    amount: Number(updated.amount),
+    dueDay: updated.dueDay,
+    category: updated.category,
+    defaultWalletId: updated.defaultWalletId,
+  };
 }
 
 // 4. Excluir assinatura
@@ -353,8 +369,22 @@ export async function paySubscriptionAction(
   revalidatePath("/despesas");
   revalidatePath("/cartoes");
   revalidatePath("/dashboard");
+  revalidatePath("/contas");
 
-  return { success: true, payment, deductedBalance: shouldDeductBalance };
+  return {
+    success: true,
+    payment: {
+      id: payment.id,
+      subscriptionId: payment.subscriptionId,
+      month: payment.month,
+      year: payment.year,
+      amount: Number(payment.amount),
+      paymentWalletId: payment.paymentWalletId,
+      paymentTransactionId: payment.paymentTransactionId,
+      paidAt: payment.paidAt ? new Date(payment.paidAt).toISOString() : null,
+    },
+    deductedBalance: shouldDeductBalance,
+  };
 }
 
 // 6. Desfazer pagamento de assinatura

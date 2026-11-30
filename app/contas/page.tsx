@@ -590,11 +590,11 @@ export default function GestaoCaixaContasPage() {
   const [savingAdjustment, setSavingAdjustment] = useState<boolean>(false);
 
   // Carregar Dados Consolidados
-  const loadData = async (active = true) => {
+  const loadData = async (showSpinner = true, activeRef?: { current: boolean }) => {
     try {
-      setLoading(true);
+      if (showSpinner) setLoading(true);
       const data = await getGestaoCaixaPageDataAction(selectedYear);
-      if (!active) return;
+      if (activeRef && !activeRef.current) return;
       const loadedAccounts = (data.accounts?.length > 0 ? data.accounts : data.contasBancarias) || [];
       if (loadedAccounts.length > 0) {
         setAccounts((prev) => {
@@ -705,16 +705,16 @@ export default function GestaoCaixaContasPage() {
             sMonth = dbItem.startMonth;
           }
 
-          // Localiza se já existe este mesmo item cadastrado no MESMO mês
-          const match = consolidated.find(
-            (c) => !c.isCardInvoice && c.tipo !== "FATURA_CARTAO" && normalizeBillTitle(c.description) === normTitle && getBillMonth(c) === sMonth
-          );
-          if (match) {
-            match.id = dbItem.id;
-            if (dbItem.walletId) match.walletId = dbItem.walletId;
-            if (dbItem.status === "COMPLETED" || dbItem.status === "PAID" || dbItem.status === "PAGO") {
-              match.status = "PAID";
+          // Evita deduplicar por nome (que escondia registros duplicados e mantinha o valor antigo)
+          const matchById = consolidated.find((c) => c.id === dbItem.id);
+          if (matchById) {
+            matchById.description = dbItem.description;
+            matchById.amount = Number(dbItem.amount || 0);
+            if (dbItem.walletId) {
+              matchById.walletId = dbItem.walletId;
+              matchById.paidWalletId = dbItem.walletId;
             }
+            matchById.status = (dbItem.status === "COMPLETED" || dbItem.status === "PAID" || dbItem.status === "PAGO") ? "PAID" : "PENDING";
           } else {
             consolidated.push({
               id: dbItem.id,
@@ -724,14 +724,16 @@ export default function GestaoCaixaContasPage() {
               tipoLabel: dbItem.tipoLabel || "Boleto / Conta Fixa",
               tipo: dbItem.tipo || "BOLETO",
               bank: getBillBankName(dbItem, loadedAccounts),
+              walletId: dbItem.walletId,
+              paidWalletId: dbItem.walletId,
               dueDay: Number(dbItem.dueDay || 10),
               status: (dbItem.status === "COMPLETED" || dbItem.status === "PAID" || dbItem.status === "PAGO") ? "PAID" : "PENDING",
               startMonth: sMonth,
               month: sMonth,
               competenceMonth: Number(sMonth.split("-")[1]),
               competenceYear: Number(sMonth.split("-")[0]),
-              recorrencia: "UNICO",
-              recorrenciaLabel: "Apenas neste mês",
+              recorrencia: dbItem.recorrencia || "UNICO",
+              recorrenciaLabel: dbItem.recorrenciaLabel || "Apenas neste mês",
             });
           }
         }
@@ -739,17 +741,16 @@ export default function GestaoCaixaContasPage() {
 
       setBills(consolidated);
 
-      // Sincroniza status de pagamento
+      // Sincroniza status de pagamento diretamente com o estado autoritativo do banco
       const freshPaid: Record<string, boolean> = {};
       consolidated.forEach((b) => {
         const m = b.competenceMonth || (b.month ? Number(b.month.split("-")[1]) : 10);
-        if (b.status === "COMPLETED" || b.status === "PAID" || b.status === "PAGO") {
-          freshPaid[b.id] = true;
-          freshPaid[`${b.id}_${m}`] = true;
-        }
+        const isRowPaid = b.status === "COMPLETED" || b.status === "PAID" || b.status === "PAGO";
+        freshPaid[b.id] = isRowPaid;
+        freshPaid[`${b.id}_${m}`] = isRowPaid;
       });
-      setPaidBills((prev) => ({ ...prev, ...freshPaid }));
-      setPaidByMonth((prev) => ({ ...prev, ...freshPaid }));
+      setPaidBills(freshPaid);
+      setPaidByMonth(freshPaid);
 
       setContasBancarias(data.contasBancarias || []);
       setCartoesCredito(data.cartoesCredito || []);
@@ -770,15 +771,15 @@ export default function GestaoCaixaContasPage() {
       setAccounts((prev) => prev);
       setBills((prev) => prev.length > 0 ? prev : []);
     } finally {
-      if (active) setLoading(false);
+      if (!activeRef || activeRef.current) setLoading(false);
     }
   };
 
   useEffect(() => {
-    let active = true;
-    loadData(active);
+    const activeRef = { current: true };
+    loadData(true, activeRef);
     return () => {
-      active = false;
+      activeRef.current = false;
     };
   }, [selectedYear]);
 
@@ -1221,13 +1222,16 @@ export default function GestaoCaixaContasPage() {
     if (isDbUuid || isInvoiceItem(itemToPay)) {
       setPayingCommitment(true);
       try {
-        await payCommitmentAction({
+        const res = await payCommitmentAction({
           commitmentId: itemToPay.id,
           formaPagamento: "SALDO_CONTA",
           contaBancariaId: chosenAccountId,
           dataBaixa: new Date().toISOString().split("T")[0],
           deductFromBalance: true,
         });
+        if (res && res.success === false) {
+          throw new Error(res.error || "Não foi possível salvar o pagamento no servidor.");
+        }
         await loadData(false);
         router.refresh();
       } catch (err: any) {
@@ -1314,20 +1318,22 @@ export default function GestaoCaixaContasPage() {
       };
       setBills((prev) => [newLocalItem, ...prev]);
 
-      try {
-        await createCommitmentAction({
-          description: finalDesc,
-          amount: finalAmount,
-          categoryName: finalCategory,
-          walletId: undefined,
-          bank: "",
-          tipo: "BOLETO",
-          recorrencia: "UNICO",
-          competenceMonth: chosenMonth,
-          competenceYear: selectedYear,
-        });
-      } catch (dbErr) {
-        console.warn("Item gravado localmente, backend:", dbErr);
+      const createdRes = await createCommitmentAction({
+        description: finalDesc,
+        amount: finalAmount,
+        categoryName: finalCategory,
+        walletId: undefined,
+        bank: "",
+        tipo: "BOLETO",
+        recorrencia: "UNICO",
+        competenceMonth: chosenMonth,
+        competenceYear: selectedYear,
+      });
+
+      if (createdRes?.id) {
+        setBills((prev) =>
+          prev.map((b) => (b.id === newBillId ? { ...b, id: createdRes.id, walletId: createdRes.walletId } : b))
+        );
       }
 
       setNewCommitmentModalOpen(false);
@@ -1337,6 +1343,7 @@ export default function GestaoCaixaContasPage() {
       setNewCommitmentCategory("Moradia & Aluguel");
       setNewCommitmentCustomCat("");
 
+      await loadData(false);
       showAlert("Conta cadastrada com sucesso para este mês!", { variant: "success" });
     } catch (err: any) {
       showAlert(err?.message || "Erro ao cadastrar conta fixa.", { variant: "error" });
@@ -1394,18 +1401,11 @@ export default function GestaoCaixaContasPage() {
     setEditingCommitment(true);
     try {
       const finalDesc = editDesc.trim() || "Conta Fixa";
-      const finalAmount = Number(editAmount) || 0;
+      const parsedVal = parseCurrencyInput(editAmount);
+      const finalAmount = Number.isFinite(parsedVal) ? parsedVal : (Number(editAmount) || 0);
 
       const chosenWallet = (accounts.length > 0 ? accounts : contasBancarias).find((w: any) => w.id === editWalletId);
-      const chosenBank = chosenWallet?.bankName || chosenWallet?.banco || chosenWallet?.title || "Santander";
-
-      // Salva edições localmente para persistência definitiva imediata
-      saveEditedBill(editItem.id, {
-        description: finalDesc,
-        amount: finalAmount,
-        walletId: editWalletId,
-        bank: chosenBank,
-      });
+      const chosenBank = chosenWallet?.bankName || chosenWallet?.banco || chosenWallet?.title || editItem.bank || "Conta Bancária";
 
       const isDbUuid =
         editItem.id &&
@@ -1417,30 +1417,40 @@ export default function GestaoCaixaContasPage() {
         !editItem.id.startsWith("invoice-");
 
       if (isDbUuid) {
-        try {
-          await updateCommitmentAction({
-            id: editItem.id,
-            description: finalDesc,
-            amount: finalAmount,
-            tipo: editItem.tipo || "BOLETO",
-            recorrencia: editItem.recorrencia || "MENSAL",
-            walletId: editWalletId || undefined,
-          });
-        } catch (dbErr) {
-          console.warn("Item editado localmente, falha no banco:", dbErr);
+        const res = await updateCommitmentAction({
+          id: editItem.id,
+          description: finalDesc,
+          amount: finalAmount,
+          tipo: (editItem.tipo === "ASSINATURA" ? "ASSINATURA" : "BOLETO"),
+          recorrencia: (editItem.recorrencia === "MENSAL" ? "MENSAL" : "UNICO"),
+          competenceMonth: editItem.competenceMonth,
+          competenceYear: editItem.competenceYear,
+          walletId: editWalletId || undefined,
+        });
+        if (res && res.success === false) {
+          throw new Error(res.error || "Não foi possível salvar a alteração no servidor.");
         }
       }
+
+      // Salva edições localmente após confirmar persistência no banco
+      saveEditedBill(editItem.id, {
+        description: finalDesc,
+        amount: finalAmount,
+        walletId: editWalletId || editItem.walletId,
+        bank: chosenBank,
+      });
 
       setBills((prev) =>
         prev.map((b) =>
           b.id === editItem.id
-            ? { ...b, description: finalDesc, amount: finalAmount, walletId: editWalletId, bank: chosenBank, walletTitle: chosenBank }
+            ? { ...b, description: finalDesc, amount: finalAmount, walletId: editWalletId || b.walletId, bank: chosenBank, walletTitle: chosenBank }
             : b
         )
       );
 
       setEditItem(null);
       await loadData(false);
+      router.refresh();
       showAlert("Conta fixa atualizada com sucesso!", { variant: "success" });
     } catch (err: any) {
       showAlert(err?.message || "Erro ao editar compromisso.", { variant: "error" });
