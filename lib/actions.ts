@@ -9849,20 +9849,137 @@ export async function deleteCryptoAssetAction(id: string) {
 
 // ─── APOSTAS & BANCAS ACTIONS ────────────────────────────────────────────────
 
+export type BettingTxTipo = "BANCA_INICIAL" | "DEPOSITO" | "SAQUE" | "LUCRO" | "PREJUIZO";
+export type BettingMovementTipo = "DEPOSITO" | "SAQUE" | "LUCRO" | "PREJUIZO";
+
 export type BettingAccountItem = {
   id: string;
   nomePlataforma: string;
-  saldoAtualBruto: number;
+  bancaInicial: number;
+  dataInicial: string;
+  depositosExtras: number;
   totalDepositado: number;
   totalSacado: number;
+  lucroAcumulado: number;
+  saldoAtualBruto: number;
   lucroReal: number;
   movimentacoes: {
     id: string;
-    tipo: "DEPOSITO" | "SAQUE";
+    tipo: BettingMovementTipo;
     data: string;
     valor: number;
+    createdAt?: string;
   }[];
 };
+
+const BET_TX_ORDER: Record<string, number> = {
+  BANCA_INICIAL: 0,
+  DEPOSITO: 1,
+  LUCRO: 2,
+  PREJUIZO: 2,
+  SAQUE: 3,
+};
+
+function sortBetTransactionsChronologically(movs: any[]) {
+  return [...movs].sort((a, b) => {
+    const dateA = new Date(a.data).toISOString().split("T")[0];
+    const dateB = new Date(b.data).toISOString().split("T")[0];
+    if (dateA !== dateB) return dateA.localeCompare(dateB);
+    const rankA = BET_TX_ORDER[a.tipo] ?? 2;
+    const rankB = BET_TX_ORDER[b.tipo] ?? 2;
+    if (rankA !== rankB) return rankA - rankB;
+    const createdA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const createdB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return createdA - createdB;
+  });
+}
+
+function getBetTxSignedImpact(tipo: string, valor: number): number {
+  if (tipo === "BANCA_INICIAL" || tipo === "DEPOSITO" || tipo === "LUCRO") return valor;
+  if (tipo === "SAQUE" || tipo === "PREJUIZO") return -valor;
+  return 0;
+}
+
+function computeBettingAccountMetrics(acc: any, rawMovsInput: any[]) {
+  const sorted = sortBetTransactionsChronologically(rawMovsInput || []);
+
+  // 1. Identifica a Banca Inicial (explícita ou, para contas legadas, o primeiro depósito cronológico)
+  let bancaInicialTx = sorted.find((m: any) => m.tipo === "BANCA_INICIAL") || null;
+  if (!bancaInicialTx) {
+    bancaInicialTx = sorted.find((m: any) => m.tipo === "DEPOSITO") || null;
+  }
+
+  const bancaInicial = bancaInicialTx ? Number(bancaInicialTx.valor || 0) : 0;
+  const dataInicial = bancaInicialTx
+    ? new Date(bancaInicialTx.data).toISOString().split("T")[0]
+    : new Date(acc.createdAt || new Date()).toISOString().split("T")[0];
+
+  const movements = sorted.filter((m: any) => m.id !== bancaInicialTx?.id && m.tipo !== "BANCA_INICIAL");
+
+  let depositosExtras = 0;
+  let totalSacado = 0;
+  let lucroFromMovs = 0;
+
+  movements.forEach((m: any) => {
+    const val = Number(m.valor || 0);
+    if (m.tipo === "DEPOSITO") depositosExtras += val;
+    else if (m.tipo === "SAQUE") totalSacado += val;
+    else if (m.tipo === "LUCRO") lucroFromMovs += val;
+    else if (m.tipo === "PREJUIZO") lucroFromMovs -= val;
+  });
+
+  const totalDepositado = Math.round((bancaInicial + depositosExtras) * 100) / 100;
+  const hasExplicitLedger = sorted.some(
+    (m: any) => m.tipo === "BANCA_INICIAL" || m.tipo === "LUCRO" || m.tipo === "PREJUIZO"
+  );
+
+  let saldoAtualBruto: number;
+  let lucroAcumulado: number;
+
+  if (hasExplicitLedger) {
+    lucroAcumulado = Math.round(lucroFromMovs * 100) / 100;
+    saldoAtualBruto = Math.round((bancaInicial + lucroAcumulado + depositosExtras - totalSacado) * 100) / 100;
+  } else {
+    // Retrocompatibilidade para bancas antigas que só tinham saldo manual + depósitos/saques
+    saldoAtualBruto = Math.round(Number(acc.saldoAtualBruto || 0) * 100) / 100;
+    lucroAcumulado = Math.round((saldoAtualBruto + totalSacado - totalDepositado) * 100) / 100;
+  }
+
+  // Lucro Real (Líquido no Bolso) = (Saldo Atual + Total Sacado) - (Banca Inicial + Depósitos Extras)
+  const lucroReal = Math.round((saldoAtualBruto + totalSacado - totalDepositado) * 100) / 100;
+
+  return {
+    bancaInicialTx,
+    bancaInicial: Math.round(bancaInicial * 100) / 100,
+    dataInicial,
+    depositosExtras: Math.round(depositosExtras * 100) / 100,
+    totalDepositado,
+    totalSacado: Math.round(totalSacado * 100) / 100,
+    lucroAcumulado,
+    saldoAtualBruto,
+    lucroReal,
+    hasExplicitLedger,
+    movements,
+  };
+}
+
+async function syncBettingAccountSaldo(accountId: string) {
+  const acc = await db.bettingAccount.findUnique({
+    where: { id: accountId },
+    include: { movimentacoes: { orderBy: [{ data: "asc" }, { createdAt: "asc" }] } },
+  });
+  if (!acc) return 0;
+
+  const metrics = computeBettingAccountMetrics(acc, acc.movimentacoes || []);
+  if (metrics.hasExplicitLedger) {
+    await db.bettingAccount.update({
+      where: { id: accountId },
+      data: { saldoAtualBruto: metrics.saldoAtualBruto },
+    });
+    return metrics.saldoAtualBruto;
+  }
+  return Number(acc.saldoAtualBruto || 0);
+}
 
 export async function getBettingAccountsData(month?: number, year?: number) {
   const userId = await requireActiveUserId();
@@ -9872,39 +9989,34 @@ export async function getBettingAccountsData(month?: number, year?: number) {
       userId,
       ...(endOfMonthDate ? { createdAt: { lte: endOfMonthDate } } : {})
     },
-    include: { movimentacoes: { orderBy: { data: "desc" } } },
+    include: { movimentacoes: { orderBy: [{ data: "asc" }, { createdAt: "asc" }] } },
     orderBy: { createdAt: "desc" }
   });
 
   const accounts: BettingAccountItem[] = list.map((acc: any) => {
-    let totalDepositado = 0;
-    let totalSacado = 0;
-
     const rawMovs = endOfMonthDate
       ? acc.movimentacoes.filter((m: any) => new Date(m.data) <= endOfMonthDate)
       : acc.movimentacoes;
 
-    rawMovs.forEach((m: any) => {
-      const val = Number(m.valor);
-      if (m.tipo === "DEPOSITO") totalDepositado += val;
-      if (m.tipo === "SAQUE") totalSacado += val;
-    });
-
-    const saldoAtual = Number(acc.saldoAtualBruto);
-    const lucroReal = (saldoAtual + totalSacado) - totalDepositado;
+    const m = computeBettingAccountMetrics(acc, rawMovs);
 
     return {
       id: acc.id,
       nomePlataforma: acc.nomePlataforma,
-      saldoAtualBruto: saldoAtual,
-      totalDepositado,
-      totalSacado,
-      lucroReal,
-      movimentacoes: rawMovs.map((m: any) => ({
-        id: m.id,
-        tipo: m.tipo as "DEPOSITO" | "SAQUE",
-        data: new Date(m.data).toISOString().split("T")[0],
-        valor: Number(m.valor)
+      bancaInicial: m.bancaInicial,
+      dataInicial: m.dataInicial,
+      depositosExtras: m.depositosExtras,
+      totalDepositado: m.totalDepositado,
+      totalSacado: m.totalSacado,
+      lucroAcumulado: m.lucroAcumulado,
+      saldoAtualBruto: m.saldoAtualBruto,
+      lucroReal: m.lucroReal,
+      movimentacoes: m.movements.map((mov: any) => ({
+        id: mov.id,
+        tipo: mov.tipo as BettingMovementTipo,
+        data: new Date(mov.data).toISOString().split("T")[0],
+        valor: Number(mov.valor),
+        createdAt: mov.createdAt ? new Date(mov.createdAt).toISOString() : undefined,
       }))
     };
   });
@@ -9914,61 +10026,207 @@ export async function getBettingAccountsData(month?: number, year?: number) {
 
 export async function createBettingAccountAction(data: {
   nomePlataforma: string;
-  saldoAtualBruto: number;
+  bancaInicial?: number;
+  lucroInicial?: number;
+  dataInicial?: string;
+  saldoAtualBruto?: number;
   depositoInicial?: number;
 }) {
   const userId = await requireActiveUserId();
+  const bancaInicial = Number(data.bancaInicial ?? data.depositoInicial ?? data.saldoAtualBruto ?? 0);
+  const lucroInicial = Number(data.lucroInicial ?? 0);
+  const saldoInicial = Math.round((bancaInicial + lucroInicial) * 100) / 100;
+  const initDate = data.dataInicial ? parseInputDate(data.dataInicial) : new Date();
+
   const acc = await db.bettingAccount.create({
     data: {
       userId,
-      nomePlataforma: data.nomePlataforma,
-      saldoAtualBruto: data.saldoAtualBruto
+      nomePlataforma: data.nomePlataforma.trim(),
+      saldoAtualBruto: saldoInicial
     }
   });
 
-  if (data.depositoInicial && data.depositoInicial > 0) {
+  await db.bettingTransaction.create({
+    data: {
+      accountId: acc.id,
+      tipo: "BANCA_INICIAL",
+      data: initDate,
+      valor: Math.max(0, bancaInicial),
+    }
+  });
+
+  if (lucroInicial !== 0) {
     await db.bettingTransaction.create({
       data: {
         accountId: acc.id,
-        tipo: "DEPOSITO",
-        data: new Date(),
-        valor: data.depositoInicial
+        tipo: lucroInicial > 0 ? "LUCRO" : "PREJUIZO",
+        data: initDate,
+        valor: Math.abs(lucroInicial),
       }
     });
   }
 
   revalidatePath("/investimentos");
+  revalidatePath("/");
+  return { success: true, id: acc.id, saldoAtualBruto: saldoInicial };
 }
 
 export async function addBettingTransactionAction(accountId: string, data: {
-  tipo: "DEPOSITO" | "SAQUE";
+  tipo: BettingMovementTipo;
   valor: number;
   data: string;
   atualizarSaldoBanca?: boolean;
 }) {
   const userId = await requireActiveUserId();
-  const acc = await db.bettingAccount.findFirst({ where: { id: accountId, userId } });
+  const acc = await db.bettingAccount.findFirst({
+    where: { id: accountId, userId },
+    include: { movimentacoes: { orderBy: [{ data: "asc" }, { createdAt: "asc" }] } },
+  });
   if (!acc) throw new Error("Banca de apostas não encontrada ou não autorizada.");
+
+  const valorNum = Math.abs(Number(data.valor) || 0);
+  if (valorNum <= 0) throw new Error("Informe um valor maior que zero.");
+
+  const hadExplicitLedger = (acc.movimentacoes || []).some(
+    (m: any) => m.tipo === "BANCA_INICIAL" || m.tipo === "LUCRO" || m.tipo === "PREJUIZO"
+  );
+
+  // Se era conta legada com lucro implícito (ex: saldo 100, dep 100, saque 650) e o usuário lança LUCRO/PREJUIZO,
+  // converte a estrutura para o ledger explícito antes de adicionar o novo lançamento.
+  if (!hadExplicitLedger && (data.tipo === "LUCRO" || data.tipo === "PREJUIZO")) {
+    const legacyMetrics = computeBettingAccountMetrics(acc, acc.movimentacoes || []);
+    if (legacyMetrics.bancaInicialTx) {
+      await db.bettingTransaction.update({
+        where: { id: legacyMetrics.bancaInicialTx.id },
+        data: { tipo: "BANCA_INICIAL" },
+      });
+    } else if (legacyMetrics.bancaInicial > 0) {
+      await db.bettingTransaction.create({
+        data: {
+          accountId,
+          tipo: "BANCA_INICIAL",
+          data: acc.createdAt || new Date(),
+          valor: legacyMetrics.bancaInicial,
+        },
+      });
+    }
+  }
 
   await db.bettingTransaction.create({
     data: {
       accountId,
       tipo: data.tipo,
-      data: new Date(data.data),
-      valor: data.valor
+      data: parseInputDate(data.data),
+      valor: valorNum
     }
   });
 
-  if (data.atualizarSaldoBanca) {
-    const current = Number(acc.saldoAtualBruto);
-    const nextSaldo = data.tipo === "DEPOSITO" ? current + data.valor : Math.max(0, current - data.valor);
-    await db.bettingAccount.update({
-      where: { id: accountId },
-      data: { saldoAtualBruto: nextSaldo }
-    });
+  const shouldUpdate = data.atualizarSaldoBanca !== false;
+  if (shouldUpdate) {
+    if (hadExplicitLedger || data.tipo === "LUCRO" || data.tipo === "PREJUIZO") {
+      await syncBettingAccountSaldo(accountId);
+    } else {
+      const current = Number(acc.saldoAtualBruto || 0);
+      const delta = getBetTxSignedImpact(data.tipo, valorNum);
+      const nextSaldo = Math.round((current + delta) * 100) / 100;
+      await db.bettingAccount.update({
+        where: { id: accountId },
+        data: { saldoAtualBruto: nextSaldo }
+      });
+    }
   }
 
   revalidatePath("/investimentos");
+  revalidatePath("/");
+  return { success: true };
+}
+
+export async function updateBettingAccountDetailsAction(id: string, data: {
+  nomePlataforma?: string;
+  bancaInicial: number;
+  lucroAcumulado: number;
+  dataInicial?: string;
+}) {
+  const userId = await requireActiveUserId();
+  const acc = await db.bettingAccount.findFirst({
+    where: { id, userId },
+    include: { movimentacoes: { orderBy: [{ data: "asc" }, { createdAt: "asc" }] } },
+  });
+  if (!acc) throw new Error("Banca de apostas não encontrada ou não autorizada.");
+
+  const novaBancaInicial = Math.round(Math.max(0, Number(data.bancaInicial) || 0) * 100) / 100;
+  const novoLucroTotal = Math.round((Number(data.lucroAcumulado) || 0) * 100) / 100;
+
+  const currentMetrics = computeBettingAccountMetrics(acc, acc.movimentacoes || []);
+  const initDate = data.dataInicial
+    ? parseInputDate(data.dataInicial)
+    : (currentMetrics.bancaInicialTx ? new Date(currentMetrics.bancaInicialTx.data) : new Date(acc.createdAt || new Date()));
+
+  // 1. Atualiza ou cria a linha BANCA_INICIAL
+  if (currentMetrics.bancaInicialTx) {
+    await db.bettingTransaction.update({
+      where: { id: currentMetrics.bancaInicialTx.id },
+      data: {
+        tipo: "BANCA_INICIAL",
+        valor: novaBancaInicial,
+        ...(data.dataInicial ? { data: initDate } : {}),
+      },
+    });
+  } else {
+    await db.bettingTransaction.create({
+      data: {
+        accountId: id,
+        tipo: "BANCA_INICIAL",
+        data: initDate,
+        valor: novaBancaInicial,
+      },
+    });
+  }
+
+  // 2. Consolida o lucro/prejuízo editado mantendo intactos os depósitos extras e saques
+  await db.bettingTransaction.deleteMany({
+    where: {
+      accountId: id,
+      tipo: { in: ["LUCRO", "PREJUIZO"] },
+    },
+  });
+
+  if (novoLucroTotal !== 0) {
+    // Mantém cronologia coerente: se houver saques, posiciona o lucro na data inicial (ou antes do 1º saque)
+    const firstSaque = (acc.movimentacoes || []).find((m: any) => m.tipo === "SAQUE");
+    const today = new Date();
+    let lucroDate = today;
+    if (firstSaque) {
+      const saqueDate = new Date(firstSaque.data);
+      lucroDate = initDate <= saqueDate ? initDate : saqueDate;
+    }
+
+    await db.bettingTransaction.create({
+      data: {
+        accountId: id,
+        tipo: novoLucroTotal > 0 ? "LUCRO" : "PREJUIZO",
+        data: lucroDate,
+        valor: Math.abs(novoLucroTotal),
+      },
+    });
+  }
+
+  // 3. Recalcula e persiste Saldo Atual = Banca Inicial + Lucro Acumulado + Depósitos Extras - Saques
+  const saldoCalculado = Math.round(
+    (novaBancaInicial + novoLucroTotal + currentMetrics.depositosExtras - currentMetrics.totalSacado) * 100
+  ) / 100;
+
+  await db.bettingAccount.update({
+    where: { id },
+    data: {
+      ...(data.nomePlataforma?.trim() ? { nomePlataforma: data.nomePlataforma.trim() } : {}),
+      saldoAtualBruto: saldoCalculado,
+    },
+  });
+
+  revalidatePath("/investimentos");
+  revalidatePath("/");
+  return { success: true, saldoAtualBruto: saldoCalculado };
 }
 
 export async function updateBettingAccountSaldoAction(id: string, saldoAtualBruto: number) {
@@ -9981,6 +10239,8 @@ export async function updateBettingAccountSaldoAction(id: string, saldoAtualBrut
     data: { saldoAtualBruto }
   });
   revalidatePath("/investimentos");
+  revalidatePath("/");
+  return { success: true };
 }
 
 export async function deleteBettingAccountAction(id: string) {
@@ -10006,39 +10266,82 @@ export async function deleteBettingTransactionAction(txId: string) {
   const userId = await requireActiveUserId();
   const tx = await db.bettingTransaction.findUnique({
     where: { id: txId },
-    include: { account: true }
+    include: { account: { include: { movimentacoes: true } } }
   });
   if (!tx || (tx.account.userId && tx.account.userId !== userId)) {
     throw new Error("Transação não encontrada ou não autorizada.");
   }
 
+  const hadExplicitLedger = (tx.account.movimentacoes || []).some(
+    (m: any) => m.tipo === "BANCA_INICIAL" || m.tipo === "LUCRO" || m.tipo === "PREJUIZO"
+  );
+
   await db.bettingTransaction.delete({ where: { id: txId } });
+
+  if (hadExplicitLedger) {
+    await syncBettingAccountSaldo(tx.accountId);
+  } else {
+    const current = Number(tx.account.saldoAtualBruto || 0);
+    const oldImpact = getBetTxSignedImpact(tx.tipo, Number(tx.valor || 0));
+    const nextSaldo = Math.round((current - oldImpact) * 100) / 100;
+    await db.bettingAccount.update({
+      where: { id: tx.accountId },
+      data: { saldoAtualBruto: nextSaldo },
+    });
+  }
+
   revalidatePath("/investimentos");
+  revalidatePath("/");
+  return { success: true };
 }
 
 export async function updateBettingTransactionAction(txId: string, data: {
-  tipo: "DEPOSITO" | "SAQUE";
+  tipo: BettingMovementTipo;
   valor: number;
   data: string;
 }) {
   const userId = await requireActiveUserId();
   const tx = await db.bettingTransaction.findUnique({
     where: { id: txId },
-    include: { account: true }
+    include: { account: { include: { movimentacoes: true } } }
   });
   if (!tx || (tx.account.userId && tx.account.userId !== userId)) {
     throw new Error("Transação não encontrada ou não autorizada.");
   }
 
+  const valorNum = Math.abs(Number(data.valor) || 0);
+  if (valorNum <= 0) throw new Error("Informe um valor maior que zero.");
+
+  const hadExplicitLedger = (tx.account.movimentacoes || []).some(
+    (m: any) => m.tipo === "BANCA_INICIAL" || m.tipo === "LUCRO" || m.tipo === "PREJUIZO"
+  );
+
+  const oldImpact = getBetTxSignedImpact(tx.tipo, Number(tx.valor || 0));
+  const newImpact = getBetTxSignedImpact(data.tipo, valorNum);
+
   await db.bettingTransaction.update({
     where: { id: txId },
     data: {
       tipo: data.tipo,
-      valor: data.valor,
-      data: new Date(data.data)
+      valor: valorNum,
+      data: parseInputDate(data.data)
     }
   });
+
+  if (hadExplicitLedger || data.tipo === "LUCRO" || data.tipo === "PREJUIZO") {
+    await syncBettingAccountSaldo(tx.accountId);
+  } else {
+    const current = Number(tx.account.saldoAtualBruto || 0);
+    const nextSaldo = Math.round((current - oldImpact + newImpact) * 100) / 100;
+    await db.bettingAccount.update({
+      where: { id: tx.accountId },
+      data: { saldoAtualBruto: nextSaldo },
+    });
+  }
+
   revalidatePath("/investimentos");
+  revalidatePath("/");
+  return { success: true };
 }
 
 // ─── OUTROS INVESTIMENTOS ACTIONS ─────────────────────────────────────────────
@@ -10302,7 +10605,7 @@ export async function createQuickInvestmentAporteAction(data: {
       await db.bettingTransaction.create({
         data: {
           accountId: newAccount.id,
-          tipo: "DEPOSITO",
+          tipo: "BANCA_INICIAL",
           data: dateObj,
           valor: valorNum
         }

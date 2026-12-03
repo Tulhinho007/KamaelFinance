@@ -20,7 +20,7 @@ import {
   getInvestmentsData, createInvestmentAction, updateInvestmentAction, deleteInvestmentAction, toggleInvestmentStatusAction, InvestmentItem,
   getVariableAssetsData, createVariableAssetAction, addVariableTransactionAction, updateVariableAssetCotacaoAction, updateFullVariableAssetAction, updateVariableTransactionAction, deleteVariableTransactionAction, deleteVariableAssetAction, toggleVariableAssetStatusAction, VariableAssetItem,
   getCryptoAssetsData, createCryptoAssetAction, addCryptoTransactionAction, updateCryptoAssetCotacaoAction, updateFullCryptoAssetAction, updateCryptoTransactionAction, deleteCryptoTransactionAction, deleteCryptoAssetAction, CryptoAssetItem,
-  getBettingAccountsData, createBettingAccountAction, addBettingTransactionAction, updateBettingAccountSaldoAction, deleteBettingAccountAction, deleteBettingTransactionAction, updateBettingTransactionAction, BettingAccountItem,
+  getBettingAccountsData, createBettingAccountAction, addBettingTransactionAction, updateBettingAccountDetailsAction, deleteBettingAccountAction, deleteBettingTransactionAction, updateBettingTransactionAction, BettingAccountItem, BettingMovementTipo,
   getOtherInvestmentsData, createOtherInvestmentAction, updateOtherInvestmentAction, deleteOtherInvestmentAction, OtherInvestmentItem,
   getConsolidatedInvestmentsOverview, getMonthlyNetWorthEvolution,
   createQuickInvestmentAporteAction, getWalletsAction
@@ -165,17 +165,17 @@ export default function InvestimentosPage() {
 
   // Form Fields - Apostas / Bancas
   const [betPlataforma, setBetPlataforma] = useState("");
-  const [betSaldoBruto, setBetSaldoBruto] = useState<number | "">("");
-  const [betDepositoInicial, setBetDepositoInicial] = useState<number | "">("");
+  const [betBancaInicial, setBetBancaInicial] = useState<number | "">("");
+  const [betLucroAtual, setBetLucroAtual] = useState<number | "">("");
+  const [betDataInicial, setBetDataInicial] = useState("");
 
   // Form Fields - Apostas Movimentação
-  const [betTxTipo, setBetTxTipo] = useState<"DEPOSITO" | "SAQUE">("DEPOSITO");
+  const [betTxTipo, setBetTxTipo] = useState<BettingMovementTipo>("LUCRO");
   const [betTxValor, setBetTxValor] = useState<number | "">("");
   const [betTxData, setBetTxData] = useState("");
-  const [betTxAtualizarSaldo, setBetTxAtualizarSaldo] = useState(true);
   // Edit state for individual bet transactions
   const [selectedBetTx, setSelectedBetTx] = useState<any | null>(null);
-  const [betTxEditTipo, setBetTxEditTipo] = useState<"DEPOSITO" | "SAQUE">("DEPOSITO");
+  const [betTxEditTipo, setBetTxEditTipo] = useState<BettingMovementTipo>("LUCRO");
   const [betTxEditValor, setBetTxEditValor] = useState<number | "">("");
   const [betTxEditData, setBetTxEditData] = useState("");
 
@@ -605,19 +605,21 @@ export default function InvestimentosPage() {
   // Handlers - Apostas / Bancas
   const handleSaveBetAccount = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!betPlataforma || betSaldoBruto === "") return;
+    if (!betPlataforma || betBancaInicial === "") return;
     setSaving(true);
     try {
       await createBettingAccountAction({
         nomePlataforma: betPlataforma,
-        saldoAtualBruto: Number(betSaldoBruto),
-        depositoInicial: betDepositoInicial === "" ? 0 : Number(betDepositoInicial)
+        bancaInicial: Number(betBancaInicial),
+        lucroInicial: betLucroAtual === "" ? 0 : Number(betLucroAtual),
+        dataInicial: betDataInicial || new Date().toISOString().split("T")[0],
       });
       await loadAllData();
       setActiveModal(null);
-    } catch (err) {
+      showAlert("Plataforma criada com sucesso!", { variant: "success" });
+    } catch (err: any) {
       console.error(err);
-      showAlert("Erro ao criar plataforma.", { variant: "error" });
+      showAlert(err?.message || "Erro ao criar plataforma.", { variant: "error" });
     } finally {
       setSaving(false);
     }
@@ -632,28 +634,34 @@ export default function InvestimentosPage() {
         tipo: betTxTipo,
         valor: Number(betTxValor),
         data: betTxData,
-        atualizarSaldoBanca: betTxAtualizarSaldo
+        atualizarSaldoBanca: true,
       });
       await loadAllData();
       setActiveModal(null);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      showAlert("Erro ao registrar movimentação.", { variant: "error" });
+      showAlert(err?.message || "Erro ao registrar movimentação.", { variant: "error" });
     } finally {
       setSaving(false);
     }
   };
 
-  const handleUpdateBetSaldo = async (e: React.FormEvent) => {
+  const handleUpdateBetDetails = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedBet || betSaldoBruto === "") return;
+    if (!selectedBet || betBancaInicial === "" || betLucroAtual === "") return;
     setSaving(true);
     try {
-      await updateBettingAccountSaldoAction(selectedBet.id, Number(betSaldoBruto));
+      await updateBettingAccountDetailsAction(selectedBet.id, {
+        bancaInicial: Number(betBancaInicial),
+        lucroAcumulado: Number(betLucroAtual),
+        dataInicial: betDataInicial || undefined,
+      });
       await loadAllData();
       setActiveModal(null);
-    } catch (err) {
+      showAlert("Valores da banca atualizados com sucesso!", { variant: "success" });
+    } catch (err: any) {
       console.error(err);
+      showAlert(err?.message || "Erro ao atualizar banca.", { variant: "error" });
     } finally {
       setSaving(false);
     }
@@ -2091,35 +2099,40 @@ export default function InvestimentosPage() {
         <section className="space-y-6 animate-in fade-in">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900 tracking-tight">Gestão de Bancas & Apostas</h3>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">Controle de caixa por plataforma: (Saldo Atual + Sacado) - Depósitos.</p>
+              <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100 tracking-tight">Gestão de Bancas &amp; Apostas</h3>
+              <p className="text-xs text-slate-500 dark:text-zinc-400 font-medium mt-0.5">
+                Saldo Atual = Banca Inicial + Lucro Acumulado + Depósitos - Saques
+              </p>
             </div>
             <button
               onClick={() => {
-                setBetPlataforma(""); setBetSaldoBruto(""); setBetDepositoInicial("");
+                setBetPlataforma("");
+                setBetBancaInicial("");
+                setBetLucroAtual(0);
+                setBetDataInicial(new Date().toISOString().split("T")[0]);
                 setSelectedBet(null);
                 setActiveModal("bet-create");
               }}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-4 py-2.5 rounded-xl font-extrabold transition flex items-center gap-2 shadow-sm"
+              className="bg-purple-600 hover:bg-purple-700 text-white text-xs px-4 py-2.5 rounded-xl font-extrabold transition flex items-center gap-2 shadow-sm cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Nova Plataforma
             </button>
           </div>
 
-          <div className="bg-white border border-slate-200/80 rounded-[28px] overflow-hidden shadow-sm">
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/[0.08] rounded-[28px] overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[10px] font-extrabold text-slate-400 uppercase bg-slate-50/50">
+                  <tr className="border-b border-slate-100 dark:border-white/[0.06] text-[10px] font-extrabold text-slate-400 dark:text-zinc-400 uppercase bg-slate-50/50 dark:bg-zinc-900/80">
                     <th className="p-4">Plataforma</th>
-                    <th className="p-4 text-right">Total Depositado</th>
+                    <th className="p-4 text-right">Banca Inicial</th>
+                    <th className="p-4 text-right">Lucro Acumulado</th>
                     <th className="p-4 text-right">Total Sacado</th>
                     <th className="p-4 text-right">Saldo em Banca</th>
-                    <th className="p-4 text-right">Lucro Real</th>
-                    <th className="p-4 text-center whitespace-nowrap min-w-[160px]">Ações &amp; Histórico</th>
+                    <th className="p-4 text-center whitespace-nowrap min-w-[210px]">Ações &amp; Histórico</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs font-semibold text-slate-700">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-xs font-semibold text-slate-700 dark:text-zinc-200">
                   {apostasData.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="p-8 text-center text-slate-400">Nenhuma banca cadastrada.</td>
@@ -2127,124 +2140,265 @@ export default function InvestimentosPage() {
                   ) : (
                     apostasData.map(b => {
                       const isExpanded = expandedBetIds.includes(b.id);
-                      const movsOrdenadas = [...b.movimentacoes].sort(
-                        (a, x) => new Date(a.data).getTime() - new Date(x.data).getTime()
-                      );
+                      const movsOrdenadas = b.movimentacoes;
+
+                      const openEditBancaModal = () => {
+                        setSelectedBet(b);
+                        setBetBancaInicial(b.bancaInicial);
+                        setBetLucroAtual(b.lucroAcumulado);
+                        setBetDataInicial(b.dataInicial);
+                        setActiveModal("bet-edit");
+                      };
+
+                      const openNewMovModal = () => {
+                        setSelectedBet(b);
+                        setBetTxTipo("LUCRO");
+                        setBetTxValor("");
+                        setBetTxData(new Date().toISOString().split("T")[0]);
+                        setActiveModal("bet-tx");
+                      };
 
                       return (
                         <React.Fragment key={b.id}>
                           {/* LINHA PRINCIPAL DA PLATAFORMA */}
                           <tr
-                            className={`hover:bg-slate-50/80 transition-colors cursor-pointer ${isExpanded ? "bg-purple-50/20" : ""}`}
+                            className={`hover:bg-slate-50/80 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer ${isExpanded ? "bg-purple-50/20 dark:bg-purple-500/5" : ""}`}
                             onClick={() => toggleBetExpand(b.id)}
                           >
                             <td className="p-4">
                               <div className="flex items-center gap-2">
-                                <button type="button" onClick={e => { e.stopPropagation(); toggleBetExpand(b.id); }} className="p-1 text-slate-400 hover:text-purple-600 rounded-lg">
+                                <button type="button" onClick={e => { e.stopPropagation(); toggleBetExpand(b.id); }} className="p-1 text-slate-400 hover:text-purple-600 rounded-lg cursor-pointer">
                                   {isExpanded ? <ChevronDown className="w-4 h-4 text-purple-600" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
                                 </button>
                                 <div>
-                                  <p className="font-extrabold text-slate-900">{b.nomePlataforma}</p>
-                                  <span className="text-[10px] text-slate-400 font-medium">{b.movimentacoes.length} movimentação(ões)</span>
+                                  <p className="font-extrabold text-slate-900 dark:text-zinc-100 text-sm">{b.nomePlataforma}</p>
+                                  <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-medium">{b.movimentacoes.length} movimentação(ões)</span>
                                 </div>
                               </div>
                             </td>
-                            <td className="p-4 text-right font-medium text-slate-700">{brl(b.totalDepositado)}</td>
-                            <td className="p-4 text-right text-emerald-600 font-bold">+{brl(b.totalSacado)}</td>
-                            <td className="p-4 text-right font-black text-slate-900">{brl(b.saldoAtualBruto)}</td>
-                            <td className="p-4 text-right whitespace-nowrap">
-                              <strong className={`font-black text-sm whitespace-nowrap ${b.lucroReal >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-                                {b.lucroReal >= 0 ? "+" : ""}{brl(b.lucroReal)}
+                            <td className="p-4 text-right font-semibold text-slate-700 dark:text-zinc-200 font-tnum tabular-nums">
+                              <div>{brl(b.totalDepositado)}</div>
+                              {b.depositosExtras > 0 && (
+                                <span className="text-[10px] font-medium text-slate-400 dark:text-zinc-500 block">
+                                  Ini {brl(b.bancaInicial)} + Dep {brl(b.depositosExtras)}
+                                </span>
+                              )}
+                            </td>
+                            <td className="p-4 text-right whitespace-nowrap font-tnum tabular-nums">
+                              <strong className={`font-black text-sm whitespace-nowrap ${b.lucroAcumulado >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                                {b.lucroAcumulado >= 0 ? "+" : ""}{brl(b.lucroAcumulado)}
                               </strong>
                             </td>
-                            <td className="p-4 text-center whitespace-nowrap min-w-[160px]" onClick={e => e.stopPropagation()}>
-                              <div className="flex items-center justify-center gap-[10px] flex-nowrap whitespace-nowrap">
-                                <button type="button" onClick={(e) => { e.stopPropagation(); toggleBetExpand(b.id); }} title="Ver Histórico" className={`p-1.5 rounded-lg flex items-center gap-1 transition-colors cursor-pointer relative z-10 ${isExpanded ? "bg-purple-100 text-purple-700 font-bold" : "text-slate-400 hover:text-purple-600"}`}>
+                            <td className="p-4 text-right text-blue-600 dark:text-blue-400 font-bold font-tnum tabular-nums">{brl(b.totalSacado)}</td>
+                            <td className={`p-4 text-right font-black text-sm font-tnum tabular-nums ${b.saldoAtualBruto < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>
+                              {brl(b.saldoAtualBruto)}
+                            </td>
+                            <td className="p-4 text-center whitespace-nowrap min-w-[210px]" onClick={e => e.stopPropagation()}>
+                              <div className="flex items-center justify-center gap-2 flex-nowrap whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); toggleBetExpand(b.id); }}
+                                  title="Ver Histórico Cronológico"
+                                  className={`p-1.5 rounded-lg flex items-center gap-1 transition-colors cursor-pointer relative z-10 ${isExpanded ? "bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 font-bold" : "text-slate-400 hover:text-purple-600"}`}
+                                >
                                   <History className="w-4 h-4 pointer-events-none" /><span className="text-[10px] font-extrabold pointer-events-none">{b.movimentacoes.length}</span>
                                 </button>
-                                <button type="button" onClick={(e) => { e.stopPropagation(); setSelectedBet(b); setBetTxTipo("DEPOSITO"); setBetTxValor(""); setBetTxData(new Date().toISOString().split("T")[0]); setBetTxAtualizarSaldo(true); setActiveModal("bet-tx"); }} title="Lançar Depósito ou Saque" className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer relative z-10">
-                                  <ArrowRightLeft className="w-4 h-4 pointer-events-none" />
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); openNewMovModal(); }}
+                                  title="Nova Movimentação / Lucro"
+                                  className="px-2.5 py-1.5 text-[11px] font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 dark:text-purple-300 rounded-lg transition-colors cursor-pointer"
+                                >
+                                  + Mov / Lucro
                                 </button>
-                                <button type="button" onClick={(e) => { e.stopPropagation(); setSelectedBet(b); setBetSaldoBruto(b.saldoAtualBruto); setActiveModal("bet-edit"); }} title="Atualizar Saldo" className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer relative z-10">
-                                  <Pencil className="w-4 h-4 pointer-events-none" />
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); openEditBancaModal(); }}
+                                  title="Editar Banca / Lucro"
+                                  className="px-2.5 py-1.5 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-200 rounded-lg transition-colors cursor-pointer"
+                                >
+                                  Editar Banca
                                 </button>
-                                <button type="button" onClick={(e) => { e.stopPropagation(); handleDeleteBetPlatform(b); }} title="Excluir Plataforma" className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer relative z-10">
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); handleDeleteBetPlatform(b); }}
+                                  title="Excluir Plataforma"
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 rounded-lg transition-colors cursor-pointer relative z-10"
+                                >
                                   <Trash2 className="w-4 h-4 pointer-events-none" />
                                 </button>
                               </div>
                             </td>
                           </tr>
 
-                          {/* SUBMENU EXPANDIDO — HISTÓRICO DE MOVIMENTAÇÕES */}
+                          {/* SUBMENU EXPANDIDO — HISTÓRICO CRONOLÓGICO (EVOLUÇÃO DO SALDO) */}
                           {isExpanded && (
                             <tr>
-                              <td colSpan={6} className="p-0 bg-slate-50/80 border-b border-slate-200/60">
-                                <div className="p-5 flex flex-col gap-4 bg-purple-50/30 border-l-4 border-l-purple-500 rounded-b-2xl shadow-inner my-1 mx-2">
+                              <td colSpan={6} className="p-0 bg-slate-50/80 dark:bg-zinc-950/60 border-b border-slate-200/60 dark:border-white/[0.06]">
+                                <div className="p-5 flex flex-col gap-4 bg-purple-50/25 dark:bg-zinc-900/60 border-l-4 border-l-purple-500 rounded-b-2xl shadow-inner my-1 mx-2">
                                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                     <div>
-                                      <h4 className="text-xs font-black text-slate-900 flex items-center gap-2"><History className="w-4 h-4 text-purple-600" />Histórico de Movimentações ({b.nomePlataforma})</h4>
-                                      <p className="text-[10px] text-slate-500 font-medium mt-0.5">Depósitos e saques com saldo parcial calculado cronologicamente.</p>
+                                      <h4 className="text-xs font-black text-slate-900 dark:text-zinc-100 flex items-center gap-2">
+                                        <History className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                                        Histórico Cronológico — Evolução do Saldo ({b.nomePlataforma})
+                                      </h4>
+                                      <p className="text-[10px] text-slate-500 dark:text-zinc-400 font-medium mt-0.5">
+                                        Banca inicial, lucros/prejuízos, depósitos extras e saques em ordem cronológica.
+                                      </p>
                                     </div>
-                                    <button onClick={() => { setSelectedBet(b); setBetTxTipo("DEPOSITO"); setBetTxValor(""); setBetTxData(new Date().toISOString().split("T")[0]); setBetTxAtualizarSaldo(true); setActiveModal("bet-tx"); }} className="px-3 py-1.5 bg-purple-600 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
-                                      <Plus className="w-3.5 h-3.5" /> Nova Movimentação
-                                    </button>
+                                    <div className="flex items-center gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={openEditBancaModal}
+                                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 rounded-xl text-xs font-bold transition cursor-pointer"
+                                      >
+                                        Editar Banca / Lucro
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={openNewMovModal}
+                                        className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition cursor-pointer"
+                                      >
+                                        <Plus className="w-3.5 h-3.5" /> Nova Movimentação / Lucro
+                                      </button>
+                                    </div>
                                   </div>
 
-                                  {movsOrdenadas.length === 0 ? (
-                                    <p className="text-xs text-slate-400 text-center py-4">Nenhuma movimentação registrada.</p>
-                                  ) : (
-                                    <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm">
+                                  <div className="bg-white dark:bg-zinc-900/90 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] overflow-hidden shadow-sm">
+                                    <div className="overflow-x-auto">
                                       <table className="w-full text-left border-collapse text-xs">
                                         <thead>
-                                          <tr className="bg-slate-100/70 border-b border-slate-200/80 text-[10px] font-black text-slate-500 uppercase">
+                                          <tr className="bg-slate-100/70 dark:bg-zinc-800/70 border-b border-slate-200/80 dark:border-white/[0.06] text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase">
                                             <th className="p-3">ID / Data</th>
                                             <th className="p-3 text-center">Tipo</th>
                                             <th className="p-3 text-right">Valor (R$)</th>
-                                            <th className="p-3 text-right">Saldo Parcial</th>
+                                            <th className="p-3 text-right">Saldo Parcial na Banca</th>
                                             <th className="p-3 text-center whitespace-nowrap min-w-[100px]">Ações</th>
                                           </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
+                                        <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] font-semibold text-slate-700 dark:text-zinc-200">
+                                          {/* LINHA 0: BANCA INICIAL */}
+                                          <tr className="bg-slate-50/70 dark:bg-zinc-800/40 border-l-4 border-l-blue-500">
+                                            <td className="p-3">
+                                              <div className="flex items-center gap-2">
+                                                <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-zinc-700 text-slate-700 dark:text-zinc-200">
+                                                  Início
+                                                </span>
+                                                <span className="text-slate-600 dark:text-zinc-300 font-semibold">{formatDateDisplay(b.dataInicial)}</span>
+                                              </div>
+                                            </td>
+                                            <td className="p-3 text-center">
+                                              <span className="text-[9px] font-extrabold px-2.5 py-1 rounded-md uppercase bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25">
+                                                BANCA INICIAL
+                                              </span>
+                                            </td>
+                                            <td className="p-3 text-right font-bold text-slate-700 dark:text-zinc-200 font-tnum tabular-nums">
+                                              {brl(b.bancaInicial)}
+                                            </td>
+                                            <td className="p-3 text-right font-black text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">
+                                              {brl(b.bancaInicial)}
+                                            </td>
+                                            <td className="p-3 text-center">
+                                              <button
+                                                type="button"
+                                                onClick={openEditBancaModal}
+                                                className="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline cursor-pointer"
+                                              >
+                                                Editar
+                                              </button>
+                                            </td>
+                                          </tr>
+
+                                          {/* MOVIMENTAÇÕES CRONOLÓGICAS */}
                                           {(() => {
-                                            let saldoAcumulado = 0;
+                                            let saldoParcial = b.bancaInicial;
                                             return movsOrdenadas.map((mov, idx) => {
-                                              if (mov.tipo === "DEPOSITO") saldoAcumulado += mov.valor;
-                                              else saldoAcumulado -= mov.valor;
+                                              let badgeClass = "";
+                                              let borderClass = "";
+                                              let sinal = "";
+                                              let corValor = "";
+                                              let labelTipo = mov.tipo;
+
+                                              if (mov.tipo === "LUCRO") {
+                                                saldoParcial = Math.round((saldoParcial + mov.valor) * 100) / 100;
+                                                badgeClass = "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/25";
+                                                borderClass = "border-l-emerald-400";
+                                                sinal = "+";
+                                                corValor = "text-emerald-600 dark:text-emerald-400";
+                                                labelTipo = "LUCRO";
+                                              } else if (mov.tipo === "PREJUIZO") {
+                                                saldoParcial = Math.round((saldoParcial - mov.valor) * 100) / 100;
+                                                badgeClass = "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25";
+                                                borderClass = "border-l-amber-400";
+                                                sinal = "-";
+                                                corValor = "text-amber-600 dark:text-amber-400";
+                                                labelTipo = "PREJUÍZO" as any;
+                                              } else if (mov.tipo === "DEPOSITO") {
+                                                saldoParcial = Math.round((saldoParcial + mov.valor) * 100) / 100;
+                                                badgeClass = "bg-teal-100 text-teal-700 border-teal-200 dark:bg-teal-500/15 dark:text-teal-400 dark:border-teal-500/25";
+                                                borderClass = "border-l-teal-400";
+                                                sinal = "+";
+                                                corValor = "text-teal-600 dark:text-teal-400";
+                                                labelTipo = "DEPÓSITO" as any;
+                                              } else {
+                                                saldoParcial = Math.round((saldoParcial - mov.valor) * 100) / 100;
+                                                badgeClass = "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-400 dark:border-rose-500/25";
+                                                borderClass = "border-l-rose-400";
+                                                sinal = "-";
+                                                corValor = "text-rose-600 dark:text-rose-400";
+                                                labelTipo = "SAQUE";
+                                              }
+
                                               return (
-                                                <tr key={mov.id} className={`hover:bg-slate-50/70 transition-colors ${mov.tipo === "DEPOSITO" ? "border-l-4 border-l-emerald-400" : "border-l-4 border-l-rose-400"}`}>
+                                                <tr key={mov.id} className={`hover:bg-slate-50/70 dark:hover:bg-zinc-800/50 transition-colors border-l-4 ${borderClass}`}>
                                                   <td className="p-3">
                                                     <div className="flex items-center gap-2">
-                                                      <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-lg ${mov.tipo === "DEPOSITO" ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}`}>
+                                                      <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-lg bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300">
                                                         Mov #{idx + 1}
                                                       </span>
-                                                      <span className="text-slate-600 font-semibold">{formatDateDisplay(mov.data)}</span>
+                                                      <span className="text-slate-600 dark:text-zinc-300 font-semibold">{formatDateDisplay(mov.data)}</span>
                                                     </div>
                                                   </td>
                                                   <td className="p-3 text-center">
-                                                    <span className={`text-[9px] font-extrabold px-2.5 py-1 rounded-md uppercase ${mov.tipo === "DEPOSITO" ? "bg-emerald-100 text-emerald-800 border border-emerald-200" : "bg-rose-100 text-rose-800 border border-rose-200"}`}>
-                                                      {mov.tipo === "DEPOSITO" ? "Depósito" : "Saque"}
+                                                    <span className={`text-[9px] font-extrabold px-2.5 py-1 rounded-md uppercase border ${badgeClass}`}>
+                                                      {labelTipo}
                                                     </span>
                                                   </td>
-                                                  <td className="p-3 text-right">
-                                                    <span className={`font-black ${mov.tipo === "DEPOSITO" ? "text-emerald-700" : "text-rose-700"}`}>
-                                                      {mov.tipo === "DEPOSITO" ? "+" : "-"}{brl(mov.valor)}
+                                                  <td className="p-3 text-right font-tnum tabular-nums">
+                                                    <span className={`font-black ${corValor}`}>
+                                                      {sinal}{brl(mov.valor)}
                                                     </span>
                                                   </td>
-                                                  <td className="p-3 text-right">
-                                                    <span className={`font-bold ${saldoAcumulado >= 0 ? "text-slate-700" : "text-rose-600"}`}>{brl(saldoAcumulado)}</span>
+                                                  <td className="p-3 text-right font-tnum tabular-nums">
+                                                    <span className={`font-black ${saldoParcial < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>
+                                                      {brl(saldoParcial)}
+                                                    </span>
                                                   </td>
                                                   <td className="p-3 text-center">
                                                     <div className="flex items-center justify-center gap-1">
                                                       <button
-                                                        onClick={() => { setSelectedBetTx(mov); setBetTxEditTipo(mov.tipo); setBetTxEditValor(mov.valor); setBetTxEditData(mov.data); setActiveModal("bet-tx-edit" as any); }}
-                                                        className="p-1 text-slate-400 hover:text-indigo-600 rounded"
+                                                        type="button"
+                                                        onClick={() => {
+                                                          setSelectedBet(b);
+                                                          setSelectedBetTx(mov);
+                                                          setBetTxEditTipo(mov.tipo);
+                                                          setBetTxEditValor(mov.valor);
+                                                          setBetTxEditData(mov.data);
+                                                          setActiveModal("bet-tx-edit" as any);
+                                                        }}
+                                                        className="p-1 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded cursor-pointer"
                                                         title="Editar movimentação"
-                                                      ><Pencil className="w-3.5 h-3.5" /></button>
+                                                      >
+                                                        <Pencil className="w-3.5 h-3.5" />
+                                                      </button>
                                                       <button
+                                                        type="button"
                                                         onClick={() => handleDeleteBetTx(mov.id)}
-                                                        className="p-1 text-slate-400 hover:text-rose-600 rounded"
+                                                        className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded cursor-pointer"
                                                         title="Excluir movimentação"
-                                                      ><Trash2 className="w-3.5 h-3.5" /></button>
+                                                      >
+                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                      </button>
                                                     </div>
                                                   </td>
                                                 </tr>
@@ -2254,21 +2408,27 @@ export default function InvestimentosPage() {
                                         </tbody>
                                       </table>
                                     </div>
-                                  )}
+                                  </div>
 
-                                  {/* Resumo de caixa */}
-                                  <div className="grid grid-cols-3 gap-3 pt-1">
-                                    <div className="bg-white border border-slate-200/80 rounded-2xl p-3 flex flex-col gap-1">
-                                      <span className="text-[10px] font-black text-slate-400 uppercase">Total Depositado</span>
-                                      <span className="text-sm font-black text-slate-900">{brl(b.totalDepositado)}</span>
+                                  {/* Resumo de caixa (Banca + Sacado + Saldo + Lucro Real Líquido) */}
+                                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                                    <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-3 flex flex-col gap-1">
+                                      <span className="text-[10px] font-black text-slate-400 dark:text-zinc-400 uppercase">Banca Inicial + Depósitos</span>
+                                      <span className="text-sm font-black text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">{brl(b.totalDepositado)}</span>
                                     </div>
-                                    <div className="bg-white border border-slate-200/80 rounded-2xl p-3 flex flex-col gap-1">
-                                      <span className="text-[10px] font-black text-slate-400 uppercase">Total Sacado</span>
-                                      <span className="text-sm font-black text-emerald-600">+{brl(b.totalSacado)}</span>
+                                    <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-3 flex flex-col gap-1">
+                                      <span className="text-[10px] font-black text-slate-400 dark:text-zinc-400 uppercase">Total Sacado</span>
+                                      <span className="text-sm font-black text-blue-600 dark:text-blue-400 font-tnum tabular-nums">{brl(b.totalSacado)}</span>
                                     </div>
-                                    <div className={`border rounded-2xl p-3 flex flex-col gap-1 ${b.lucroReal >= 0 ? "bg-emerald-50 border-emerald-200" : "bg-rose-50 border-rose-200"}`}>
-                                      <span className="text-[10px] font-black text-slate-400 uppercase">Lucro Real</span>
-                                      <span className={`text-sm font-black ${b.lucroReal >= 0 ? "text-emerald-700" : "text-rose-700"}`}>{b.lucroReal >= 0 ? "+" : ""}{brl(b.lucroReal)}</span>
+                                    <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-3 flex flex-col gap-1">
+                                      <span className="text-[10px] font-black text-slate-400 dark:text-zinc-400 uppercase">Saldo em Banca</span>
+                                      <span className={`text-sm font-black font-tnum tabular-nums ${b.saldoAtualBruto < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>{brl(b.saldoAtualBruto)}</span>
+                                    </div>
+                                    <div className={`border rounded-2xl p-3 flex flex-col gap-1 ${b.lucroReal >= 0 ? "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25" : "bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/25"}`}>
+                                      <span className="text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase">Lucro Real (Líquido)</span>
+                                      <span className={`text-sm font-black font-tnum tabular-nums ${b.lucroReal >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
+                                        {b.lucroReal >= 0 ? "+" : ""}{brl(b.lucroReal)}
+                                      </span>
                                     </div>
                                   </div>
                                 </div>
@@ -2734,36 +2894,38 @@ export default function InvestimentosPage() {
 
       {/* Modal Editar Movimentação de Banca (bet-tx-edit) */}
       {activeModal === "bet-tx-edit" && selectedBetTx && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-sm flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-[28px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
+            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.08] pb-3">
               <div>
-                <h3 className="text-sm font-black text-slate-900">Editar Movimentação</h3>
-                <p className="text-[10px] font-semibold text-slate-400 mt-0.5">Corrija o tipo, valor ou data desta movimentação.</p>
+                <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">Editar Movimentação</h3>
+                <p className="text-[10px] font-semibold text-slate-400 dark:text-zinc-400 mt-0.5">Corrija o tipo, valor ou data desta movimentação.</p>
               </div>
-              <button onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleSaveBetTxEdit} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Tipo *</label>
-                <select value={betTxEditTipo} onChange={e => setBetTxEditTipo(e.target.value as any)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-200">
-                  <option value="DEPOSITO">DEPÓSITO (Entrada na Banca)</option>
-                  <option value="SAQUE">SAQUE (Retirada da Banca)</option>
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Tipo de Registro *</label>
+                <select value={betTxEditTipo} onChange={e => setBetTxEditTipo(e.target.value as BettingMovementTipo)} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3.5 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500/30">
+                  <option value="LUCRO">Lucro do Dia / Operação (+)</option>
+                  <option value="PREJUIZO">Prejuízo do Dia / Operação (-)</option>
+                  <option value="DEPOSITO">Depósito Extra (+)</option>
+                  <option value="SAQUE">Saque (-)</option>
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Valor (R$) *</label>
-                  <input required type="number" step="0.01" min="0.01" value={betTxEditValor} onChange={e => setBetTxEditValor(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-200" />
+                  <input required type="number" step="0.01" min="0.01" value={betTxEditValor} onChange={e => setBetTxEditValor(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500/30" />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Data *</label>
-                  <input required type="date" value={betTxEditData} onChange={e => setBetTxEditData(e.target.value)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3 py-3 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-200" />
+                  <input required type="date" value={betTxEditData} onChange={e => setBetTxEditData(e.target.value)} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-semibold text-slate-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500/30" />
                 </div>
               </div>
               <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-2xl">CANCELAR</button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-purple-600 hover:bg-purple-700 rounded-2xl shadow-lg shadow-purple-600/25">SALVAR ALTERAÇÕES</button>
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 dark:text-zinc-300 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 rounded-2xl cursor-pointer">CANCELAR</button>
+                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-purple-600 hover:bg-purple-700 rounded-2xl shadow-lg shadow-purple-600/25 cursor-pointer disabled:opacity-50">SALVAR ALTERAÇÕES</button>
               </div>
             </form>
           </div>
@@ -2772,54 +2934,135 @@ export default function InvestimentosPage() {
 
       {/* Modal Criar Plataforma / Banca */}
       {activeModal === "bet-create" && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-sm flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-              <div><h3 className="text-sm font-black text-slate-900">Nova Banca / Plataforma</h3><p className="text-[10px] font-semibold text-slate-400 mt-0.5">Cadastre a plataforma para gestão de depósitos vs saques.</p></div>
-              <button onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-[28px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
+            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.08] pb-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">Nova Banca / Plataforma</h3>
+                <p className="text-[10px] font-semibold text-slate-400 dark:text-zinc-400 mt-0.5">Defina a banca inicial e acompanhe a evolução do saldo.</p>
+              </div>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleSaveBetAccount} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Nome da Plataforma *</label><input required type="text" value={betPlataforma} onChange={e => setBetPlataforma(e.target.value)} placeholder="Ex: Betano" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900" /></div>
-              <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Saldo Atual na Banca (R$) *</label><input required type="number" step="0.01" min="0" value={betSaldoBruto} onChange={e => setBetSaldoBruto(e.target.value === "" ? "" : Number(e.target.value))} placeholder="450,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900" /></div>
-              <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Depósito Inicial (R$)</label><input type="number" step="0.01" min="0" value={betDepositoInicial} onChange={e => setBetDepositoInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="100,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-900" /></div>
-              <div className="flex gap-2 mt-2"><button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-2xl">CANCELAR</button><button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-purple-600 hover:bg-purple-700 rounded-2xl shadow-lg shadow-purple-600/25">CRIAR BANCA</button></div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Nome da Plataforma *</label>
+                <input required type="text" value={betPlataforma} onChange={e => setBetPlataforma(e.target.value)} placeholder="Ex: Stake, Betano" className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Banca Inicial (R$) *</label>
+                  <input required type="number" step="0.01" min="0" value={betBancaInicial} onChange={e => setBetBancaInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="100,00" className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100" />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Data Inicial *</label>
+                  <input required type="date" value={betDataInicial} onChange={e => setBetDataInicial(e.target.value)} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-semibold text-slate-900 dark:text-zinc-100" />
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Lucro / Prejuízo Inicial (R$)</label>
+                <input type="number" step="0.01" value={betLucroAtual} onChange={e => setBetLucroAtual(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-semibold text-slate-900 dark:text-zinc-100" />
+                <span className="text-[10px] text-slate-400 dark:text-zinc-500">Opcional. Use valores negativos (ex: -50) para prejuízo.</span>
+              </div>
+              <div className="flex gap-2 mt-2">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 dark:text-zinc-300 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 rounded-2xl cursor-pointer">CANCELAR</button>
+                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-purple-600 hover:bg-purple-700 rounded-2xl shadow-lg shadow-purple-600/25 cursor-pointer disabled:opacity-50">CRIAR BANCA</button>
+              </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* Modal Lançar Depósito / Saque de Banca */}
+      {/* Modal Nova Movimentação ou Lucro (bet-tx) */}
       {activeModal === "bet-tx" && selectedBet && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-sm flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-              <div><h3 className="text-sm font-black text-slate-900">Movimentação em {selectedBet.nomePlataforma}</h3><p className="text-[10px] font-semibold text-slate-400 mt-0.5">Depósito ou Saque com cálculo de Lucro Real.</p></div>
-              <button onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-[28px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
+            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.08] pb-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">Registrar Movimentação ou Lucro</h3>
+                <p className="text-[10px] font-semibold text-slate-400 dark:text-zinc-400 mt-0.5">Plataforma: {selectedBet.nomePlataforma} — atualiza o saldo automaticamente.</p>
+              </div>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleSaveBetTx} className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Tipo *</label><select value={betTxTipo} onChange={e => setBetTxTipo(e.target.value as any)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3 py-3 text-xs font-bold text-slate-900"><option value="DEPOSITO">DEPÓSITO</option><option value="SAQUE">SAQUE</option></select></div>
-                <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Data *</label><input required type="date" value={betTxData} onChange={e => setBetTxData(e.target.value)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3 py-3 text-xs font-semibold text-slate-900" /></div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Tipo de Registro *</label>
+                <select value={betTxTipo} onChange={e => setBetTxTipo(e.target.value as BettingMovementTipo)} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3.5 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100">
+                  <option value="LUCRO">Lucro do Dia / Operação (+)</option>
+                  <option value="PREJUIZO">Prejuízo do Dia / Operação (-)</option>
+                  <option value="DEPOSITO">Depósito Extra (+)</option>
+                  <option value="SAQUE">Saque (-)</option>
+                </select>
               </div>
-              <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Valor (R$) *</label><input required type="number" step="0.01" min="0.01" value={betTxValor} onChange={e => setBetTxValor(e.target.value === "" ? "" : Number(e.target.value))} placeholder="150,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900" /></div>
-              <div className="flex items-center gap-2 pt-1"><input type="checkbox" id="bet-update-saldo" checked={betTxAtualizarSaldo} onChange={e => setBetTxAtualizarSaldo(e.target.checked)} className="rounded text-purple-600" /><label htmlFor="bet-update-saldo" className="text-xs font-semibold text-slate-700">Atualizar Saldo da Banca automaticamente</label></div>
-              <div className="flex gap-2 mt-2"><button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-2xl">CANCELAR</button><button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-purple-600 hover:bg-purple-700 rounded-2xl shadow-lg shadow-purple-600/25">REGISTRAR</button></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Data *</label>
+                  <input required type="date" value={betTxData} onChange={e => setBetTxData(e.target.value)} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-semibold text-slate-900 dark:text-zinc-100" />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Valor (R$) *</label>
+                  <input required type="number" step="0.01" min="0.01" value={betTxValor} onChange={e => setBetTxValor(e.target.value === "" ? "" : Number(e.target.value))} placeholder="Ex: 650.00" className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100" />
+                </div>
+              </div>
+              <div className="flex gap-2 mt-2">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 dark:text-zinc-300 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 rounded-2xl cursor-pointer">CANCELAR</button>
+                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-purple-600 hover:bg-purple-700 rounded-2xl shadow-lg shadow-purple-600/25 cursor-pointer disabled:opacity-50">ADICIONAR</button>
+              </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* Modal Editar Saldo Banca */}
+      {/* Modal Editar Banca Inicial e Lucro Direto (bet-edit) */}
       {activeModal === "bet-edit" && selectedBet && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-sm flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-              <div><h3 className="text-sm font-black text-slate-900">Atualizar Saldo em {selectedBet.nomePlataforma}</h3><p className="text-[10px] font-semibold text-slate-400 mt-0.5">Redefine o saldo atual disponível na banca.</p></div>
-              <button onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-[28px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
+            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.08] pb-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">Editar Valores da Banca — {selectedBet.nomePlataforma}</h3>
+                <p className="text-[10px] font-semibold text-slate-400 dark:text-zinc-400 mt-0.5">Ajuste a banca inicial ou atualize o lucro acumulado do período.</p>
+              </div>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            <form onSubmit={handleUpdateBetSaldo} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Novo Saldo Atual (R$) *</label><input required type="number" step="0.01" min="0" value={betSaldoBruto} onChange={e => setBetSaldoBruto(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900" /></div>
-              <div className="flex gap-2 mt-2"><button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-2xl">CANCELAR</button><button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-purple-600 hover:bg-purple-700 rounded-2xl shadow-lg shadow-purple-600/25">ATUALIZAR SALDO</button></div>
+            <form onSubmit={handleUpdateBetDetails} className="flex flex-col gap-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Banca Inicial (R$) *</label>
+                  <input required type="number" step="0.01" min="0" value={betBancaInicial} onChange={e => setBetBancaInicial(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100" />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Data Inicial</label>
+                  <input type="date" value={betDataInicial} onChange={e => setBetDataInicial(e.target.value)} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-semibold text-slate-900 dark:text-zinc-100" />
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Lucro / Prejuízo Atual Acumulado (R$) *</label>
+                <input required type="number" step="0.01" value={betLucroAtual} onChange={e => setBetLucroAtual(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100" />
+                <span className="text-[10px] text-slate-400 dark:text-zinc-500">Use valores negativos (ex: -50) para prejuízo.</span>
+              </div>
+
+              {(() => {
+                const ini = Number(betBancaInicial) || 0;
+                const luc = Number(betLucroAtual) || 0;
+                const saldoPrevisto = Math.round((ini + luc + selectedBet.depositosExtras - selectedBet.totalSacado) * 100) / 100;
+                return (
+                  <div className="bg-slate-50 dark:bg-zinc-950/80 p-3.5 rounded-2xl border border-slate-200 dark:border-white/[0.08] flex justify-between items-center">
+                    <div>
+                      <span className="text-xs font-semibold text-slate-600 dark:text-zinc-300 block">Saldo Atual Calculado:</span>
+                      <span className="text-[10px] text-slate-400 dark:text-zinc-500">
+                        Ini ({brl(ini)}) + Lucro ({brl(luc)}) + Dep ({brl(selectedBet.depositosExtras)}) - Saques ({brl(selectedBet.totalSacado)})
+                      </span>
+                    </div>
+                    <span className={`text-sm font-black font-tnum tabular-nums ${saldoPrevisto < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>
+                      {brl(saldoPrevisto)}
+                    </span>
+                  </div>
+                );
+              })()}
+
+              <div className="flex gap-2 mt-2">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 dark:text-zinc-300 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 rounded-2xl cursor-pointer">CANCELAR</button>
+                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-purple-600 hover:bg-purple-700 rounded-2xl shadow-lg shadow-purple-600/25 cursor-pointer disabled:opacity-50">SALVAR ALTERAÇÕES</button>
+              </div>
             </form>
           </div>
         </div>
