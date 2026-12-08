@@ -2120,7 +2120,7 @@ export default function GestaoCaixaContasPage() {
           <table className="w-full table-auto text-left text-sm text-slate-600 dark:text-slate-300">
             <thead className="bg-slate-50/70 dark:bg-slate-950/40 text-xs font-semibold uppercase text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-800">
               <tr>
-                <th className="w-12 px-2 py-3 text-center">Status</th>
+                <th className="w-28 px-3 py-3 text-center">Status</th>
                 <th className="w-auto px-4 py-3">Descrição</th>
                 <th className="w-44 px-4 py-3 text-left text-sm text-slate-500 dark:text-slate-400">Categoria</th>
                 <th className="w-32 px-4 py-3 text-right font-medium">Valor</th>
@@ -2165,36 +2165,51 @@ export default function GestaoCaixaContasPage() {
                   return (
                     <tr
                       key={`${bill.id}_${activeMonth}`}
-                      className="transition-colors group hover:bg-slate-50/60 dark:hover:bg-slate-800/40"
+                      className={`transition-colors group hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 ${
+                        isPaid ? "bg-emerald-50/15 dark:bg-emerald-500/[0.03]" : ""
+                      }`}
                     >
-                      {/* 1. Status (Checkbox para Liquidar ou Desfazer) */}
-                      <td className="w-12 px-2 py-3.5 text-center">
+                      {/* 1. Status (Badge clicável em pílula para Liquidar ou Desfazer) */}
+                      <td className="w-28 px-3 py-3.5 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => toggleBillStatus(bill.id, activeMonth)}
-                          className={`w-6 h-6 rounded-lg flex items-center justify-center transition-all cursor-pointer mx-auto ${
+                          className={`inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-[11px] transition-all cursor-pointer whitespace-nowrap ${
                             isPaid
-                              ? "bg-emerald-500 text-white shadow-xs hover:bg-emerald-600"
-                              : "border-2 border-slate-300 dark:border-slate-600 hover:border-slate-400 bg-white dark:bg-slate-800"
+                              ? "font-bold tracking-wide bg-emerald-100 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30 dark:hover:bg-emerald-500/25"
+                              : "font-semibold bg-slate-100 text-slate-600 border border-dashed border-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 dark:bg-zinc-800/70 dark:text-zinc-300 dark:border-zinc-600 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-400 dark:hover:border-emerald-500/40"
                           }`}
-                          title={isPaid ? "Clique para desmarcar (desfazer baixa)" : "Clique para selecionar conta e liquidar"}
+                          title={isPaid ? "Clique para desfazer pagamento" : "Clique para registrar pagamento"}
                         >
-                          {isPaid && <Check size={14} strokeWidth={3} />}
+                          {isPaid ? (
+                            <>
+                              <Check size={12} strokeWidth={3} className="shrink-0" />
+                              <span>PAGO</span>
+                            </>
+                          ) : (
+                            <span>Pagar</span>
+                          )}
                         </button>
                       </td>
 
-                      {/* 2. Descrição com Ícone Contextual & Banco como subtítulo */}
+                      {/* 2. Descrição com Ícone Contextual & Banco como subtítulo (sem riscado) */}
                       <td className="w-auto px-4 py-3.5">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+                          <div
+                            className={`p-2 rounded-xl shrink-0 ${
+                              isPaid
+                                ? "bg-emerald-50/70 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                                : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300"
+                            }`}
+                          >
                             <IconComponent size={15} />
                           </div>
                           <div className="flex flex-col min-w-0 flex-1">
                             <span
                               className={`font-semibold text-sm leading-tight truncate ${
                                 isPaid
-                                  ? "line-through text-slate-400 dark:text-slate-500"
-                                  : "text-slate-900 dark:text-slate-100"
+                                  ? "text-slate-700 dark:text-zinc-300"
+                                  : "text-slate-900 dark:text-zinc-100"
                               }`}
                             >
                               {bill.isCardInvoice || bill.tipo === "FATURA_CARTAO"
@@ -2202,10 +2217,10 @@ export default function GestaoCaixaContasPage() {
                                 : bill.description}
                             </span>
                             {isPaid ? (
-                              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">
-                                <Check size={12} className="stroke-[3] text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400 dark:text-zinc-400 mt-0.5">
+                                <Building2 size={11} className="text-slate-400 dark:text-zinc-500 shrink-0" />
                                 <span className="truncate">
-                                  Pago via {(() => {
+                                  Via {(() => {
                                     const paidAccId = paidAccountByBill[`${bill.id}_${activeMonth}`] || paidAccountByBill[bill.id] || bill.paidWalletId || bill.walletId;
                                     const matchAcc = (accounts.length > 0 ? accounts : contasBancarias).find((a: any) => a.id === paidAccId);
                                     return matchAcc?.bankName || matchAcc?.banco || matchAcc?.title || bill.bank || "Conta Bancária";
@@ -2213,7 +2228,7 @@ export default function GestaoCaixaContasPage() {
                                 </span>
                               </div>
                             ) : (
-                              <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400 dark:text-slate-500 mt-0.5">
+                              <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400 dark:text-zinc-500 mt-0.5">
                                 <CreditCard size={11} className="text-slate-400 shrink-0" />
                                 <span className="truncate italic">
                                   {bill.isCardInvoice || bill.tipo === "FATURA_CARTAO"
@@ -2227,17 +2242,17 @@ export default function GestaoCaixaContasPage() {
                       </td>
 
                       {/* 3. Categoria */}
-                      <td className="w-44 px-4 py-3.5 text-left text-sm text-slate-500 dark:text-slate-400 truncate">
+                      <td className="w-44 px-4 py-3.5 text-left text-sm text-slate-500 dark:text-zinc-400 truncate">
                         {bill.category || bill.tipoLabel || "Conta Fixa"}
                       </td>
 
-                      {/* 4. Valor (R$) */}
+                      {/* 4. Valor (R$) — legível e em verde quando quitado */}
                       <td className="w-32 px-4 py-3.5 text-right font-medium whitespace-nowrap">
                         <span
-                          className={`font-semibold ${
+                          className={`font-semibold font-tnum tabular-nums ${
                             isPaid
-                              ? "text-slate-400 dark:text-slate-500 line-through"
-                              : "text-slate-800 dark:text-slate-100"
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-slate-900 dark:text-zinc-100"
                           }`}
                         >
                           {formatBRL(bill.amount)}
