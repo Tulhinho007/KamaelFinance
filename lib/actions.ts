@@ -12837,7 +12837,7 @@ export async function createCommitmentAction(input: {
   }
 
   const compMonth = input.competenceMonth || (new Date().getMonth() + 1);
-  const compYear = input.competenceYear || 2026;
+  const compYear = input.competenceYear || new Date().getFullYear();
   const dueDateStr = input.dueDate?.trim() || `${compYear}-${String(compMonth).padStart(2, "0")}-10`;
   const due = parseInputDate(dueDateStr);
   const tipo = input.tipo || "BOLETO";
@@ -13316,13 +13316,21 @@ export async function updateCommitmentAction(input: {
       return { success: false, error: "Informe um valor numérico válido." };
     }
 
-    const due = input.dueDate ? parseInputDate(input.dueDate) : (tx.dueDate || tx.date || new Date());
+    const baseDue = input.dueDate ? parseInputDate(input.dueDate) : (tx.dueDate || tx.date || new Date());
     const isMensal = input.recorrencia === "MENSAL";
-    const dueMonth = due.getUTCMonth() + 1;
-    const dueYear = due.getUTCFullYear();
-    const compMonth = input.competenceMonth || tx.competenceMonth || dueMonth;
-    const compYear = input.competenceYear || tx.competenceYear || dueYear;
+    const baseDueMonth = baseDue.getUTCMonth() + 1;
+    const baseDueYear = baseDue.getUTCFullYear();
+    const compMonth = input.competenceMonth || tx.competenceMonth || baseDueMonth;
+    const compYear = input.competenceYear || tx.competenceYear || baseDueYear;
     const compDate = new Date(Date.UTC(compYear, compMonth - 1, 1, 12, 0, 0));
+
+    // Se mês ou ano de competência foi alterado sem dueDate explícito, sincroniza o dueDate para o mês/ano escolhido
+    let due = baseDue;
+    if (!input.dueDate && (compMonth !== baseDueMonth || compYear !== baseDueYear)) {
+      const maxDay = new Date(Date.UTC(compYear, compMonth, 0)).getUTCDate();
+      const targetDay = Math.min(baseDue.getUTCDate() || 10, maxDay);
+      due = new Date(Date.UTC(compYear, compMonth - 1, targetDay, 12, 0, 0));
+    }
 
     const isPaid = tx.status === "COMPLETED" || tx.status === "PAID";
     // Mantém estritamente a descrição digitada pelo usuário, sem inventar prefixos nem nomes novos

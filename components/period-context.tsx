@@ -19,8 +19,9 @@ const PeriodContext = createContext<PeriodContextType | undefined>(undefined);
 
 export function PeriodProvider({ children }: { children: ReactNode }) {
   const now = new Date();
+  const currentYear = now.getFullYear();
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1); // Mês atual por padrão
-  const [selectedYear, setSelectedYear] = useState(2026);   // Ano base corrente 2026
+  const [selectedYear, setSelectedYear] = useState(currentYear);   // Ano corrente dinâmico
 
   const prevMonth = () => {
     setSelectedMonth((prev) => {
@@ -60,12 +61,13 @@ export function PeriodProvider({ children }: { children: ReactNode }) {
   };
 
   const goToCurrentMonth = () => {
-    setSelectedMonth(now.getMonth() + 1);
-    setSelectedYear(2026);
+    const today = new Date();
+    setSelectedMonth(today.getMonth() + 1);
+    setSelectedYear(today.getFullYear());
   };
 
   const goToCurrentYear = () => {
-    setSelectedYear(2026);
+    setSelectedYear(new Date().getFullYear());
   };
 
   return (

@@ -485,9 +485,18 @@ export default function GestaoCaixaContasPage() {
 
   const [loading, setLoading] = useState(true);
 
-  // Mês selecionado no navegador fluido (1 a 12 ou "ALL")
+  // Mês e ano atuais reais
   const currentMonthNum = new Date().getMonth() + 1;
+  const currentYearNum = new Date().getFullYear();
   const [selectedMonth, setSelectedMonth] = useState<number | "ALL">(currentMonthNum);
+
+  const availableYears = useMemo(() => {
+    const minY = Math.min(2024, selectedYear - 2, currentYearNum - 2);
+    const maxY = Math.max(2035, selectedYear + 3, currentYearNum + 5);
+    const list: number[] = [];
+    for (let y = minY; y <= maxY; y++) list.push(y);
+    return list;
+  }, [selectedYear, currentYearNum]);
 
   // Controle de status de pagamento (100% dinâmico por usuário)
   const [paidBills, setPaidBills] = useState<Record<string, boolean>>({});
@@ -558,6 +567,7 @@ export default function GestaoCaixaContasPage() {
   const [newCommitmentDesc, setNewCommitmentDesc] = useState("");
   const [newCommitmentAmount, setNewCommitmentAmount] = useState("");
   const [newCommitmentMonth, setNewCommitmentMonth] = useState<number>(currentMonthNum);
+  const [newCommitmentYear, setNewCommitmentYear] = useState<number>(selectedYear || currentYearNum);
   const [newCommitmentCategory, setNewCommitmentCategory] = useState("Moradia & Aluguel");
   const [newCommitmentCustomCat, setNewCommitmentCustomCat] = useState("");
   const [newCommitmentWalletId, setNewCommitmentWalletId] = useState("");
@@ -573,6 +583,8 @@ export default function GestaoCaixaContasPage() {
   const [editingCommitment, setEditingCommitment] = useState(false);
   const [editDesc, setEditDesc] = useState("");
   const [editAmount, setEditAmount] = useState("");
+  const [editMonth, setEditMonth] = useState<number>(currentMonthNum);
+  const [editYear, setEditYear] = useState<number>(selectedYear || currentYearNum);
   const [editCategory, setEditCategory] = useState("");
   const [editWalletId, setEditWalletId] = useState<string>("");
 
@@ -1289,34 +1301,38 @@ export default function GestaoCaixaContasPage() {
     setSavingCommitment(true);
     try {
       const finalDesc = newCommitmentDesc.trim() || "Conta Fixa";
-      const finalAmount = Number(newCommitmentAmount) || 0;
+      const parsedNewVal = parseCurrencyInput(newCommitmentAmount);
+      const finalAmount = Number.isFinite(parsedNewVal) ? parsedNewVal : (Number(newCommitmentAmount) || 0);
       const chosenMonth = Number(newCommitmentMonth) || (selectedMonth === "ALL" ? currentMonthNum : selectedMonth);
+      const chosenYear = Number(newCommitmentYear) || selectedYear || currentYearNum;
       const finalCategory = (newCommitmentCategory === "OUTRO" ? newCommitmentCustomCat : newCommitmentCategory)?.trim() || "Moradia & Aluguel";
-      const targetMonthKey = `${selectedYear || 2026}-${String(chosenMonth).padStart(2, "0")}`;
+      const targetMonthKey = `${chosenYear}-${String(chosenMonth).padStart(2, "0")}`;
       const newBillId = `bill-${Date.now()}-${targetMonthKey}`;
 
       removeDeletedBillId(newBillId);
 
-      // Adiciona localmente para feedback instantâneo (com mês estrito)
-      const newLocalItem: BillItem = {
-        id: newBillId,
-        description: finalDesc,
-        amount: finalAmount,
-        category: finalCategory,
-        tipoLabel: "Boleto / Conta Fixa",
-        tipo: "BOLETO",
-        month: targetMonthKey,
-        startMonth: targetMonthKey,
-        competenceMonth: chosenMonth,
-        competenceYear: selectedYear,
-        walletId: undefined,
-        walletTitle: "",
-        bank: "",
-        status: "PENDING",
-        recorrencia: "UNICO",
-        recorrenciaLabel: "Apenas neste mês",
-      };
-      setBills((prev) => [newLocalItem, ...prev]);
+      // Adiciona localmente para feedback instantâneo quando for no mesmo ano selecionado
+      if (chosenYear === selectedYear) {
+        const newLocalItem: BillItem = {
+          id: newBillId,
+          description: finalDesc,
+          amount: finalAmount,
+          category: finalCategory,
+          tipoLabel: "Boleto / Conta Fixa",
+          tipo: "BOLETO",
+          month: targetMonthKey,
+          startMonth: targetMonthKey,
+          competenceMonth: chosenMonth,
+          competenceYear: chosenYear,
+          walletId: undefined,
+          walletTitle: "",
+          bank: "",
+          status: "PENDING",
+          recorrencia: "UNICO",
+          recorrenciaLabel: "Apenas neste mês",
+        };
+        setBills((prev) => [newLocalItem, ...prev]);
+      }
 
       const createdRes = await createCommitmentAction({
         description: finalDesc,
@@ -1327,10 +1343,10 @@ export default function GestaoCaixaContasPage() {
         tipo: "BOLETO",
         recorrencia: "UNICO",
         competenceMonth: chosenMonth,
-        competenceYear: selectedYear,
+        competenceYear: chosenYear,
       });
 
-      if (createdRes?.id) {
+      if (createdRes?.id && chosenYear === selectedYear) {
         setBills((prev) =>
           prev.map((b) => (b.id === newBillId ? { ...b, id: createdRes.id, walletId: createdRes.walletId } : b))
         );
@@ -1339,12 +1355,20 @@ export default function GestaoCaixaContasPage() {
       setNewCommitmentModalOpen(false);
       setNewCommitmentDesc("");
       setNewCommitmentAmount("");
-      setNewCommitmentMonth(selectedMonth === "ALL" ? currentMonthNum : selectedMonth);
+      setNewCommitmentMonth(chosenMonth);
+      setNewCommitmentYear(chosenYear);
       setNewCommitmentCategory("Moradia & Aluguel");
       setNewCommitmentCustomCat("");
 
-      await loadData(false);
-      showAlert("Conta cadastrada com sucesso para este mês!", { variant: "success" });
+      // Se cadastrou para um ano/mês futuro (ex: Janeiro/2027), navega direto para ele para visualização imediata
+      if (chosenYear !== selectedYear) {
+        setSelectedMonth(chosenMonth);
+        if (setYear) setYear(chosenYear);
+      } else {
+        await loadData(false);
+      }
+
+      showAlert(`Conta cadastrada com sucesso para ${MONTH_NAMES_LIST[chosenMonth - 1]}/${chosenYear}!`, { variant: "success" });
     } catch (err: any) {
       showAlert(err?.message || "Erro ao cadastrar conta fixa.", { variant: "error" });
     } finally {
@@ -1416,6 +1440,10 @@ export default function GestaoCaixaContasPage() {
         !editItem.id.startsWith("bill-") &&
         !editItem.id.startsWith("invoice-");
 
+      const finalMonth = Number(editMonth) || editItem.competenceMonth || currentMonthNum;
+      const finalYear = Number(editYear) || editItem.competenceYear || selectedYear;
+      const finalMonthKey = `${finalYear}-${String(finalMonth).padStart(2, "0")}`;
+
       if (isDbUuid) {
         const res = await updateCommitmentAction({
           id: editItem.id,
@@ -1423,8 +1451,8 @@ export default function GestaoCaixaContasPage() {
           amount: finalAmount,
           tipo: (editItem.tipo === "ASSINATURA" ? "ASSINATURA" : "BOLETO"),
           recorrencia: (editItem.recorrencia === "MENSAL" ? "MENSAL" : "UNICO"),
-          competenceMonth: editItem.competenceMonth,
-          competenceYear: editItem.competenceYear,
+          competenceMonth: finalMonth,
+          competenceYear: finalYear,
           walletId: editWalletId || undefined,
         });
         if (res && res.success === false) {
@@ -1443,13 +1471,29 @@ export default function GestaoCaixaContasPage() {
       setBills((prev) =>
         prev.map((b) =>
           b.id === editItem.id
-            ? { ...b, description: finalDesc, amount: finalAmount, walletId: editWalletId || b.walletId, bank: chosenBank, walletTitle: chosenBank }
+            ? {
+                ...b,
+                description: finalDesc,
+                amount: finalAmount,
+                competenceMonth: finalMonth,
+                competenceYear: finalYear,
+                month: finalMonthKey,
+                startMonth: finalMonthKey,
+                walletId: editWalletId || b.walletId,
+                bank: chosenBank,
+                walletTitle: chosenBank,
+              }
             : b
         )
       );
 
       setEditItem(null);
-      await loadData(false);
+      if (finalYear !== selectedYear) {
+        setSelectedMonth(finalMonth);
+        if (setYear) setYear(finalYear);
+      } else {
+        await loadData(false);
+      }
       router.refresh();
       showAlert("Conta fixa atualizada com sucesso!", { variant: "success" });
     } catch (err: any) {
@@ -1656,17 +1700,17 @@ export default function GestaoCaixaContasPage() {
             type="button"
             onClick={() => {
               setSelectedMonth(currentMonthNum);
-              if (setYear) setYear(2026);
+              if (setYear) setYear(currentYearNum);
               if (goToCurrentMonth) goToCurrentMonth();
             }}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95 ${
-              selectedYear !== 2026 || selectedMonth !== currentMonthNum
+              selectedYear !== currentYearNum || selectedMonth !== currentMonthNum
                 ? "bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-500 shadow-emerald-600/20 shadow-sm"
                 : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
             }`}
             title="Voltar para o Mês e Ano Atual"
           >
-            <RotateCcw size={13} className={selectedYear !== 2026 || selectedMonth !== currentMonthNum ? "text-white" : "text-emerald-500"} />
+            <RotateCcw size={13} className={selectedYear !== currentYearNum || selectedMonth !== currentMonthNum ? "text-white" : "text-emerald-500"} />
             <span>Mês Atual ({MONTH_NAMES_LIST[currentMonthNum - 1]})</span>
           </button>
 
@@ -1693,7 +1737,7 @@ export default function GestaoCaixaContasPage() {
               className="bg-transparent font-bold text-xs text-slate-800 dark:text-slate-100 border-none focus:outline-none cursor-pointer px-1.5 py-0.5 tracking-wider tabular-nums"
               title="Selecionar Ano"
             >
-              {[2024, 2025, 2026, 2027, 2028, 2029, 2030].map((y) => (
+              {availableYears.map((y) => (
                 <option key={y} value={y} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-white font-semibold">
                   {y}
                 </option>
@@ -1743,6 +1787,7 @@ export default function GestaoCaixaContasPage() {
           <button
             onClick={() => {
               setNewCommitmentMonth(selectedMonth === "ALL" ? currentMonthNum : selectedMonth);
+              setNewCommitmentYear(selectedYear || currentYearNum);
               setNewCommitmentModalOpen(true);
             }}
             className="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl transition-colors shadow-sm cursor-pointer"
@@ -1892,27 +1937,78 @@ export default function GestaoCaixaContasPage() {
           </div>
         </div>
 
-        {/* ── SELETOR DE MESES FLUIDO COM PILLS E FILTRO DE BANCO ─────── */}
+        {/* ── SELETOR DE ANOS & MESES FLUIDO COM PILLS E FILTRO DE BANCO ─────── */}
         <div className="px-5 py-3 border-b border-slate-100/80 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/20 space-y-2.5">
-          {/* Indicador de Ano & Atalho para Mês Atual */}
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Ano {selectedYear}
-            </span>
+          {/* Seletor Interativo de Ano & Atalho para Mês Atual */}
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="inline-flex items-center gap-1 bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] px-1.5 py-1 rounded-xl shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (prevYear) prevYear();
+                    else if (setYear) setYear(selectedYear - 1);
+                  }}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  title="Ano anterior"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <select
+                  value={selectedYear}
+                  onChange={(e) => {
+                    const y = Number(e.target.value);
+                    if (setYear) setYear(y);
+                  }}
+                  className="bg-transparent text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-100 focus:outline-none cursor-pointer px-1 tabular-nums"
+                  title="Alterar ano das despesas"
+                >
+                  {availableYears.map((y) => (
+                    <option key={y} value={y} className="bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 font-semibold">
+                      Ano {y}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (nextYear) nextYear();
+                    else if (setYear) setYear(selectedYear + 1);
+                  }}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  title="Próximo ano"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
 
-            {(selectedMonth !== currentMonthNum || selectedYear !== 2026) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNewCommitmentMonth(selectedMonth === "ALL" ? currentMonthNum : selectedMonth);
+                  setNewCommitmentYear(selectedYear || currentYearNum);
+                  setNewCommitmentModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-500/25 transition-colors cursor-pointer"
+              >
+                <Plus size={13} />
+                <span>Nova Despesa</span>
+              </button>
+            </div>
+
+            {(selectedMonth !== currentMonthNum || selectedYear !== currentYearNum) && (
               <button
                 type="button"
                 onClick={() => {
                   setSelectedMonth(currentMonthNum);
-                  if (setYear) setYear(2026);
+                  if (setYear) setYear(currentYearNum);
                   if (goToCurrentMonth) goToCurrentMonth();
                 }}
                 className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:underline cursor-pointer transition-colors"
-                title="Voltar para Mês Atual (Outubro/2026)"
+                title={`Voltar para Mês Atual (${MONTH_NAMES_LIST[currentMonthNum - 1]}/${currentYearNum})`}
               >
                 <RotateCcw size={12} />
-                <span>Ir para Mês Atual ({MONTH_NAMES_LIST[currentMonthNum - 1]})</span>
+                <span>Ir para Mês Atual ({MONTH_NAMES_LIST[currentMonthNum - 1]}/{currentYearNum})</span>
               </button>
             )}
           </div>
@@ -1921,7 +2017,7 @@ export default function GestaoCaixaContasPage() {
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
             {MONTH_TABS.map((m) => {
               const isSelected = selectedMonth === m.num;
-              const isCurrent = m.num === currentMonthNum && selectedYear === 2026;
+              const isCurrent = m.num === currentMonthNum && selectedYear === currentYearNum;
               return (
                 <button
                   key={m.num}
@@ -2044,6 +2140,7 @@ export default function GestaoCaixaContasPage() {
                         type="button"
                         onClick={() => {
                           setNewCommitmentMonth(selectedMonth === "ALL" ? currentMonthNum : selectedMonth);
+                          setNewCommitmentYear(selectedYear || currentYearNum);
                           setNewCommitmentModalOpen(true);
                         }}
                         className="mt-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
@@ -2170,6 +2267,8 @@ export default function GestaoCaixaContasPage() {
                               setEditItem({ ...bill, description: descToEdit });
                               setEditDesc(descToEdit);
                               setEditAmount(String(bill.amount));
+                              setEditMonth(bill.competenceMonth || activeMonth);
+                              setEditYear(bill.competenceYear || selectedYear);
                               setEditCategory(bill.category || (bill.isCardInvoice ? "Fatura de Cartão" : "Conta Fixa"));
                               setEditWalletId(bill.walletId || "");
                             }}
@@ -2236,8 +2335,8 @@ export default function GestaoCaixaContasPage() {
                 />
               </div>
 
-              {/* 2. Valor & Mês */}
-              <div className="grid grid-cols-2 gap-3">
+              {/* 2. Valor, Mês & Ano */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
                     Valor (R$)
@@ -2262,7 +2361,23 @@ export default function GestaoCaixaContasPage() {
                   >
                     {MONTH_TABS.map((m) => (
                       <option key={m.num} value={m.num}>
-                        {m.full} {m.num === currentMonthNum ? "(Atual)" : ""}
+                        {m.full} {m.num === currentMonthNum && newCommitmentYear === currentYearNum ? "(Atual)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
+                    Ano
+                  </label>
+                  <select
+                    value={newCommitmentYear}
+                    onChange={(e) => setNewCommitmentYear(Number(e.target.value))}
+                    className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white p-2.5 rounded-lg text-sm focus:outline-none focus:border-emerald-500 cursor-pointer tabular-nums"
+                  >
+                    {availableYears.map((y) => (
+                      <option key={y} value={y}>
+                        {y} {y === currentYearNum ? "(Atual)" : ""}
                       </option>
                     ))}
                   </select>
@@ -2528,6 +2643,43 @@ export default function GestaoCaixaContasPage() {
                   className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white p-2.5 rounded-lg text-sm focus:outline-none focus:border-indigo-500"
                 />
               </div>
+
+              {!isInvoiceItem(editItem) && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
+                      Mês
+                    </label>
+                    <select
+                      value={editMonth}
+                      onChange={(e) => setEditMonth(Number(e.target.value))}
+                      className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white p-2.5 rounded-lg text-sm focus:outline-none focus:border-indigo-500 cursor-pointer"
+                    >
+                      {MONTH_TABS.map((m) => (
+                        <option key={m.num} value={m.num}>
+                          {m.full}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
+                      Ano
+                    </label>
+                    <select
+                      value={editYear}
+                      onChange={(e) => setEditYear(Number(e.target.value))}
+                      className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white p-2.5 rounded-lg text-sm focus:outline-none focus:border-indigo-500 cursor-pointer tabular-nums"
+                    >
+                      {availableYears.map((y) => (
+                        <option key={y} value={y}>
+                          {y}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
 
 
 
