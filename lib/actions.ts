@@ -3019,9 +3019,60 @@ export async function updateBankAccountAdjustmentAction(input: {
   }
 }
 
-export async function deleteBankAccountAdjustmentAction(id: string) {
+async function applyExactWalletBalanceSilently(walletId: string, targetBalance: number) {
+  const target = Math.round(Number(targetBalance) * 100) / 100;
+  const wallet = await prisma.wallet.findUnique({
+    where: { id: walletId },
+    select: { id: true, initialBalance: true, walletType: true },
+  });
+  if (!wallet || wallet.walletType === "CREDIT_CARD") return;
+
+  const currentAfter = await syncBankAccountBalance(walletId);
+  const delta = Math.round((target - currentAfter) * 100) / 100;
+  if (delta === 0) return;
+
+  const openingTx = await prisma.transaction.findFirst({
+    where: {
+      walletId,
+      type: "INCOME",
+      deletedAt: null,
+      status: "COMPLETED",
+      OR: [
+        { description: { contains: "saldo inicial", mode: "insensitive" } },
+        { description: { contains: "abertura", mode: "insensitive" } },
+        { tags: { contains: "abertura", mode: "insensitive" } },
+      ],
+    },
+  });
+
+  if (openingTx) {
+    const newOpeningAmt = Math.round((Number(openingTx.amount || 0) + delta) * 100) / 100;
+    await prisma.transaction.update({
+      where: { id: openingTx.id },
+      data: { amount: newOpeningAmt },
+    });
+  } else {
+    const newInitial = Math.round((Number(wallet.initialBalance || 0) + delta) * 100) / 100;
+    await prisma.wallet.update({
+      where: { id: walletId },
+      data: { initialBalance: newInitial },
+    });
+  }
+
+  await syncBankAccountBalance(walletId);
+}
+
+export async function deleteBankAccountAdjustmentAction(
+  id: string,
+  options?: {
+    revertBalance?: boolean;
+    saldoAnterior?: number;
+    diff?: number;
+  }
+) {
   try {
     const userId = await requireActiveUserId();
+    const shouldRevertBalance = options?.revertBalance !== false;
 
     // 1. Tenta encontrar a transação
     const tx = await prisma.transaction.findFirst({
@@ -3034,6 +3085,8 @@ export async function deleteBankAccountAdjustmentAction(id: string) {
         return { success: false, error: "Não autorizado." };
       }
 
+      const walletId = tx.wallet.id;
+      const balanceBefore = await syncBankAccountBalance(walletId);
       const desc = (tx.description || "").toLowerCase();
       const isOpening = desc.includes("saldo inicial") || desc.includes("abertura");
 
@@ -3042,20 +3095,44 @@ export async function deleteBankAccountAdjustmentAction(id: string) {
         data: { deletedAt: new Date() },
       });
 
-      if (isOpening) {
-        await prisma.wallet.update({
-          where: { id: tx.wallet.id },
-          data: { initialBalance: 0 },
+      // Remove também eventual AuditLog duplicado do mesmo dia/saldo para não reaparecer no histórico
+      try {
+        const txDateStr = new Date(tx.date).toISOString().split("T")[0];
+        const matchingLogs = await prisma.auditLog.findMany({
+          where: {
+            action: "BALANCE_ADJUSTMENT",
+            details: { contains: walletId },
+          },
         });
+        for (const log of matchingLogs) {
+          try {
+            const parsed = JSON.parse(log.details || "{}");
+            const logDateStr = new Date(parsed.data || log.createdAt).toISOString().split("T")[0];
+            if (logDateStr === txDateStr && Math.abs(Number(parsed.diff || 0)) === Math.abs(Number(tx.amount || 0))) {
+              await prisma.auditLog.delete({ where: { id: log.id } });
+            }
+          } catch {}
+        }
+      } catch {}
+
+      if (shouldRevertBalance) {
+        if (isOpening) {
+          await prisma.wallet.update({
+            where: { id: walletId },
+            data: { initialBalance: 0 },
+          });
+        }
+        await syncBankAccountBalance(walletId);
+      } else {
+        // Mantém o saldo atual intacto mesmo após apagar a linha do extrato
+        await applyExactWalletBalanceSilently(walletId, balanceBefore);
       }
 
-      await syncBankAccountBalance(tx.wallet.id);
-
-      revalidatePath(`/contas/${tx.wallet.id}`);
+      revalidatePath(`/contas/${walletId}`);
       revalidatePath("/contas");
       revalidatePath("/dashboard");
 
-      return { success: true };
+      return { success: true, revertedBalance: shouldRevertBalance };
     }
 
     // 2. Se for um AuditLog
@@ -3071,41 +3148,40 @@ export async function deleteBankAccountAdjustmentAction(id: string) {
 
       const walletId = details.walletId;
 
+      if (walletId) {
+        const walletCheck = await prisma.wallet.findFirst({
+          where: { id: walletId, userId },
+          select: { id: true },
+        });
+        if (!walletCheck) {
+          return { success: false, error: "Não autorizado." };
+        }
+      }
+
       await prisma.auditLog.delete({
         where: { id: auditLog.id },
       });
 
       if (walletId) {
-        const openingTx = await prisma.transaction.findFirst({
-          where: {
-            walletId,
-            type: "INCOME",
-            deletedAt: null,
-            OR: [
-              { description: { contains: "saldo inicial", mode: "insensitive" } },
-              { description: { contains: "abertura", mode: "insensitive" } },
-            ],
-          },
-        });
-        if (openingTx) {
-          await prisma.transaction.update({
-            where: { id: openingTx.id },
-            data: { deletedAt: new Date() },
-          });
-          await prisma.wallet.update({
-            where: { id: walletId },
-            data: { initialBalance: 0 },
-          });
-        }
+        if (shouldRevertBalance) {
+          const currentBefore = await syncBankAccountBalance(walletId);
+          const targetPreviousBalance =
+            options?.saldoAnterior !== undefined && Number.isFinite(Number(options.saldoAnterior))
+              ? Number(options.saldoAnterior)
+              : details.saldoAnterior !== undefined && Number.isFinite(Number(details.saldoAnterior))
+              ? Number(details.saldoAnterior)
+              : Math.round((currentBefore - Number(options?.diff ?? details.diff ?? 0)) * 100) / 100;
 
-        await syncBankAccountBalance(walletId);
+          await applyExactWalletBalanceSilently(walletId, targetPreviousBalance);
+        }
+        // Quando shouldRevertBalance === false, apenas apaga o registro do histórico e preserva o saldo atual intacto
 
         revalidatePath(`/contas/${walletId}`);
         revalidatePath("/contas");
         revalidatePath("/dashboard");
       }
 
-      return { success: true };
+      return { success: true, revertedBalance: shouldRevertBalance };
     }
 
     return { success: false, error: "Registro de ajuste não encontrado." };

@@ -134,7 +134,7 @@ export default function ContaSimplesPage() {
   const router = useRouter();
   const accountId = params?.id as string;
 
-  const { showAlert, showConfirm } = useModal();
+  const { showAlert } = useModal();
 
   const anoAtual = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(anoAtual);
@@ -156,6 +156,10 @@ export default function ContaSimplesPage() {
   const [editBalanceInput, setEditBalanceInput] = useState("");
   const [editMotivoInput, setEditMotivoInput] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+
+  // Modal Excluir Lançamento do Extrato (com escolha de manter ou reverter saldo)
+  const [deletingAjuste, setDeletingAjuste] = useState<AjusteRecord | null>(null);
+  const [deletingSaving, setDeletingSaving] = useState(false);
 
   // Carregar dados
   const loadData = useCallback(async () => {
@@ -305,30 +309,38 @@ export default function ContaSimplesPage() {
     }
   };
 
-  // Excluir Lançamento de Ajuste
-  const handleDeleteAjuste = async (ajuste: AjusteRecord) => {
-    const confirmed = await showConfirm(
-      "Tem certeza que deseja excluir este lançamento de ajuste de saldo? O saldo da conta será recalculado.",
-      {
-        title: "Excluir Lançamento de Ajuste",
-        variant: "danger",
-        confirmText: "Sim, Excluir",
-        cancelText: "Cancelar",
-      }
-    );
-    if (!confirmed) return;
+  // Abre modal de exclusão perguntando se deseja reverter ou manter o saldo
+  const handleDeleteAjuste = (ajuste: AjusteRecord) => {
+    setDeletingAjuste(ajuste);
+  };
 
+  // Executa exclusão do lançamento (com ou sem reversão de saldo)
+  const handleConfirmDeleteAjuste = async (revertBalance: boolean) => {
+    if (!deletingAjuste) return;
+    setDeletingSaving(true);
     try {
-      const res = await deleteBankAccountAdjustmentAction(ajuste.id);
+      const res = await deleteBankAccountAdjustmentAction(deletingAjuste.id, {
+        revertBalance,
+        saldoAnterior: Number(deletingAjuste.saldoAnterior),
+        diff: Number(deletingAjuste.novoSaldo) - Number(deletingAjuste.saldoAnterior),
+      });
       if (res && res.success) {
-        showAlert("Lançamento de ajuste excluído com sucesso!", { variant: "success" });
+        showAlert(
+          revertBalance
+            ? `Registro excluído e saldo revertido para ${formatBRL(Number(deletingAjuste.saldoAnterior))}!`
+            : "Registro removido do extrato! O saldo atual da conta foi mantido.",
+          { variant: "success" }
+        );
+        setDeletingAjuste(null);
         await loadData();
       } else {
-        showAlert(res?.error || "Erro ao excluir ajuste de saldo.", { variant: "danger" });
+        showAlert(res?.error || "Erro ao excluir lançamento do extrato.", { variant: "danger" });
       }
     } catch (err) {
       console.error("Erro ao excluir ajuste:", err);
-      showAlert("Falha ao excluir ajuste de saldo.", { variant: "danger" });
+      showAlert("Falha ao excluir lançamento do extrato.", { variant: "danger" });
+    } finally {
+      setDeletingSaving(false);
     }
   };
 
@@ -797,6 +809,122 @@ export default function ContaSimplesPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL EXCLUIR LANÇAMENTO DO EXTRATO (ESCOLHER SE ALTERA SALDO) ── */}
+      {deletingAjuste && (
+        <div
+          onClick={() => !deletingSaving && setDeletingAjuste(null)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-3xl sm:rounded-3xl p-6 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200 shadow-2xl"
+          >
+            <div className="w-12 h-1.5 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden shrink-0" />
+
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.08] mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-500/25 shrink-0">
+                  <Trash2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100">
+                    Excluir do Extrato
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400">
+                    Escolha se deseja manter ou reverter o saldo da conta
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deletingSaving}
+                onClick={() => setDeletingAjuste(null)}
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-xl cursor-pointer disabled:opacity-50"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Resumo do registro que será removido */}
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] mb-4 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-zinc-400">Data:</span>
+                <span className="font-semibold text-slate-800 dark:text-zinc-200">
+                  {formatDateBR(deletingAjuste.data)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-slate-500 dark:text-zinc-400 shrink-0">Motivo:</span>
+                <span className="font-semibold text-slate-800 dark:text-zinc-200 truncate text-right">
+                  {deletingAjuste.motivo || "Ajuste manual"}
+                </span>
+              </div>
+              <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] grid grid-cols-2 gap-3">
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 dark:text-zinc-500 block">
+                    Saldo Anterior
+                  </span>
+                  <span className="text-sm font-bold text-slate-700 dark:text-zinc-300 tabular-nums">
+                    {formatBRL(Number(deletingAjuste.saldoAnterior))}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 dark:text-zinc-500 block">
+                    Saldo Atual
+                  </span>
+                  <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    {formatBRL(saldoAtual)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <p className="text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-3">
+              Deseja que o saldo da conta seja alterado para o saldo anterior ou mantido como está?
+            </p>
+
+            <div className="flex flex-col gap-2.5">
+              <button
+                type="button"
+                disabled={deletingSaving}
+                onClick={() => handleConfirmDeleteAjuste(false)}
+                className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-left transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+              >
+                <span className="block text-xs font-bold">
+                  {deletingSaving ? "Excluindo..." : `Não alterar saldo (manter ${formatBRL(saldoAtual)})`}
+                </span>
+                <span className="block text-[11px] text-indigo-100/90 mt-0.5">
+                  Apaga apenas esta linha do extrato/histórico e preserva o saldo atual.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={deletingSaving}
+                onClick={() => handleConfirmDeleteAjuste(true)}
+                className="w-full py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-left transition-all cursor-pointer disabled:opacity-50"
+              >
+                <span className="block text-xs font-bold">
+                  {deletingSaving ? "Revertendo..." : `Sim, voltar saldo para ${formatBRL(Number(deletingAjuste.saldoAnterior))}`}
+                </span>
+                <span className="block text-[11px] text-rose-600/80 dark:text-rose-300/80 mt-0.5">
+                  Apaga o registro e reverte o saldo da conta para o valor anterior.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={deletingSaving}
+                onClick={() => setDeletingAjuste(null)}
+                className="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 mt-1"
+              >
+                Cancelar
+              </button>
+            </div>
           </div>
         </div>
       )}
