@@ -13,6 +13,8 @@ import {
   CheckCircle2,
   ChevronRight,
   ChevronLeft,
+  ChevronDown,
+  Clock,
   X,
   Search,
   Check,
@@ -522,6 +524,8 @@ export default function GestaoCaixaContasPage() {
   // Filtros de Busca e Seleção
   const [agendaSearch, setAgendaSearch] = useState("");
   const [selectedBankFilter, setSelectedBankFilter] = useState<string>("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "PENDING" | "PAID">("ALL");
+  const [paidSectionExpanded, setPaidSectionExpanded] = useState<boolean>(true);
   const [selectedCommitmentIds, setSelectedCommitmentIds] = useState<string[]>([]);
   const [activeActionMenuId, setActiveActionMenuId] = useState<string | null>(null);
 
@@ -967,20 +971,50 @@ export default function GestaoCaixaContasPage() {
     });
   }, [bills, selectedMonth, selectedYear, selectedBankFilter, agendaSearch, allRegisteredWallets]);
 
-  // Total das contas pendentes do período selecionado (A Pagar)
-  const pendingBillsTotal = useMemo(() => {
-    const activeMonthNum = selectedMonth === "ALL" ? currentMonthNum : selectedMonth;
-    return filteredBills
-      .filter((b: any) => {
-        const isPaid = Boolean(
-          paidBills[`${b.id}_${activeMonthNum}`] ??
-          paidBills[b.id] ??
-          paidByMonth[`${b.id}_${activeMonthNum}`] ??
-          (b.status === "COMPLETED" || b.status === "PAID" || b.status === "PAGO")
-        );
-        return !isPaid;
-      })
-      .reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
+  // Helper consistente para verificar se uma conta está paga no período exibido
+  const getBillActiveMonth = (b: any) =>
+    selectedMonth === "ALL" ? (b.competenceMonth || currentMonthNum) : selectedMonth;
+
+  const isBillItemPaid = (b: any) => {
+    const activeMonth = getBillActiveMonth(b);
+    return Boolean(
+      paidBills[`${b.id}_${activeMonth}`] ??
+      paidBills[b.id] ??
+      paidByMonth[`${b.id}_${activeMonth}`] ??
+      (b.status === "COMPLETED" || b.status === "PAID" || b.status === "PAGO")
+    );
+  };
+
+  // Separação clara entre Pendentes (A Pagar) e Quitadas (Pagas)
+  const { pendingBills, paidBillsList, pendingBillsTotal, paidBillsTotal } = useMemo(() => {
+    const pending: BillItem[] = [];
+    const paid: BillItem[] = [];
+    let pendingSum = 0;
+    let paidSum = 0;
+
+    for (const b of filteredBills) {
+      const activeMonth = selectedMonth === "ALL" ? (b.competenceMonth || currentMonthNum) : selectedMonth;
+      const isPaid = Boolean(
+        paidBills[`${b.id}_${activeMonth}`] ??
+        paidBills[b.id] ??
+        paidByMonth[`${b.id}_${activeMonth}`] ??
+        (b.status === "COMPLETED" || b.status === "PAID" || b.status === "PAGO")
+      );
+      if (isPaid) {
+        paid.push(b);
+        paidSum += Number(b.amount || 0);
+      } else {
+        pending.push(b);
+        pendingSum += Number(b.amount || 0);
+      }
+    }
+
+    return {
+      pendingBills: pending,
+      paidBillsList: paid,
+      pendingBillsTotal: pendingSum,
+      paidBillsTotal: paidSum,
+    };
   }, [filteredBills, paidBills, paidByMonth, selectedMonth, currentMonthNum]);
 
   const monthPendingBillsTotal = pendingBillsTotal;
@@ -1930,8 +1964,13 @@ export default function GestaoCaixaContasPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60 px-3 py-1.5 rounded-lg shadow-xs">
+          <div className="flex items-center gap-2 flex-wrap">
+            {paidBillsList.length > 0 && (
+              <div className="text-xs font-medium bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-500/25 px-3 py-1.5 rounded-lg shadow-xs tabular-nums">
+                Pago: <strong className="font-bold">{formatBRL(paidBillsTotal)}</strong>
+              </div>
+            )}
+            <div className="text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60 px-3 py-1.5 rounded-lg shadow-xs tabular-nums">
               A Pagar: <strong className="font-bold">{formatBRL(pendingBillsTotal)}</strong>
             </div>
           </div>
@@ -2059,9 +2098,62 @@ export default function GestaoCaixaContasPage() {
             </button>
           </div>
 
-          {/* Linha de Filtros: Filtro de Banco + Busca Rápida */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-slate-200/40 dark:border-slate-800/40">
-            <div className="flex items-center gap-2">
+          {/* Linha de Filtros: Status (Todas / A Pagar / Pagas) + Filtro de Banco + Busca Rápida */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1.5 border-t border-slate-200/40 dark:border-slate-800/40">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100/90 dark:bg-zinc-900 border border-slate-200/70 dark:border-white/[0.08]">
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter("ALL")}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    statusFilter === "ALL"
+                      ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 shadow-2xs"
+                      : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
+                  }`}
+                >
+                  <span>Todas</span>
+                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-slate-200/70 dark:bg-zinc-700/80 text-slate-600 dark:text-zinc-300 tabular-nums">
+                    {filteredBills.length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter("PENDING")}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    statusFilter === "PENDING"
+                      ? "bg-white dark:bg-zinc-800 text-amber-700 dark:text-amber-400 shadow-2xs"
+                      : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
+                  }`}
+                >
+                  <span>A Pagar</span>
+                  <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full tabular-nums ${
+                    statusFilter === "PENDING"
+                      ? "bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                      : "bg-slate-200/70 dark:bg-zinc-700/80 text-slate-600 dark:text-zinc-300"
+                  }`}>
+                    {pendingBills.length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter("PAID")}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    statusFilter === "PAID"
+                      ? "bg-white dark:bg-zinc-800 text-emerald-700 dark:text-emerald-400 shadow-2xs"
+                      : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
+                  }`}
+                >
+                  <span>Pagas</span>
+                  <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full tabular-nums ${
+                    statusFilter === "PAID"
+                      ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                      : "bg-slate-200/70 dark:bg-zinc-700/80 text-slate-600 dark:text-zinc-300"
+                  }`}>
+                    {paidBillsList.length}
+                  </span>
+                </button>
+              </div>
+
               {selectedBankFilter !== "ALL" && (
                 <button
                   type="button"
@@ -2069,7 +2161,7 @@ export default function GestaoCaixaContasPage() {
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 transition-colors cursor-pointer"
                   title="Clique para limpar filtro de banco"
                 >
-                  <span>Filtrado: {selectedBankFilter}</span>
+                  <span>Banco: {selectedBankFilter}</span>
                   <X size={12} />
                 </button>
               )}
@@ -2128,38 +2220,10 @@ export default function GestaoCaixaContasPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filteredBills.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-400">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <CheckCircle2 className="w-8 h-8 text-emerald-500/80" />
-                      <p className="font-semibold text-xs text-slate-600 dark:text-slate-300">
-                        Nenhuma conta encontrada para o filtro selecionado.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNewCommitmentMonth(selectedMonth === "ALL" ? currentMonthNum : selectedMonth);
-                          setNewCommitmentYear(selectedYear || currentYearNum);
-                          setNewCommitmentModalOpen(true);
-                        }}
-                        className="mt-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                      >
-                        + Cadastrar uma conta fixa
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                filteredBills.map((bill) => {
-                  const activeMonth = selectedMonth === "ALL" ? (bill.competenceMonth || currentMonthNum) : selectedMonth;
-                  const isPaid = Boolean(
-                    paidBills[`${bill.id}_${activeMonth}`] ??
-                    paidBills[bill.id] ??
-                    paidByMonth[`${bill.id}_${activeMonth}`] ??
-                    (bill.status === "COMPLETED" || bill.status === "PAID" || bill.status === "PAGO")
-                  );
-
+              {(() => {
+                const renderBillRow = (bill: BillItem) => {
+                  const activeMonth = getBillActiveMonth(bill);
+                  const isPaid = isBillItemPaid(bill);
                   const IconComponent = getBillIcon(bill.description, bill.category, bill.tipo);
 
                   return (
@@ -2309,8 +2373,143 @@ export default function GestaoCaixaContasPage() {
                       </td>
                     </tr>
                   );
-                })
-              )}
+                };
+
+                if (filteredBills.length === 0) {
+                  return (
+                    <tr>
+                      <td colSpan={5} className="py-12 text-center text-slate-400">
+                        <div className="flex flex-col items-center justify-center gap-2">
+                          <CheckCircle2 className="w-8 h-8 text-emerald-500/80" />
+                          <p className="font-semibold text-xs text-slate-600 dark:text-slate-300">
+                            Nenhuma conta encontrada para o filtro selecionado.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewCommitmentMonth(selectedMonth === "ALL" ? currentMonthNum : selectedMonth);
+                              setNewCommitmentYear(selectedYear || currentYearNum);
+                              setNewCommitmentModalOpen(true);
+                            }}
+                            className="mt-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                          >
+                            + Cadastrar uma conta fixa
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                }
+
+                if (statusFilter === "PENDING") {
+                  if (pendingBills.length === 0) {
+                    return (
+                      <tr>
+                        <td colSpan={5} className="py-12 text-center text-slate-400">
+                          <div className="flex flex-col items-center justify-center gap-2">
+                            <CheckCircle2 className="w-8 h-8 text-emerald-500" />
+                            <p className="font-semibold text-xs text-slate-700 dark:text-zinc-200">
+                              Tudo quitado! Nenhuma conta pendente neste período.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setStatusFilter("ALL")}
+                              className="mt-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                            >
+                              Ver contas pagas ({paidBillsList.length})
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  }
+                  return pendingBills.map(renderBillRow);
+                }
+
+                if (statusFilter === "PAID") {
+                  if (paidBillsList.length === 0) {
+                    return (
+                      <tr>
+                        <td colSpan={5} className="py-12 text-center text-slate-400">
+                          <div className="flex flex-col items-center justify-center gap-2">
+                            <Clock className="w-8 h-8 text-amber-500/80" />
+                            <p className="font-semibold text-xs text-slate-600 dark:text-zinc-300">
+                              Nenhuma conta marcada como paga neste período ainda.
+                            </p>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  }
+                  return paidBillsList.map(renderBillRow);
+                }
+
+                // Modo "ALL": separa claramente Pendentes no topo e Pagas logo abaixo (recolhível)
+                return (
+                  <>
+                    {pendingBills.length > 0 && (
+                      <>
+                        <tr className="bg-amber-50/50 dark:bg-amber-500/[0.06]">
+                          <td colSpan={5} className="px-4 py-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                                  <Clock size={12} className="shrink-0" />
+                                  <span>A Pagar</span>
+                                </span>
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100/90 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 tabular-nums">
+                                  {pendingBills.length} {pendingBills.length === 1 ? "conta" : "contas"}
+                                </span>
+                              </div>
+                              <span className="text-xs font-bold text-amber-700 dark:text-amber-400 tabular-nums">
+                                {formatBRL(pendingBillsTotal)}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                        {pendingBills.map(renderBillRow)}
+                      </>
+                    )}
+
+                    {paidBillsList.length > 0 && (
+                      <>
+                        <tr
+                          onClick={() => setPaidSectionExpanded((prev) => !prev)}
+                          className="bg-emerald-50/50 dark:bg-emerald-500/[0.06] hover:bg-emerald-50/90 dark:hover:bg-emerald-500/[0.1] transition-colors cursor-pointer select-none"
+                          title={paidSectionExpanded ? "Clique para recolher contas pagas" : "Clique para expandir contas pagas"}
+                        >
+                          <td colSpan={5} className="px-4 py-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <ChevronDown
+                                  size={14}
+                                  className={`text-emerald-600 dark:text-emerald-400 transition-transform duration-200 ${
+                                    paidSectionExpanded ? "rotate-0" : "-rotate-90"
+                                  }`}
+                                />
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                                  <CheckCircle2 size={12} className="shrink-0" />
+                                  <span>Pagas</span>
+                                </span>
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100/90 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 tabular-nums">
+                                  {paidBillsList.length} {paidBillsList.length === 1 ? "conta" : "contas"}
+                                </span>
+                                <span className="text-[10px] font-medium text-emerald-600/80 dark:text-emerald-400/70 hidden sm:inline">
+                                  ({paidSectionExpanded ? "clique para ocultar" : "clique para mostrar"})
+                                </span>
+                              </div>
+                              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                {formatBRL(paidBillsTotal)}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                        {paidSectionExpanded && paidBillsList.map(renderBillRow)}
+                      </>
+                    )}
+                  </>
+                );
+              })()}
             </tbody>
           </table>
         </div>
