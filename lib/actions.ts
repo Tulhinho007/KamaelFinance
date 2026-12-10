@@ -5879,9 +5879,12 @@ export async function getAllCardsOverview(
           date: true,
           dueDate: true,
           purchaseDate: true,
+          competenceDate: true,
           status: true,
           competenceMonth: true,
           competenceYear: true,
+          currentInstallment: true,
+          installmentsCount: true,
           tags: true,
           source: true,
           description: true,
@@ -6022,10 +6025,12 @@ export async function getAllCardsOverview(
       ? transactions
       : transactions.filter((t: any) => !isInvoicePaymentTransaction(t) && !isSubscriptionPaymentTransaction(t));
 
+    const allExpenses = allExpensesByWallet.get(w.id) || [];
+
     // Para cartão de crédito: faturaAtual é SEMPRE a fatura do mês de referência (effectiveMonth),
     // e NUNCA a soma anual de todas as faturas do histórico
     const currentMonthCreditTxs = isCredit
-      ? rawTransactions.filter((t: any) =>
+      ? allExpenses.filter((t: any) =>
           isTransactionInInvoice(t, effectiveMonth, year, (w as any).diaFechamento ?? 1, w.vencimento ?? 10)
         )
       : [];
@@ -6056,8 +6061,6 @@ export async function getAllCardsOverview(
       ? Number(w.creditLimit || 0)
       : balanceInfo.finalBalance;
 
-    const allExpenses = allExpensesByWallet.get(w.id) || [];
-
     const nowCur = new Date();
     const curMonthNow = nowCur.getMonth() + 1;
     const curYearNow = nowCur.getFullYear();
@@ -6070,18 +6073,31 @@ export async function getAllCardsOverview(
       ? curMonthCreditTxs.reduce((s: number, t: any) => isTransactionEstorno(t) ? s : s + Number(t.amount || 0), 0)
       : 0;
 
+    const walletPaidInvoices = paidInvoicesByWallet.get(w.id) || [];
+    const paidRecord = walletPaidInvoices.find((p: any) => p.year === year && p.month === effectiveMonth);
+    const isCardFullyPaid = isCredit
+      ? (Boolean(paidRecord) || (currentMonthCreditTxs.length > 0 && faturaPendente <= 0))
+      : false;
+
     let limitUsed = 0;
     if (isCredit) {
-      const allPaidInvoices = paidInvoicesByWallet.get(w.id) || [];
-      const paidKeys = new Set(allPaidInvoices.map((p: any) => `${p.month}-${p.year}`));
+      const paidKeys = new Set(walletPaidInvoices.map((p: any) => `${p.month}-${p.year}`));
+      const refAbs = year * 12 + effectiveMonth;
 
-      limitUsed = allExpenses
-        .filter(t => {
+      // Mesma regra da página do cartão (/cartoes/[id]):
+      // Limite Comprometido = Fatura Corrente (se não paga) + Faturas Futuras (competências > mês de referência não pagas)
+      const faturaCorrenteComprometida = isCardFullyPaid ? 0 : Math.max(0, faturaAtual);
+      const faturasFuturas = allExpenses
+        .filter((t: any) => {
+          if (!t || !Number(t.amount || 0)) return false;
           const comp = getTransactionCompetence(t, (w as any).diaFechamento ?? 1, w.vencimento ?? 10);
+          const isFuture = (comp.year * 12 + comp.month) > refAbs;
           const isPaid = paidKeys.has(`${comp.month}-${comp.year}`);
-          return !isPaid;
+          return isFuture && !isPaid;
         })
-        .reduce((s, t) => isTransactionEstorno(t) ? s : s + Number(t.amount), 0);
+        .reduce((s: number, t: any) => isTransactionEstorno(t) ? s : s + Number(t.amount || 0), 0);
+
+      limitUsed = faturaCorrenteComprometida + faturasFuturas;
     } else {
       limitUsed = balanceInfo.monthExpense;
     }
@@ -6118,15 +6134,6 @@ export async function getAllCardsOverview(
       effectiveMonth,
       year
     );
-
-    const walletPaidInvoices = paidInvoicesByWallet.get(w.id) || [];
-    const paidRecord = walletPaidInvoices.find((p: any) => {
-      if (p.year !== year) return false;
-      if (!isAnnualView) {
-        return p.month === Number(month);
-      }
-      return true;
-    });
 
     // Pendência do Próximo Mês: Conta Corrente NÃO tem pendente (apenas cartão / benefícios)
     const nextMonthNum = effectiveMonth === 12 ? 1 : effectiveMonth + 1;
@@ -6165,10 +6172,6 @@ export async function getAllCardsOverview(
           })
           .reduce((s: number, t: any) => s + Number(t.amount || 0), 0);
 
-    const isCardFullyPaid = isCredit
-      ? (Boolean(paidRecord) || (currentMonthCreditTxs.length > 0 && faturaPendente <= 0))
-      : false;
-
     const rawBankBal = Number(w.currentBalance ?? balanceInfo.currentRealBalance ?? 0);
     const resolvedBankBalance = rawBankBal;
 
@@ -6187,7 +6190,7 @@ export async function getAllCardsOverview(
       lastDigits,
       cardBrand:        isCredit ? "VISA" : "",
       limitTotal:       isCredit ? limitTotal : resolvedBankBalance,
-      limitUsed:        isCredit ? Math.min(limitUsed, limitTotal) : limitUsed,
+      limitUsed:        isCredit ? Math.min(limitTotal, Math.max(0, limitUsed)) : limitUsed,
       faturaAtual,
       faturaMesAtual,
       faturaPaga,
