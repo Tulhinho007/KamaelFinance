@@ -10,6 +10,7 @@ import { usePeriod } from "@/components/period-context";
 import { PeriodHeader } from "@/components/period-header";
 import { useModal } from "@/components/ui/custom-dialog-provider";
 import { MetricKpiCard } from "@/components/metric-kpi-card";
+import { CurrencyValue } from "@/components/currency-value";
 import {
   getRevenues, getReceitasBundleAction, createRevenueAction, updateRevenueAction, deleteRevenueAction, toggleTransactionStatusAction, getWalletsAction,
   duplicateRevenueToNextMonthAction, markBatchRevenuesAsReceivedAction
@@ -191,7 +192,7 @@ function RevenueAnalytics({ list }: { list: Revenue[] }) {
     <div className="card-glow p-5 sm:p-6 bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] rounded-2xl shadow-sm dark:shadow-lg dark:shadow-black/20 space-y-4">
       {/* 1. Barra Comparativa Linear Horizontal (Recebido vs Pendente) */}
       <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 dark:border-slate-800/80 pb-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 dark:border-white/[0.06] pb-2">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-emerald-500" />
             <span className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
@@ -199,37 +200,37 @@ function RevenueAnalytics({ list }: { list: Revenue[] }) {
             </span>
           </div>
           <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400">
-            Total Previsto: <strong className="text-slate-900 dark:text-white font-tnum">{brl(total)}</strong>
+            Total Previsto: <strong className="text-slate-900 dark:text-zinc-100 font-tnum"><CurrencyValue value={total} /></strong>
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Barra Recebido */}
-          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 space-y-1.5">
+          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                 <span className="font-bold text-slate-700 dark:text-slate-300">Recebido:</span>
-                <span className="font-black text-emerald-600 dark:text-emerald-400 font-tnum">{brl(totalReceived)}</span>
+                <span className="font-black text-emerald-600 dark:text-emerald-400 font-tnum"><CurrencyValue value={totalReceived} /></span>
               </div>
               <span className="font-black text-emerald-600 dark:text-emerald-400 font-tnum text-xs">{pctReceived}%</span>
             </div>
-            <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+            <div className="w-full bg-slate-200 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
               <div className="h-full bg-emerald-500 rounded-full transition-all duration-500" style={{ width: `${pctReceived}%` }} />
             </div>
           </div>
 
           {/* Barra Pendente */}
-          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 space-y-1.5">
+          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                 <span className="font-bold text-slate-700 dark:text-slate-300">Pendente:</span>
-                <span className="font-black text-amber-600 dark:text-amber-400 font-tnum">{brl(totalPending)}</span>
+                <span className="font-black text-amber-600 dark:text-amber-400 font-tnum"><CurrencyValue value={totalPending} /></span>
               </div>
               <span className="font-black text-amber-600 dark:text-amber-400 font-tnum text-xs">{pctPending}%</span>
             </div>
-            <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+            <div className="w-full bg-slate-200 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
               <div className="h-full bg-amber-500 rounded-full transition-all duration-500" style={{ width: `${pctPending}%` }} />
             </div>
           </div>
@@ -238,7 +239,7 @@ function RevenueAnalytics({ list }: { list: Revenue[] }) {
 
       {/* 2. Gráfico Donut de Categorias (Exibido apenas quando houver 2 ou mais categorias) */}
       {hasMultipleCategories ? (
-        <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-col md:flex-row items-center gap-6">
+        <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] flex flex-col md:flex-row items-center gap-6">
           <div className="relative w-36 h-36 shrink-0">
             <svg viewBox="0 0 100 100" className="w-full h-full transform -rotate-90">
               {slices.map((slice, i) => {
@@ -268,13 +269,13 @@ function RevenueAnalytics({ list }: { list: Revenue[] }) {
 
           <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 w-full">
             {slices.map((slice, i) => (
-              <div key={i} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs">
+              <div key={i} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.08] text-xs">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: slice.color }} />
                   <span className="font-bold text-slate-900 dark:text-slate-200 truncate">{slice.name}</span>
                 </div>
                 <div className="text-right shrink-0 ml-2">
-                  <span className="font-black text-slate-900 dark:text-white font-tnum block">{brl(slice.value)}</span>
+                  <span className="font-black text-slate-900 dark:text-zinc-100 font-tnum block"><CurrencyValue value={slice.value} /></span>
                   <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400">{slice.percentage}%</span>
                 </div>
               </div>
@@ -282,13 +283,13 @@ function RevenueAnalytics({ list }: { list: Revenue[] }) {
           </div>
         </div>
       ) : (
-        <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
           <span className="flex items-center gap-1.5 font-medium">
             <Coins className="w-4 h-4 text-emerald-500" />
             Fonte Principal: <strong className="text-slate-900 dark:text-white font-bold">{categoriesData[0].name}</strong>
           </span>
           <span className="font-extrabold text-slate-900 dark:text-white font-tnum">
-            {brl(categoriesData[0].value)} (100%)
+            <CurrencyValue value={categoriesData[0].value} /> (100%)
           </span>
         </div>
       )}
@@ -743,14 +744,14 @@ export default function ReceitasPage() {
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
               placeholder="Buscar receitas..."
-              className="pl-10 pr-4 py-2.5 text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xs text-slate-800 dark:text-white placeholder-slate-400 w-full sm:w-60 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-indigo-500"
+              className="pl-10 pr-4 py-2.5 text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] rounded-2xl shadow-2xs text-slate-800 dark:text-white placeholder-slate-400 w-full sm:w-60 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-indigo-500"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => { setStatusFilter(e.target.value as any); setCurrentPage(1); }}
-            className="w-full sm:w-auto px-3.5 py-2.5 text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-indigo-500 cursor-pointer"
+            className="w-full sm:w-auto px-3.5 py-2.5 text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] rounded-2xl shadow-2xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-indigo-500 cursor-pointer"
           >
             <option value="ALL">Todos os Status</option>
             <option value="RECEIVED">Status: Recebido</option>
@@ -760,7 +761,7 @@ export default function ReceitasPage() {
           <select
             value={categoryFilter}
             onChange={(e) => { setCategoryFilter(e.target.value); setCurrentPage(1); }}
-            className="w-full sm:w-auto px-3.5 py-2.5 text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-indigo-500 cursor-pointer"
+            className="w-full sm:w-auto px-3.5 py-2.5 text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] rounded-2xl shadow-2xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-indigo-500 cursor-pointer"
           >
             <option value="ALL">Todas as Categorias</option>
             {CATEGORIES_LIST.map(cat => (
@@ -771,7 +772,7 @@ export default function ReceitasPage() {
           <select
             value={walletFilter}
             onChange={(e) => { setWalletFilter(e.target.value); setCurrentPage(1); }}
-            className="w-full sm:w-auto px-3.5 py-2.5 text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-indigo-500 cursor-pointer"
+            className="w-full sm:w-auto px-3.5 py-2.5 text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] rounded-2xl shadow-2xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-indigo-500 cursor-pointer"
           >
             <option value="ALL">Todas as Contas</option>
             {wallets.map(w => (
@@ -784,7 +785,7 @@ export default function ReceitasPage() {
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
           <button
             onClick={() => exportRevenuesCSV(filteredRevenues, selectedMonth, selectedYear)}
-            className="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2.5 rounded-2xl font-extrabold text-xs shadow-2xs transition-all cursor-pointer"
+            className="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-300 dark:border-white/[0.1] text-slate-700 dark:text-slate-200 px-4 py-2.5 rounded-2xl font-extrabold text-xs shadow-2xs transition-all cursor-pointer"
             title="Exportar receitas em CSV"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -842,7 +843,7 @@ export default function ReceitasPage() {
         <div className="hidden md:block overflow-x-auto w-full max-w-full">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-slate-600 dark:text-slate-300 font-bold text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
+              <tr className="text-left text-slate-600 dark:text-slate-300 font-bold text-xs uppercase tracking-wider border-b border-slate-200 dark:border-white/[0.08]">
                 <th className="px-3 py-3 w-10 text-center">
                   <input
                     type="checkbox"
@@ -860,7 +861,7 @@ export default function ReceitasPage() {
                 <th className="px-2 sm:px-4 py-3 text-center whitespace-nowrap">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
               {loading ? (
                 <tr>
                   <td colSpan={8} className="px-4 py-10 text-center text-emerald-600 dark:text-emerald-400 font-bold animate-pulse text-xs uppercase tracking-wider">
@@ -938,7 +939,7 @@ export default function ReceitasPage() {
                       </td>
 
                       <td className={`px-4 py-3.5 text-right font-extrabold font-tnum tabular-nums text-sm ${isReceived ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-slate-100"}`}>
-                        {brl(rev.amount)}
+                        <CurrencyValue value={rev.amount} />
                       </td>
 
                       <td className="px-4 py-3.5 text-center whitespace-nowrap">
@@ -1030,7 +1031,7 @@ export default function ReceitasPage() {
               return (
                 <div
                   key={rev.id}
-                  className={`bg-white dark:bg-slate-900 p-4 rounded-2xl border shadow-sm space-y-3 transition-all ${
+                  className={`bg-white dark:bg-zinc-900/70 p-4 rounded-2xl border shadow-sm space-y-3 transition-all ${
                     isSelected ? "border-indigo-500 bg-indigo-50/20 dark:bg-indigo-950/30" :
                     isReceived ? "border-emerald-200/80 dark:border-emerald-900/50" : "border-slate-200 dark:border-slate-800"
                   }`}
@@ -1058,11 +1059,11 @@ export default function ReceitasPage() {
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/[0.06]">
                     <div>
                       <span className="text-[10px] font-bold text-slate-400 uppercase block">Valor</span>
                       <span className={`text-base font-black tabular-nums ${isReceived ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-white"}`}>
-                        + {brl(rev.amount)}
+                        <CurrencyValue value={rev.amount} prefix="+ " />
                       </span>
                     </div>
 
@@ -1179,7 +1180,7 @@ export default function ReceitasPage() {
         >
           <div 
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 rounded-[28px] shadow-2xl w-[95%] sm:w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 text-slate-900 dark:text-white animate-in fade-in zoom-in-95 duration-200"
+            className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-5 sm:p-6 rounded-[28px] shadow-2xl w-[95%] sm:w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 text-slate-900 dark:text-white animate-in fade-in zoom-in-95 duration-200"
           >
             <div className="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-widest">
@@ -1208,7 +1209,7 @@ export default function ReceitasPage() {
                       value={formDescription}
                       onChange={(e) => handleDescriptionChange(e.target.value)}
                       placeholder="Ex: Salário Empresa, Adiantamento..."
-                      className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
+                      className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
                     />
                   </div>
 
@@ -1217,7 +1218,7 @@ export default function ReceitasPage() {
                     <select
                       value={formCategory}
                       onChange={(e) => handleCategoryChange(e.target.value)}
-                      className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white cursor-pointer"
+                      className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white cursor-pointer"
                     >
                       {CATEGORIES_LIST.map((cat) => (
                         <option key={cat} value={cat} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
@@ -1238,7 +1239,7 @@ export default function ReceitasPage() {
                       value={formAmount}
                       onChange={(e) => setFormAmount(e.target.value)}
                       placeholder="Ex: 1500 ou 1500,50"
-                      className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
+                      className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
                     />
                   </div>
 
@@ -1249,13 +1250,13 @@ export default function ReceitasPage() {
                       required
                       value={formDate}
                       onChange={(e) => handleDateChange(e.target.value)}
-                      className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white"
+                      className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white"
                     />
                   </div>
                 </div>
 
                 {/* Mês de Competência / Referência */}
-                <div className="flex flex-col gap-2 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 shadow-xs">
+                <div className="flex flex-col gap-2 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/[0.08] shadow-xs">
                   <label className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center justify-between">
                     <span>Mês de Competência / Referência</span>
                     <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold normal-case">(Regime de Competência)</span>
@@ -1267,7 +1268,7 @@ export default function ReceitasPage() {
                         setFormCompetenceMonth(Number(e.target.value));
                         setCompetenceSuggested(false);
                       }}
-                      className="w-full rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all"
+                      className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all"
                     >
                       {[
                         "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -1282,7 +1283,7 @@ export default function ReceitasPage() {
                         setFormCompetenceYear(Number(e.target.value));
                         setCompetenceSuggested(false);
                       }}
-                      className="w-full rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all"
+                      className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all"
                     >
                       {[2024, 2025, 2026, 2027, 2028, 2029, 2030].map(y => (
                         <option key={y} value={y} className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">{y}</option>
@@ -1309,7 +1310,7 @@ export default function ReceitasPage() {
                     required
                     value={formWalletId}
                     onChange={(e) => setFormWalletId(e.target.value)}
-                    className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white cursor-pointer"
+                    className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white cursor-pointer"
                   >
                     <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
                       Selecione a conta de destino...

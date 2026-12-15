@@ -593,6 +593,13 @@ export default function GestaoCaixaContasPage() {
   const [editCategory, setEditCategory] = useState("");
   const [editWalletId, setEditWalletId] = useState<string>("");
 
+  // Modal: Copiar Contas Fixas em Lote para outro mês
+  const [batchCopyModalOpen, setBatchCopyModalOpen] = useState(false);
+  const [batchCopySelectedIds, setBatchCopySelectedIds] = useState<string[]>([]);
+  const [batchCopyTargetMonth, setBatchCopyTargetMonth] = useState<number>(currentMonthNum === 12 ? 1 : currentMonthNum + 1);
+  const [batchCopyTargetYear, setBatchCopyTargetYear] = useState<number>(currentMonthNum === 12 ? currentYearNum + 1 : currentYearNum);
+  const [copyingBatchBills, setCopyingBatchBills] = useState(false);
+
   // Modal: Excluir Compromisso
   const [itemToDelete, setItemToDelete] = useState<any | null>(null);
   const [deletingCommitment, setDeletingCommitment] = useState(false);
@@ -1140,6 +1147,62 @@ export default function GestaoCaixaContasPage() {
 
   // Handlers: Duplicar / Repetir no Mês Seguinte
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+
+  const copyableBillsInView = useMemo(
+    () => filteredBills.filter((b) => !isInvoiceItem(b)),
+    [filteredBills]
+  );
+
+  const openBatchCopyModal = () => {
+    const baseMonth = selectedMonth === "ALL" ? currentMonthNum : selectedMonth;
+    const baseYear = selectedYear || currentYearNum;
+    const nextM = baseMonth === 12 ? 1 : baseMonth + 1;
+    const nextY = baseMonth === 12 ? baseYear + 1 : baseYear;
+    setBatchCopyTargetMonth(nextM);
+    setBatchCopyTargetYear(nextY);
+    setBatchCopySelectedIds(copyableBillsInView.map((b) => b.id));
+    setBatchCopyModalOpen(true);
+  };
+
+  const handleConfirmBatchCopy = async () => {
+    const itemsToCopy = copyableBillsInView.filter((b) => batchCopySelectedIds.includes(b.id));
+    if (itemsToCopy.length === 0) {
+      showAlert("Selecione ao menos uma conta para copiar.", { variant: "warning" });
+      return;
+    }
+
+    setCopyingBatchBills(true);
+    try {
+      let copiedCount = 0;
+      for (const item of itemsToCopy) {
+        const res = await createCommitmentAction({
+          description: item.description,
+          amount: Number(item.amount || 0),
+          categoryName: item.category || "Outros Fixos",
+          walletId: undefined,
+          bank: "",
+          tipo: item.tipo === "ASSINATURA" ? "ASSINATURA" : "BOLETO",
+          recorrencia: "UNICO",
+          competenceMonth: batchCopyTargetMonth,
+          competenceYear: batchCopyTargetYear,
+        });
+        if (res?.success) copiedCount += 1;
+      }
+
+      setBatchCopyModalOpen(false);
+      await loadData(false);
+      const targetLabel = `${MONTH_NAMES_LIST[batchCopyTargetMonth - 1]}/${batchCopyTargetYear}`;
+      showAlert(
+        `${copiedCount} ${copiedCount === 1 ? "conta copiada" : "contas copiadas"} para ${targetLabel}!`,
+        { variant: "success" }
+      );
+    } catch (err: any) {
+      console.error("Erro ao copiar contas em lote:", err);
+      showAlert(err?.message || "Erro ao copiar contas para o mês selecionado.", { variant: "error" });
+    } finally {
+      setCopyingBatchBills(false);
+    }
+  };
 
   const handleDuplicateToNextMonth = async (item: any) => {
     setDuplicatingId(item.id);
@@ -1915,48 +1978,89 @@ export default function GestaoCaixaContasPage() {
           </div>
         </div>
 
+        {/* Barra de Progresso de Quitação do Período */}
+        {filteredBills.length > 0 && (() => {
+          const totalCount = filteredBills.length;
+          const paidCount = paidBillsList.length;
+          const pct = Math.round((paidCount / totalCount) * 100);
+          return (
+            <div className="px-5 py-2.5 border-b border-slate-100/80 dark:border-white/[0.06] bg-white/70 dark:bg-zinc-900/40 flex flex-col gap-1.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-semibold text-slate-600 dark:text-zinc-300">
+                  {paidCount} de {totalCount} {totalCount === 1 ? "conta paga" : "contas pagas"}
+                </span>
+                <span className={`font-bold tabular-nums ${pct === 100 ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-zinc-400"}`}>
+                  {pct}% quitado
+                </span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          );
+        })()}
+
         {/* ── SELETOR DE ANOS & MESES FLUIDO COM PILLS E FILTRO DE BANCO ─────── */}
         <div className="px-5 py-3 border-b border-slate-100/80 dark:border-white/[0.06] bg-slate-50/50 dark:bg-zinc-950/35 space-y-2.5">
-          {/* Seletor Interativo de Ano & Atalho para Mês Atual */}
+          {/* Seletor Interativo de Ano, Copiar em Lote & Atalho para Mês Atual */}
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="inline-flex items-center gap-1 bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] px-1.5 py-1 rounded-xl shadow-2xs">
-              <button
-                type="button"
-                onClick={() => {
-                  if (prevYear) prevYear();
-                  else if (setYear) setYear(selectedYear - 1);
-                }}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-                title="Ano anterior"
-              >
-                <ChevronLeft size={14} />
-              </button>
-              <select
-                value={selectedYear}
-                onChange={(e) => {
-                  const y = Number(e.target.value);
-                  if (setYear) setYear(y);
-                }}
-                className="bg-transparent text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-100 focus:outline-none cursor-pointer px-1 tabular-nums"
-                title="Alterar ano das despesas"
-              >
-                {availableYears.map((y) => (
-                  <option key={y} value={y} className="bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 font-semibold">
-                    Ano {y}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => {
-                  if (nextYear) nextYear();
-                  else if (setYear) setYear(selectedYear + 1);
-                }}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-                title="Próximo ano"
-              >
-                <ChevronRight size={14} />
-              </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="inline-flex items-center gap-1 bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] px-1.5 py-1 rounded-xl shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (prevYear) prevYear();
+                    else if (setYear) setYear(selectedYear - 1);
+                  }}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  title="Ano anterior"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <select
+                  value={selectedYear}
+                  onChange={(e) => {
+                    const y = Number(e.target.value);
+                    if (setYear) setYear(y);
+                  }}
+                  className="bg-transparent text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-100 focus:outline-none cursor-pointer px-1 tabular-nums"
+                  title="Alterar ano das despesas"
+                >
+                  {availableYears.map((y) => (
+                    <option key={y} value={y} className="bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 font-semibold">
+                      Ano {y}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (nextYear) nextYear();
+                    else if (setYear) setYear(selectedYear + 1);
+                  }}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  title="Próximo ano"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+
+              {selectedMonth !== "ALL" && copyableBillsInView.length > 0 && (
+                <button
+                  type="button"
+                  onClick={openBatchCopyModal}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200/80 hover:border-indigo-200 dark:bg-zinc-900 dark:hover:bg-indigo-500/15 dark:text-zinc-200 dark:hover:text-indigo-300 dark:border-white/[0.1] dark:hover:border-indigo-500/30 transition-colors cursor-pointer shadow-2xs"
+                  title="Copiar contas fixas selecionadas para outro mês"
+                >
+                  <CopyPlus size={13} className="text-indigo-500 dark:text-indigo-400" />
+                  <span>
+                    Copiar para {MONTH_TABS[(selectedMonth === 12 ? 0 : selectedMonth)].short}/{selectedMonth === 12 ? selectedYear + 1 : selectedYear}
+                  </span>
+                </button>
+              )}
             </div>
 
             {(selectedMonth !== currentMonthNum || selectedYear !== currentYearNum) && (
@@ -2438,6 +2542,165 @@ export default function GestaoCaixaContasPage() {
           </table>
         </div>
       </div>
+
+      {/* ── MODAL: COPIAR CONTAS FIXAS EM LOTE PARA OUTRO MÊS ───────────── */}
+      {batchCopyModalOpen && (
+        <div
+          onClick={() => !copyingBatchBills && setBatchCopyModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150 max-h-[88vh] flex flex-col"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-200/60 dark:border-indigo-500/25 shrink-0">
+                  <CopyPlus className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100">
+                    Copiar Contas em Lote
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                    Escolha o mês de destino e as contas que deseja replicar
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={copyingBatchBills}
+                onClick={() => setBatchCopyModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1 rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Mês e Ano de Destino */}
+            <div className="grid grid-cols-2 gap-3 mb-4 shrink-0">
+              <div>
+                <label className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400 block mb-1">
+                  Mês de Destino
+                </label>
+                <select
+                  value={batchCopyTargetMonth}
+                  onChange={(e) => setBatchCopyTargetMonth(Number(e.target.value))}
+                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
+                >
+                  {MONTH_TABS.map((m) => (
+                    <option key={m.num} value={m.num}>
+                      {m.full}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400 block mb-1">
+                  Ano de Destino
+                </label>
+                <select
+                  value={batchCopyTargetYear}
+                  onChange={(e) => setBatchCopyTargetYear(Number(e.target.value))}
+                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer tabular-nums"
+                >
+                  {availableYears.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Barra de Seleção */}
+            <div className="flex items-center justify-between text-xs mb-2 shrink-0">
+              <span className="font-semibold text-slate-600 dark:text-zinc-300">
+                {batchCopySelectedIds.length} de {copyableBillsInView.length} selecionadas
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (batchCopySelectedIds.length === copyableBillsInView.length) {
+                    setBatchCopySelectedIds([]);
+                  } else {
+                    setBatchCopySelectedIds(copyableBillsInView.map((b) => b.id));
+                  }
+                }}
+                className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+              >
+                {batchCopySelectedIds.length === copyableBillsInView.length ? "Desmarcar todas" : "Selecionar todas"}
+              </button>
+            </div>
+
+            {/* Lista de Contas */}
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] rounded-xl mb-4">
+              {copyableBillsInView.map((bill) => {
+                const checked = batchCopySelectedIds.includes(bill.id);
+                return (
+                  <label
+                    key={bill.id}
+                    className={`flex items-center justify-between gap-3 px-3 py-2.5 cursor-pointer transition-colors ${
+                      checked
+                        ? "bg-indigo-50/40 dark:bg-indigo-500/[0.08]"
+                        : "hover:bg-slate-50 dark:hover:bg-zinc-900/60"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          setBatchCopySelectedIds((prev) =>
+                            prev.includes(bill.id) ? prev.filter((id) => id !== bill.id) : [...prev, bill.id]
+                          );
+                        }}
+                        className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-800 dark:text-zinc-100 truncate">
+                          {bill.description}
+                        </p>
+                        <p className="text-[10px] text-slate-400 dark:text-zinc-500 truncate">
+                          {bill.category || "Outros Fixos"}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold text-slate-700 dark:text-zinc-200 tabular-nums shrink-0">
+                      <CurrencyValue value={bill.amount} />
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+
+            {/* Ações */}
+            <div className="flex gap-2.5 shrink-0">
+              <button
+                type="button"
+                disabled={copyingBatchBills}
+                onClick={() => setBatchCopyModalOpen(false)}
+                className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] rounded-xl text-slate-700 dark:text-zinc-300 font-semibold hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors cursor-pointer text-xs"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={copyingBatchBills || batchCopySelectedIds.length === 0}
+                onClick={handleConfirmBatchCopy}
+                className="w-1/2 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50 shadow-sm text-xs flex items-center justify-center gap-1.5"
+              >
+                <CopyPlus size={14} />
+                <span>
+                  {copyingBatchBills
+                    ? "Copiando..."
+                    : `Copiar (${batchCopySelectedIds.length})`}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── 5. MODAL: + NOVA CONTA FIXA / BOLETO ──────────────────────────── */}
       {newCommitmentModalOpen && (

@@ -23,7 +23,8 @@ import {
   Plane,
   Eye,
   EyeOff,
-  FileText
+  FileText,
+  ChevronDown,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-context";
 import { usePrivacyMode } from "@/components/privacy-context";
@@ -39,25 +40,27 @@ export interface SidebarNavItem {
 
 export interface SidebarNavGroup {
   group: string;
+  collapsible?: boolean;
   items: SidebarNavItem[];
 }
 
 export const sidebarNavigation: SidebarNavGroup[] = [
   {
-    group: "VISÃO GERAL",
+    group: "PRINCIPAL",
     items: [
       { name: "Dashboard", href: "/", icon: LayoutDashboard },
+      { name: "Contas & Despesas", href: "/contas", icon: Building2 },
       { name: "Cartões de Crédito", href: "/cartoes", icon: CreditCard },
-      { name: "Conta Corrente", href: "/contas", icon: Building2 },
       { name: "Entradas & Receitas", href: "/receitas", icon: TrendingUp },
+      { name: "Investimentos", href: "/investimentos", icon: PieChart },
     ],
   },
   {
-    group: "PLANEJAMENTO & METAS",
+    group: "MAIS FERRAMENTAS",
+    collapsible: true,
     items: [
       { name: "Reservas & Metas", href: "/metas", icon: Target },
       { name: "Planejamento de Viagens", href: "/planejamento", icon: Plane },
-      { name: "Investimentos", href: "/investimentos", icon: PieChart },
       { name: "Guia Orçamentário", href: "/gestao-financeira/orcamentos", icon: BarChart3 },
       { name: "Anotações Financeiras", href: "/anotacoes", icon: FileText },
     ],
@@ -77,6 +80,15 @@ export function Sidebar() {
   const { isPrivate, togglePrivacy } = usePrivacyMode();
   const [userName, setUserName] = useState("Usuário");
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [moreToolsOpen, setMoreToolsOpen] = useState(false);
+
+  // Expande automaticamente "Mais Ferramentas" se o usuário estiver em uma dessas rotas
+  useEffect(() => {
+    const moreGroup = sidebarNavigation.find((g) => g.collapsible);
+    if (moreGroup?.items.some((item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href)))) {
+      setMoreToolsOpen(true);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     getUserProfile().then((user) => {
@@ -167,14 +179,42 @@ export function Sidebar() {
 
   const navigationContent = (
     <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
-      {sidebarNavigation.map((group) => (
-        <div key={group.group} className="space-y-0.5">
-          {sectionLabel(group.group)}
-          {group.items.map((item) =>
-            navLink(item.href, item.name, item.icon, item.badge)
-          )}
-        </div>
-      ))}
+      {sidebarNavigation.map((group) => {
+        if (group.collapsible) {
+          return (
+            <div key={group.group} className="space-y-0.5">
+              <button
+                type="button"
+                onClick={() => setMoreToolsOpen((prev) => !prev)}
+                className="w-full flex items-center justify-between px-3 py-1 mb-1 rounded-lg text-[9px] font-semibold text-slate-400 dark:text-zinc-500 hover:text-slate-600 dark:hover:text-zinc-300 tracking-[0.16em] uppercase transition-colors cursor-pointer"
+              >
+                <span>{group.group}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    moreToolsOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {moreToolsOpen && (
+                <div className="space-y-0.5">
+                  {group.items.map((item) =>
+                    navLink(item.href, item.name, item.icon, item.badge)
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        return (
+          <div key={group.group} className="space-y-0.5">
+            {sectionLabel(group.group)}
+            {group.items.map((item) =>
+              navLink(item.href, item.name, item.icon, item.badge)
+            )}
+          </div>
+        );
+      })}
     </nav>
   );
 

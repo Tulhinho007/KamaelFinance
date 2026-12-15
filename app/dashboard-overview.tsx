@@ -10,7 +10,7 @@ import {
   Plus, TrendingUp, TrendingDown, DollarSign, Target, CreditCard,
   Building2, Zap, ChevronRight, ChevronLeft, CheckCircle2, Clock, AlertCircle,
   Sparkles, ArrowUpRight, ArrowDownRight, X, History, Calendar, FileText, Filter, HelpCircle,
-  Wallet, ChevronDown
+  Wallet, ChevronDown, Check
 } from "lucide-react";
 import { usePeriod } from "@/components/period-context";
 import { NewPurchaseModal } from "@/components/new-purchase-modal";
@@ -23,6 +23,7 @@ import { UpcomingDueAlertBanner } from "@/components/upcoming-due-alert-banner";
 import { useModal } from "@/components/ui/custom-dialog-provider";
 import {
   getDashboardBundleAction, createRevenueAction, addAporteAction,
+  payCommitmentAction,
   MonthlyCashFlowRollForwardResult
 } from "@/lib/actions";
 import { getConsolidatedMonthBills } from "@/lib/bills-data";
@@ -157,6 +158,44 @@ export function DashboardOverview() {
 
   const [aporteAmount, setAporteAmount] = useState<number | "">("");
   const [savingAporte, setSavingAporte] = useState(false);
+
+  // Baixa rápida de contas pendentes direto do Dashboard
+  const [quickPayBill, setQuickPayBill] = useState<{ id: string; descricao: string; valor: number; categoria: string } | null>(null);
+  const [quickPayWalletId, setQuickPayWalletId] = useState<string>("");
+  const [quickPaying, setQuickPaying] = useState(false);
+
+  const handleConfirmQuickPay = async () => {
+    if (!quickPayBill) return;
+    const bankList = (data?.cards || []).filter(
+      (c: any) => c.walletType === "CONTA_CORRENTE" || c.walletType === "CONTA" || c.walletType === "DEBITO"
+    );
+    const chosenId = quickPayWalletId || bankList[0]?.id;
+    if (!chosenId) {
+      showAlert("Cadastre uma conta bancária antes de confirmar o pagamento.", { variant: "warning" });
+      return;
+    }
+
+    setQuickPaying(true);
+    try {
+      const todayStr = new Date().toISOString().split("T")[0];
+      await payCommitmentAction({
+        commitmentId: quickPayBill.id,
+        formaPagamento: "SALDO_CONTA",
+        contaBancariaId: chosenId,
+        dataBaixa: todayStr,
+      });
+      const chosenBank = bankList.find((c: any) => c.id === chosenId);
+      const bankLabel = chosenBank?.bankName || chosenBank?.title || "conta bancária";
+      setQuickPayBill(null);
+      await loadDashboardData();
+      showAlert(`Pagamento de "${quickPayBill.descricao}" confirmado via ${bankLabel}!`, { variant: "success" });
+    } catch (err: any) {
+      console.error("Erro na baixa rápida do Dashboard:", err);
+      showAlert(err?.message || "Erro ao registrar pagamento.", { variant: "error" });
+    } finally {
+      setQuickPaying(false);
+    }
+  };
 
   // Sincronização se o ano mudar externamente (via PeriodContext)
   useEffect(() => {
@@ -583,6 +622,7 @@ export function DashboardOverview() {
         const isPositivo = saldoPrevistoFinal >= 0;
 
         return (
+          <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 my-4 md:my-6">
             {/* CARD 1: SALDO CONSOLIDADO */}
             <div className="rounded-2xl border border-slate-200/70 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 backdrop-blur-md p-5 shadow-sm dark:shadow-lg dark:shadow-black/30 hover:border-slate-300 dark:hover:border-white/[0.14] transition-all flex flex-col justify-between h-full">
@@ -754,6 +794,82 @@ export function DashboardOverview() {
               </div>
             </div>
           </div>
+
+          {/* ── BAIXA RÁPIDA: PRÓXIMAS CONTAS A PAGAR DO MÊS ──────────────── */}
+          {contasPendentesMes.length > 0 && (
+            <div className="rounded-2xl border border-slate-200/70 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 backdrop-blur-md shadow-sm dark:shadow-lg dark:shadow-black/20 overflow-hidden mb-2">
+              <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                    <Clock className="w-3.5 h-3.5" strokeWidth={2} />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-200">
+                      Contas Pendentes ({contasPendentesMes.length})
+                    </h3>
+                    <p className="text-[11px] text-slate-400 dark:text-zinc-500 capitalize">
+                      Baixa rápida · {nomeMesAtual} / {targetYear}
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/contas"
+                  className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-1 transition-colors"
+                >
+                  <span>Gerenciar todas</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                {contasPendentesMes.slice(0, 5).map((item) => (
+                  <div
+                    key={item.id}
+                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100 truncate">
+                        {item.descricao}
+                      </p>
+                      <p className="text-[11px] text-slate-400 dark:text-zinc-500 truncate">
+                        {item.categoria}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="text-sm font-bold text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">
+                        <CurrencyValue value={item.valor} />
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickPayWalletId(contasBancarias[0]?.id || "");
+                          setQuickPayBill(item);
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-dashed border-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 dark:bg-zinc-800/80 dark:text-zinc-200 dark:border-zinc-600 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-400 dark:hover:border-emerald-500/40 transition-all cursor-pointer"
+                      >
+                        <Check className="w-3 h-3" strokeWidth={2.5} />
+                        <span>Pagar</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {contasPendentesMes.length > 5 && (
+                <div className="px-5 py-2.5 bg-slate-50/60 dark:bg-zinc-950/40 border-t border-slate-100 dark:border-white/[0.06] text-center">
+                  <Link
+                    href="/contas"
+                    className="text-xs font-semibold text-slate-500 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-indigo-400 transition-colors"
+                  >
+                    + Ver mais {contasPendentesMes.length - 5}{" "}
+                    {contasPendentesMes.length - 5 === 1 ? "conta pendente" : "contas pendentes"} em Contas
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+          </>
         );
       })()}
 
@@ -1516,6 +1632,98 @@ export function DashboardOverview() {
         />
       )}
 
+
+      {/* Modal de Baixa Rápida de Conta Fixa direto do Dashboard */}
+      {quickPayBill && (() => {
+        const bankList = (data?.cards || []).filter(
+          (c: any) => c.walletType === "CONTA_CORRENTE" || c.walletType === "CONTA" || c.walletType === "DEBITO"
+        );
+        return (
+          <div
+            onClick={() => !quickPaying && setQuickPayBill(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
+                <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200/60 dark:border-emerald-500/25 shrink-0">
+                    <Check className="w-4 h-4 stroke-[3]" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-zinc-100 truncate">
+                      Pagar – {quickPayBill.descricao}
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                      Baixa rápida direto do Dashboard
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={quickPaying}
+                  onClick={() => setQuickPayBill(null)}
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1 rounded-lg cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="bg-slate-50 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-white/[0.08] rounded-xl p-4 text-center mb-4">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 block mb-1">
+                  Valor da Conta
+                </span>
+                <span className="text-2xl font-bold text-slate-900 dark:text-zinc-100 tabular-nums">
+                  <CurrencyValue value={quickPayBill.valor} />
+                </span>
+              </div>
+
+              <div className="mb-5">
+                <label className="text-[11px] font-bold uppercase text-slate-600 dark:text-zinc-400 block mb-1.5">
+                  De qual conta saiu o pagamento?
+                </label>
+                <select
+                  value={quickPayWalletId || bankList[0]?.id || ""}
+                  onChange={(e) => setQuickPayWalletId(e.target.value)}
+                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-3 rounded-xl text-sm font-medium focus:outline-none focus:border-emerald-500 cursor-pointer"
+                >
+                  {bankList.map((conta: any) => {
+                    const bankName = conta.bankName || conta.title || "Conta";
+                    const bal = Number(conta.balance ?? conta.currentRealBalance ?? conta.saldoAtual ?? 0);
+                    return (
+                      <option key={conta.id} value={conta.id}>
+                        {bankName} — {brl(bal)}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              <div className="flex gap-2.5">
+                <button
+                  type="button"
+                  disabled={quickPaying}
+                  onClick={() => setQuickPayBill(null)}
+                  className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] rounded-xl text-slate-700 dark:text-zinc-300 font-semibold hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors cursor-pointer text-xs"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={quickPaying || bankList.length === 0}
+                  onClick={handleConfirmQuickPay}
+                  className="w-1/2 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50 shadow-sm text-xs flex items-center justify-center gap-1.5"
+                >
+                  <Check className="w-4 h-4" strokeWidth={2.5} />
+                  <span>{quickPaying ? "Pagando..." : "Confirmar Pagamento"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
     </div>
   );

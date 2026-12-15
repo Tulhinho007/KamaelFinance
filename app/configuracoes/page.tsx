@@ -429,7 +429,7 @@ export default function ConfiguracoesPage() {
 
                 <form onSubmit={handleSaveUserData} className="space-y-6">
                   {/* Seção de Avatar / Foto de Perfil */}
-                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-5 rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-5 rounded-2xl border border-slate-200/80 bg-slate-50 dark:border-white/[0.08] dark:bg-zinc-900/70">
                     <div className="relative group shrink-0">
                       {userAvatar ? (
                         <img
@@ -471,7 +471,7 @@ export default function ConfiguracoesPage() {
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                          className="px-3 py-1.5 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
                         >
                           <ImageIcon className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                           <span>Alterar Foto</span>

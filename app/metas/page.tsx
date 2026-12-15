@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { getGoals, getMetasBundleAction, createGoalAction, updateGoalAction, deleteGoalAction, addAporteAction, updateAporteAction, deleteAporteAction, getWalletsAction, toggleGoalStatusAction } from "@/lib/actions";
 import { usePeriod } from "@/components/period-context";
+import { usePrivacyMode } from "@/components/privacy-context";
 import { PeriodHeader } from "@/components/period-header";
 import { GoalGamificationBadges } from "@/components/goal-gamification-badges";
 import { GoalCelebrationModal } from "@/components/goal-celebration-modal";
@@ -179,6 +180,9 @@ function getDaysRemainingBadge(dataFimStr: string, pct: number) {
 
 export default function MetasPage() {
   const { showAlert, showConfirm } = useModal();
+  const { isPrivate } = usePrivacyMode();
+  const brl = (v: number) =>
+    isPrivate ? "R$ •••••" : (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const [metas, setMetas] = useState<Goal[]>([]);
   const [wallets, setWallets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -550,7 +554,7 @@ export default function MetasPage() {
       />
 
       {/* ── 2. SELETOR DE ABAS PRINCIPAIS ──────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-white/[0.08] pb-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -558,7 +562,7 @@ export default function MetasPage() {
             className={`px-4.5 py-2.5 rounded-2xl text-xs font-black tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === "active"
                 ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                : "bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             <span>🎯 METAS ATIVAS</span>
@@ -573,7 +577,7 @@ export default function MetasPage() {
             className={`px-4.5 py-2.5 rounded-2xl text-xs font-black tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === "completed"
                 ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
-                : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                : "bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             <span>🏆 CONQUISTAS BATIDAS</span>
@@ -588,7 +592,7 @@ export default function MetasPage() {
             className={`px-4.5 py-2.5 rounded-2xl text-xs font-black tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === "reserva"
                 ? "bg-sky-600 text-white shadow-md shadow-sky-600/30"
-                : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                : "bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
@@ -604,7 +608,7 @@ export default function MetasPage() {
             className={`px-4.5 py-2.5 rounded-2xl text-xs font-black tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === "receber"
                 ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
-                : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                : "bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             <HandCoins className="w-4 h-4" />
@@ -644,7 +648,7 @@ export default function MetasPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar metas..."
-                className="pl-11 pr-4 py-2.5 text-xs font-semibold bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs text-slate-800 dark:text-slate-200 w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all placeholder-slate-400"
+                className="pl-11 pr-4 py-2.5 text-xs font-semibold bg-white dark:bg-zinc-900/80 border border-slate-200/80 dark:border-white/[0.1] rounded-2xl shadow-xs text-slate-800 dark:text-slate-200 w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all placeholder-slate-400"
               />
             </div>
 
@@ -745,11 +749,11 @@ export default function MetasPage() {
         {/* Lista de Metas */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {loading ? (
-            <div className="col-span-1 md:col-span-3 text-center py-12 bg-white dark:bg-slate-900/80 rounded-[28px] border border-slate-200 dark:border-slate-800 text-indigo-600 dark:text-indigo-400 font-bold animate-pulse text-xs uppercase tracking-widest shadow-sm">
+            <div className="col-span-1 md:col-span-3 text-center py-12 bg-white dark:bg-zinc-900/70 rounded-[28px] border border-slate-200/70 dark:border-white/[0.08] text-indigo-600 dark:text-indigo-400 font-bold animate-pulse text-xs uppercase tracking-widest shadow-sm">
               Carregando metas do banco de dados...
             </div>
           ) : filteredMetas.length === 0 ? (
-            <div className="col-span-1 md:col-span-3 text-center py-12 bg-white dark:bg-slate-900/80 rounded-[28px] border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider shadow-sm">
+            <div className="col-span-1 md:col-span-3 text-center py-12 bg-white dark:bg-zinc-900/70 rounded-[28px] border border-slate-200/70 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider shadow-sm">
               {activeTab === "active" ? "Nenhuma meta em andamento no momento." : "Nenhuma conquista ou meta concluída registrada ainda."}
             </div>
           ) : (
@@ -765,7 +769,7 @@ export default function MetasPage() {
                   className={`rounded-[28px] p-6 flex flex-col justify-between transition-all duration-300 min-h-[340px] ${
                     isCompleted
                       ? "bg-white dark:bg-[#131B2E] border border-emerald-200 dark:border-emerald-800/40 shadow-sm hover:shadow-lg hover:border-emerald-300"
-                      : "bg-white dark:bg-slate-900/90 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-md hover:shadow-lg dark:hover:shadow-xl hover:border-indigo-400/40 dark:hover:border-indigo-500/30 hover:scale-[1.01]"
+                      : "bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] shadow-sm dark:shadow-md hover:shadow-lg dark:hover:shadow-xl hover:border-indigo-400/40 dark:hover:border-indigo-500/30 hover:scale-[1.01]"
                   }`}
                 >
                   
@@ -935,7 +939,7 @@ export default function MetasPage() {
 
                   {/* Barra de Progresso Vibrante em Gradiente */}
                   <div className="mt-3">
-                    <div className="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700/80 p-0.5">
+                    <div className="h-2.5 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700/80 p-0.5">
                       <div 
                         className={`h-full rounded-full transition-all duration-700 ${
                           isCompleted
@@ -948,7 +952,7 @@ export default function MetasPage() {
                   </div>
 
                   {/* Acumulado / Objetivo com Tipografia Clara de Alto Contraste */}
-                  <div className="border-t border-slate-100 dark:border-slate-800 mt-3 pt-3 grid grid-cols-2 gap-4">
+                  <div className="border-t border-slate-100 dark:border-white/[0.06] mt-3 pt-3 grid grid-cols-2 gap-4">
                     <div>
                       <span className="text-[9px] font-black text-slate-500 dark:text-slate-300 uppercase tracking-wider block">Total Poupado</span>
                       <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 mt-0.5 block">{brl(meta.acumulado)}</span>
@@ -964,7 +968,7 @@ export default function MetasPage() {
                     {isCompleted ? (
                       <button 
                         onClick={() => handleToggleGoalStatus(meta.id.toString(), "ACTIVE")}
-                        className="flex-1 py-2.5 text-xs font-black rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="flex-1 py-2.5 text-xs font-black rounded-xl bg-slate-100 dark:bg-zinc-800/80 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         title="Reabrir Meta para continuar aportando"
                       >
                         <RotateCcw className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
@@ -982,7 +986,7 @@ export default function MetasPage() {
                     
                     <button 
                       onClick={() => openHistoryModal(meta)}
-                      className="p-2.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors rounded-xl cursor-pointer"
+                      className="p-2.5 bg-slate-100 dark:bg-zinc-800/80 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors rounded-xl cursor-pointer"
                       title="Histórico de Aportes"
                     >
                       <History className="w-4 h-4" />
@@ -1003,10 +1007,10 @@ export default function MetasPage() {
       {/* ── MODAIS INTERATIVOS ───────────────────────────────────────────────── */}
       {modalType && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 rounded-[28px] shadow-2xl w-[95%] sm:w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 text-slate-900 dark:text-white animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] p-5 sm:p-6 rounded-[28px] shadow-2xl w-[95%] sm:w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 text-slate-900 dark:text-white animate-in fade-in zoom-in-95 duration-200">
             
             {/* Header do Modal */}
-            <div className="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-white/[0.06]">
               <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
                 {modalType === "create" && "Nova Meta Financeira"}
                 {modalType === "edit" && "Editar Meta"}
@@ -1034,7 +1038,7 @@ export default function MetasPage() {
                     value={formTitle}
                     onChange={(e) => setFormTitle(e.target.value)}
                     placeholder="Ex: Viagem Japão, Novo Computador..."
-                    className="rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                    className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   />
                 </div>
 
@@ -1046,7 +1050,7 @@ export default function MetasPage() {
                       required
                       value={formDataInicio}
                       onChange={(e) => setFormDataInicio(e.target.value)}
-                      className="rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                      className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
@@ -1056,7 +1060,7 @@ export default function MetasPage() {
                       required
                       value={formDataFim}
                       onChange={(e) => setFormDataFim(e.target.value)}
-                      className="rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                      className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                     />
                   </div>
                 </div>
@@ -1070,7 +1074,7 @@ export default function MetasPage() {
                     value={formObjetivo}
                     onChange={(e) => setFormObjetivo(e.target.value)}
                     placeholder="Ex: 15000 ou 15000,50"
-                    className="rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                    className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   />
                 </div>
 
@@ -1084,7 +1088,7 @@ export default function MetasPage() {
                       className={`p-2.5 rounded-xl border flex flex-col items-center gap-1 text-center transition-all cursor-pointer ${
                         formTipo === "VISUAL"
                           ? "bg-indigo-500/10 border-indigo-500 text-indigo-600 dark:text-indigo-400 font-bold shadow-xs"
-                          : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          : "bg-slate-50 dark:bg-zinc-900/70 border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                       }`}
                     >
                       <Target className="w-4 h-4" />
@@ -1097,7 +1101,7 @@ export default function MetasPage() {
                       className={`p-2.5 rounded-xl border flex flex-col items-center gap-1 text-center transition-all cursor-pointer ${
                         formTipo === "COFRINHO"
                           ? "bg-emerald-500/15 border-emerald-500 text-emerald-600 dark:text-emerald-400 font-black shadow-xs"
-                          : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          : "bg-slate-50 dark:bg-zinc-900/70 border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                       }`}
                     >
                       <Coins className="w-4 h-4" />
@@ -1147,7 +1151,7 @@ export default function MetasPage() {
                       value={formAcumuladoInicial}
                       onChange={(e) => setFormAcumuladoInicial(e.target.value)}
                       placeholder="Ex: 1000 ou 1000,50 (Opcional)"
-                      className="rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                      className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                     />
                   </div>
                 )}
@@ -1233,7 +1237,7 @@ export default function MetasPage() {
                       required
                       value={formAporteWalletId}
                       onChange={(e) => setFormAporteWalletId(e.target.value)}
-                      className="w-full truncate pr-10 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                      className="w-full truncate pr-10 rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 cursor-pointer"
                     >
                       <option value="">Selecione a conta bancária do cofrinho...</option>
                       {depositWallets.map((w) => (
@@ -1253,7 +1257,7 @@ export default function MetasPage() {
                       required
                       value={formAporteDate}
                       onChange={(e) => setFormAporteDate(e.target.value)}
-                      className="rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                      className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
@@ -1265,7 +1269,7 @@ export default function MetasPage() {
                       value={formAporteVal}
                       onChange={(e) => setFormAporteVal(e.target.value)}
                       placeholder="Ex: 50,00"
-                      className="rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                      className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                     />
                   </div>
                 </div>
@@ -1274,7 +1278,7 @@ export default function MetasPage() {
                 </span>
 
                 {/* Opção de Movimentação Financeira Real */}
-                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 flex items-start gap-3">
+                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-white/[0.08] flex items-start gap-3">
                   <input
                     id="chk-move-real-balance"
                     type="checkbox"
@@ -1307,7 +1311,7 @@ export default function MetasPage() {
             {/* Modal de Histórico */}
             {modalType === "history" && selectedGoal && (
               <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] pb-3">
                   <div>
                     <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                       Histórico de aportes para <strong className="text-slate-900 dark:text-white font-black">{selectedGoal.title}</strong>
@@ -1389,7 +1393,7 @@ export default function MetasPage() {
                     return (
                       <div 
                         key={h.id} 
-                        className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 flex justify-between items-center group transition-colors hover:border-slate-300 dark:hover:border-slate-600"
+                        className="bg-slate-50 dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-3.5 flex justify-between items-center group transition-colors hover:border-slate-300 dark:hover:border-slate-600"
                       >
                         <div className="flex items-center gap-2 flex-wrap">
                           <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
@@ -1457,7 +1461,7 @@ export default function MetasPage() {
                 <div className="flex gap-3 mt-2">
                   <button
                     onClick={() => setModalType(null)}
-                    className="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-extrabold text-xs tracking-wider transition-all cursor-pointer"
+                    className="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-zinc-800/80 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-extrabold text-xs tracking-wider transition-all cursor-pointer"
                   >
                     CANCELAR
                   </button>
