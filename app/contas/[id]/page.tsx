@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { parseCurrencyInput } from "@/lib/constants";
 import { useModal } from "@/components/ui/custom-dialog-provider";
+import { CurrencyValue } from "@/components/currency-value";
 import {
   getBankAccountDataById,
   setExactBankAccountBalanceAction,
@@ -346,8 +347,8 @@ export default function ContaSimplesPage() {
 
   if (loading && !data) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-[#0b0f19] flex items-center justify-center p-6">
-        <div className="flex flex-col items-center gap-3 text-slate-500 dark:text-slate-400 text-sm">
+      <div className="min-h-screen bg-slate-50 dark:bg-[#09090b] flex items-center justify-center p-6">
+        <div className="flex flex-col items-center gap-3 text-slate-500 dark:text-zinc-400 text-sm">
           <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin" />
           <p className="font-semibold">Carregando dados da conta...</p>
         </div>
@@ -363,33 +364,33 @@ export default function ContaSimplesPage() {
   const bankStyle = getBankStyle(bankName);
 
   return (
-    <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 text-slate-900 dark:text-slate-100">
+    <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 text-slate-900 dark:text-zinc-100">
       {/* ── VOLTAR ───────────────────────────────────────────────────────── */}
       <div>
         <Link
-          href="/dashboard"
-          className="text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+          href="/contas"
+          className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
         >
-          ← Voltar para o Dashboard
+          ← Voltar para Contas
         </Link>
       </div>
 
       {/* ── CARD ÚNICO: DADOS DA CONTA + SALDO ATUAL + AÇÃO ──────────────── */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm">
+      <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm shadow-slate-200/40 dark:shadow-lg dark:shadow-black/20">
         <div className="flex items-center gap-4">
           <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-white font-extrabold text-xl tracking-wider shrink-0 shadow-sm ${bankStyle.iconBg}`}>
             {bankStyle.initials}
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+              <h1 className="text-xl font-bold text-slate-900 dark:text-zinc-100">
                 {bankName}
               </h1>
               <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${bankStyle.badgeColor}`}>
                 CONTA CORRENTE
               </span>
             </div>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-400 dark:text-zinc-400 mt-0.5">
               Titular: {titular}
             </p>
           </div>
@@ -397,11 +398,11 @@ export default function ContaSimplesPage() {
 
         <div className="flex items-center gap-6 self-end md:self-auto">
           <div className="text-right">
-            <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 block uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-400 dark:text-zinc-400 block uppercase tracking-wider">
               Saldo Atual
             </span>
-            <span className={`text-2xl font-black tabular-nums ${saldoAtual >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-              {formatBRL(saldoAtual)}
+            <span className={`text-2xl font-bold tabular-nums ${saldoAtual >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+              <CurrencyValue value={saldoAtual} />
             </span>
           </div>
 
@@ -409,7 +410,7 @@ export default function ContaSimplesPage() {
           <button
             type="button"
             onClick={handleOpenModal}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm shadow-emerald-600/20 cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4" />
             <span>Ajustar Saldo</span>
@@ -419,10 +420,10 @@ export default function ContaSimplesPage() {
 
       {/* ── FILTRO SIMPLES POR ANO ────────────────────────────────────────── */}
       <div className="flex items-center gap-2">
-        <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mr-2">
+        <span className="text-xs font-bold text-slate-400 dark:text-zinc-400 uppercase tracking-wider mr-2">
           Ano:
         </span>
-        <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200/80 dark:border-slate-700">
+        <div className="inline-flex rounded-xl bg-slate-100 dark:bg-zinc-900 p-1 border border-slate-200/80 dark:border-white/[0.08]">
           {anosDisponiveis.map((a) => (
             <button
               key={a}
@@ -430,8 +431,8 @@ export default function ContaSimplesPage() {
               onClick={() => setSelectedYear(a)}
               className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
                 selectedYear === a
-                  ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm"
-                  : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  ? "bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-2xs"
+                  : "text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100"
               }`}
             >
               {a}
@@ -441,9 +442,9 @@ export default function ContaSimplesPage() {
       </div>
 
       {/* ── TABELA SIMPLIFICADA: APENAS HISTÓRICO DE AJUSTES ─────────────── */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-          <h2 className="text-sm font-bold text-slate-800 dark:text-white">
+      <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-2xl overflow-hidden shadow-sm shadow-slate-200/40 dark:shadow-lg dark:shadow-black/20">
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-white/[0.06]">
+          <h2 className="text-sm font-bold text-slate-800 dark:text-zinc-100">
             Histórico de Ajustes ({ajustesDoAno.length})
           </h2>
         </div>
@@ -451,7 +452,7 @@ export default function ContaSimplesPage() {
         {/* VISÃO DESKTOP: Tabela tradicional */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 text-xs uppercase border-b border-slate-100 dark:border-slate-800">
+            <thead className="bg-slate-50/70 dark:bg-zinc-950/50 text-slate-500 dark:text-zinc-400 text-xs uppercase border-b border-slate-100 dark:border-white/[0.06]">
               <tr>
                 <th className="py-3 px-6">Data</th>
                 <th className="py-3 px-6">Saldo Anterior</th>
@@ -461,10 +462,10 @@ export default function ContaSimplesPage() {
                 <th className="py-3 px-6 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-slate-700 dark:text-zinc-300">
               {ajustesDoAno.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400 dark:text-slate-500">
+                  <td colSpan={6} className="py-8 text-center text-slate-400 dark:text-zinc-500">
                     Nenhum ajuste manual realizado em {selectedYear}.
                   </td>
                 </tr>
@@ -472,25 +473,24 @@ export default function ContaSimplesPage() {
                 ajustesDoAno.map((ajuste) => {
                   const diff = Number(ajuste.novoSaldo) - Number(ajuste.saldoAnterior);
                   return (
-                    <tr key={ajuste.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-                      <td className="py-3.5 px-6 font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                    <tr key={ajuste.id} className="hover:bg-slate-50/80 dark:hover:bg-zinc-800/40 transition-colors">
+                      <td className="py-3.5 px-6 font-medium text-slate-600 dark:text-zinc-400 whitespace-nowrap">
                         {formatDateBR(ajuste.data)}
                       </td>
-                      <td className="py-3.5 px-6 text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
-                        {formatBRL(Number(ajuste.saldoAnterior))}
+                      <td className="py-3.5 px-6 text-slate-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
+                        <CurrencyValue value={Number(ajuste.saldoAnterior)} />
                       </td>
-                      <td className="py-3.5 px-6 font-bold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
-                        {formatBRL(Number(ajuste.novoSaldo))}
+                      <td className="py-3.5 px-6 font-bold text-slate-900 dark:text-zinc-100 tabular-nums whitespace-nowrap">
+                        <CurrencyValue value={Number(ajuste.novoSaldo)} />
                       </td>
                       <td
                         className={`py-3.5 px-6 font-semibold tabular-nums whitespace-nowrap ${
                           diff >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                         }`}
                       >
-                        {diff > 0 ? `+` : ""}
-                        {formatBRL(diff)}
+                        <CurrencyValue value={diff} showSign />
                       </td>
-                      <td className="py-3.5 px-6 text-slate-500 dark:text-slate-400 text-xs">
+                      <td className="py-3.5 px-6 text-slate-500 dark:text-zinc-400 text-xs">
                         {ajuste.motivo || "Ajuste manual"}
                       </td>
                       <td className="py-3.5 px-6 text-right whitespace-nowrap">
@@ -499,7 +499,7 @@ export default function ContaSimplesPage() {
                             type="button"
                             onClick={() => handleOpenEditModal(ajuste)}
                             title="Editar lançamento"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-zinc-800 transition cursor-pointer"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
@@ -507,7 +507,7 @@ export default function ContaSimplesPage() {
                             type="button"
                             onClick={() => handleDeleteAjuste(ajuste)}
                             title="Excluir lançamento"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -522,52 +522,51 @@ export default function ContaSimplesPage() {
         </div>
 
         {/* VISÃO MOBILE: Cards empilhados e compactos */}
-        <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
           {ajustesDoAno.length === 0 ? (
-            <div className="py-8 px-4 text-center text-xs text-slate-400 dark:text-slate-500">
+            <div className="py-8 px-4 text-center text-xs text-slate-400 dark:text-zinc-500">
               Nenhum ajuste manual realizado em {selectedYear}.
             </div>
           ) : (
             ajustesDoAno.map((ajuste) => {
               const diff = Number(ajuste.novoSaldo) - Number(ajuste.saldoAnterior);
               return (
-                <div key={ajuste.id} className="p-4 flex flex-col gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                <div key={ajuste.id} className="p-4 flex flex-col gap-3 hover:bg-slate-50/80 dark:hover:bg-zinc-800/40 transition-colors">
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
-                      <p className="font-bold text-slate-900 dark:text-white text-sm leading-tight">
+                      <p className="font-bold text-slate-900 dark:text-zinc-100 text-sm leading-tight">
                         {ajuste.motivo || "Ajuste manual de saldo"}
                       </p>
-                      <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
-                        <span className="font-medium text-slate-600 dark:text-slate-400">{formatDateBR(ajuste.data)}</span>
+                      <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-zinc-500">
+                        <span className="font-medium text-slate-600 dark:text-zinc-400">{formatDateBR(ajuste.data)}</span>
                         <span>•</span>
-                        <span>Anterior: {formatBRL(Number(ajuste.saldoAnterior))}</span>
+                        <span>Anterior: <CurrencyValue value={Number(ajuste.saldoAnterior)} /></span>
                       </div>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <span className="text-sm font-black text-slate-900 dark:text-white tabular-nums block">
-                        {formatBRL(Number(ajuste.novoSaldo))}
+                      <span className="text-sm font-bold text-slate-900 dark:text-zinc-100 tabular-nums block">
+                        <CurrencyValue value={Number(ajuste.novoSaldo)} />
                       </span>
                       <span
                         className={`text-xs font-bold tabular-nums inline-block mt-0.5 ${
                           diff >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                         }`}
                       >
-                        {diff > 0 ? `+` : ""}
-                        {formatBRL(diff)}
+                        <CurrencyValue value={diff} showSign />
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100/80 dark:border-slate-800/80 text-xs">
-                    <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100/80 dark:border-white/[0.06] text-xs">
+                    <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
                       Lançamento
                     </span>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => handleOpenEditModal(ajuste)}
-                        className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition cursor-pointer flex items-center justify-center gap-1.5"
+                        className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition cursor-pointer flex items-center justify-center gap-1.5"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                         <span>Editar</span>
@@ -575,7 +574,7 @@ export default function ContaSimplesPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteAjuste(ajuste)}
-                        className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition cursor-pointer flex items-center justify-center gap-1.5"
+                        className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 transition cursor-pointer flex items-center justify-center gap-1.5"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Excluir</span>
@@ -593,16 +592,16 @@ export default function ContaSimplesPage() {
       {modalOpen && (
         <div
           onClick={() => setModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl p-6 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200 shadow-2xl"
+            className="w-full sm:max-w-md bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-t-3xl sm:rounded-3xl p-6 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200 shadow-2xl"
           >
             {/* Puxador decorativo para celular */}
             <div className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden shrink-0" />
 
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
               <div className="flex items-center gap-3">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${bankStyle.iconBg} shadow-sm shrink-0`}>
                   {bankStyle.initials}
@@ -626,13 +625,13 @@ export default function ContaSimplesPage() {
             </div>
 
             {/* Saldo Atual */}
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 mb-4 flex items-center justify-between">
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-white/[0.08] mb-4 flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Saldo Atual no Sistema
                 </span>
                 <p className={`text-2xl font-black mt-0.5 tabular-nums ${saldoAtual >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                  {formatBRL(saldoAtual)}
+                  <CurrencyValue value={saldoAtual} />
                 </p>
               </div>
               <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-full border border-emerald-200/60 dark:border-emerald-800/60">
@@ -655,7 +654,7 @@ export default function ContaSimplesPage() {
                     placeholder="Ex: 400,00"
                     value={exactBalanceInput}
                     onChange={(e) => setExactBalanceInput(e.target.value.replace(/[^0-9.,-]/g, ""))}
-                    className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white pl-11 pr-3 py-3 rounded-xl text-lg font-bold focus:outline-none focus:border-emerald-500 shadow-2xs"
+                    className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 pl-11 pr-3 py-3 rounded-xl text-lg font-bold focus:outline-none focus:border-emerald-500 shadow-2xs"
                     autoFocus
                   />
                 </div>
@@ -670,7 +669,7 @@ export default function ContaSimplesPage() {
                   placeholder="Ex: Conferência do extrato bancário"
                   value={motivoInput}
                   onChange={(e) => setMotivoInput(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white px-3 py-3 rounded-xl text-base sm:text-xs font-medium focus:outline-none focus:border-emerald-500"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 px-3 py-3 rounded-xl text-base sm:text-xs font-medium focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
@@ -678,7 +677,7 @@ export default function ContaSimplesPage() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="flex-1 min-h-[44px] py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center justify-center"
+                  className="flex-1 min-h-[44px] py-3 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center justify-center"
                 >
                   Cancelar
                 </button>
@@ -706,16 +705,16 @@ export default function ContaSimplesPage() {
       {editModalOpen && (
         <div
           onClick={() => setEditModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl p-6 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200 shadow-2xl"
+            className="w-full sm:max-w-md bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-t-3xl sm:rounded-3xl p-6 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200 shadow-2xl"
           >
             {/* Puxador decorativo para celular */}
             <div className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden shrink-0" />
 
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
               <div className="flex items-center gap-3">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm bg-indigo-600 text-white shadow-sm shrink-0`}>
                   <Pencil className="w-5 h-5 text-white" />
@@ -747,7 +746,7 @@ export default function ContaSimplesPage() {
                   type="date"
                   value={editDateInput}
                   onChange={(e) => setEditDateInput(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white px-3 py-3 rounded-xl text-base sm:text-sm font-semibold focus:outline-none focus:border-indigo-500"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 px-3 py-3 rounded-xl text-base sm:text-sm font-semibold focus:outline-none focus:border-indigo-500"
                   required
                 />
               </div>
@@ -766,7 +765,7 @@ export default function ContaSimplesPage() {
                     placeholder="Ex: 525,18"
                     value={editBalanceInput}
                     onChange={(e) => setEditBalanceInput(e.target.value.replace(/[^0-9.,-]/g, ""))}
-                    className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white pl-11 pr-3 py-3 rounded-xl text-lg font-bold focus:outline-none focus:border-indigo-500 shadow-2xs"
+                    className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 pl-11 pr-3 py-3 rounded-xl text-lg font-bold focus:outline-none focus:border-indigo-500 shadow-2xs"
                     autoFocus
                   />
                 </div>
@@ -781,7 +780,7 @@ export default function ContaSimplesPage() {
                   placeholder="Ex: Saldo Inicial de Abertura"
                   value={editMotivoInput}
                   onChange={(e) => setEditMotivoInput(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white px-3 py-3 rounded-xl text-base sm:text-xs font-medium focus:outline-none focus:border-indigo-500"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 px-3 py-3 rounded-xl text-base sm:text-xs font-medium focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -789,7 +788,7 @@ export default function ContaSimplesPage() {
                 <button
                   type="button"
                   onClick={() => setEditModalOpen(false)}
-                  className="flex-1 min-h-[44px] py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center justify-center"
+                  className="flex-1 min-h-[44px] py-3 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center justify-center"
                 >
                   Cancelar
                 </button>
@@ -817,7 +816,7 @@ export default function ContaSimplesPage() {
       {deletingAjuste && (
         <div
           onClick={() => !deletingSaving && setDeletingAjuste(null)}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -877,7 +876,7 @@ export default function ContaSimplesPage() {
                     Saldo Atual
                   </span>
                   <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
-                    {formatBRL(saldoAtual)}
+                    <CurrencyValue value={saldoAtual} />
                   </span>
                 </div>
               </div>
@@ -895,7 +894,7 @@ export default function ContaSimplesPage() {
                 className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-left transition-all cursor-pointer disabled:opacity-50 shadow-sm"
               >
                 <span className="block text-xs font-bold">
-                  {deletingSaving ? "Excluindo..." : `Não alterar saldo (manter ${formatBRL(saldoAtual)})`}
+                  {deletingSaving ? "Excluindo..." : `Não alterar saldo (manter $<CurrencyValue value={saldoAtual} />)`}
                 </span>
                 <span className="block text-[11px] text-indigo-100/90 mt-0.5">
                   Apaga apenas esta linha do extrato/histórico e preserva o saldo atual.

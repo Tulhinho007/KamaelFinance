@@ -39,7 +39,7 @@ export function CurrencyValue({
   if (allowPrivate && isPrivate) {
     return (
       <span
-        className={`font-mono tracking-widest text-slate-400 dark:text-slate-500 select-none ${className}`}
+        className={`font-mono tracking-widest text-slate-400 dark:text-zinc-500 select-none ${className}`}
         title={title || "Valor oculto no Modo Privacidade"}
       >
         {currencyPrefix} {mask}

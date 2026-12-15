@@ -950,9 +950,9 @@ export default function CartaoDetailPage() {
       <div className="flex flex-col gap-2">
         <Link
           href={isBank ? "/contas" : "/cartoes"}
-          className="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-400 hover:text-indigo-300 w-fit transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 w-fit transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" /> {isBank ? "Voltar para Contas" : "Voltar para Cartões de Crédito"}
+          <ArrowLeft className="w-3.5 h-3.5" /> {isBank ? "Voltar para Contas" : "Voltar para Cartões de Crédito"}
         </Link>
         <PeriodHeader
           mode={isBank ? "annual" : "monthly"}
@@ -970,59 +970,67 @@ export default function CartaoDetailPage() {
 
             if (statusInfo.status === "zerada") {
               return (
-                <span className="text-xs font-black text-slate-300 bg-slate-800/60 border border-slate-700 px-3.5 py-1 rounded-full shadow-sm flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-slate-400" /> Sem Fatura Pendente
+                <span className="text-xs font-semibold text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-white/[0.08] px-3 py-1 rounded-full flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" /> Sem Fatura Pendente
                 </span>
               );
             }
             if (statusInfo.status === "paga") {
               return (
-                <span className="text-xs font-black text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3.5 py-1 rounded-full shadow-sm flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> ✓ Fatura Paga
+                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/25 px-3 py-1 rounded-full flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Fatura Paga
                 </span>
               );
             }
             if (statusInfo.status === "vencida") {
               return (
-                <span className="text-xs font-black text-rose-300 bg-rose-500/10 border border-rose-500/20 px-3.5 py-1 rounded-full shadow-sm flex items-center gap-1.5">
-                  <AlertCircle className="w-3.5 h-3.5 text-rose-400" /> 🚨 Fatura Vencida
+                <span className="text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/25 px-3 py-1 rounded-full flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" /> Fatura Vencida
                 </span>
               );
             }
             return (
-              <span className="text-xs font-black text-amber-300 bg-amber-500/10 border border-amber-500/20 px-3.5 py-1 rounded-full shadow-sm flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-amber-400" /> Aguardando Pagamento
+              <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/25 px-3 py-1 rounded-full flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Aguardando Pagamento
               </span>
             );
           })()}
           {!isBank && cardData.holder && (
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">Titular:</span> {cardData.holder}
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300 bg-slate-100/90 dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] px-3 py-1 rounded-full flex items-center gap-1.5">
+              <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase">Titular:</span> {cardData.holder}
             </span>
           )}
           {!isBank && cardData.agencia && (
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">Agência:</span> {cardData.agencia}
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300 bg-slate-100/90 dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] px-3 py-1 rounded-full flex items-center gap-1.5">
+              <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase">Agência:</span> {cardData.agencia}
             </span>
           )}
           {!isBank && cardData.conta && (
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">Conta:</span> {cardData.conta}
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300 bg-slate-100/90 dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] px-3 py-1 rounded-full flex items-center gap-1.5">
+              <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase">Conta:</span> {cardData.conta}
             </span>
           )}
         </div>
       </div>
 
-      {/* ── Ações no Topo ────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row flex-wrap justify-end gap-2.5 -mt-4 w-full sm:w-auto">
+      {/* ── Ações no Topo (Hierarquia limpa: 1 CTA principal + ações secundárias discretas) ── */}
+      <div className="flex flex-col sm:flex-row flex-wrap justify-end gap-2 -mt-2 w-full sm:w-auto">
         {isCredit ? (
           <>
             <button
-              onClick={() => setPurchaseModalOpen(true)}
-              className="w-full sm:w-auto px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              onClick={() => { setFormLimit(""); setModalType("limit"); }}
+              className="w-full sm:w-auto px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-white/[0.1] text-xs font-semibold rounded-xl shadow-2xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              + Nova Compra
+              <Settings className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" />
+              Ajustar Limite
+            </button>
+
+            <button
+              onClick={openDatesModal}
+              className="w-full sm:w-auto px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-white/[0.1] text-xs font-semibold rounded-xl shadow-2xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Calendar className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+              Ajustar Datas
             </button>
 
             {isInvoicePaid ? (
@@ -1039,17 +1047,17 @@ export default function CartaoDetailPage() {
                     showAlert("Erro ao desfazer pagamento.", { variant: "error" });
                   }
                 }}
-                className="w-full sm:w-auto px-5 py-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 text-xs font-extrabold rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-400 dark:hover:bg-emerald-500/25 text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 title="Clique para desfazer pagamento da fatura"
               >
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 Fatura Paga
               </button>
             ) : (
               <button
                 disabled={impactoMes <= 0}
                 onClick={() => setPayInvoiceModalOpen(true)}
-                className="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-400 dark:hover:bg-emerald-500/25 disabled:opacity-45 disabled:cursor-not-allowed text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 Pagar Fatura
@@ -1057,19 +1065,11 @@ export default function CartaoDetailPage() {
             )}
 
             <button
-              onClick={() => { setFormLimit(""); setModalType("limit"); }}
-              className="w-full sm:w-auto px-5 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-extrabold rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+              onClick={() => setPurchaseModalOpen(true)}
+              className="w-full sm:w-auto px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm shadow-indigo-600/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Settings className="w-4 h-4 text-slate-400" />
-              Ajustar Limite
-            </button>
-
-            <button
-              onClick={openDatesModal}
-              className="w-full sm:w-auto px-5 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-extrabold rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Calendar className="w-4 h-4 text-purple-400" />
-              Ajustar Datas
+              <Plus className="w-4 h-4" />
+              Nova Compra
             </button>
           </>
         ) : isBank ? null : (
@@ -1085,7 +1085,7 @@ export default function CartaoDetailPage() {
               </button>
 
               {actionDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-2 z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-2xl shadow-2xl p-2 z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-150">
                   <button
                     onClick={() => { setActionDropdownOpen(false); setPurchaseModalOpen(true); }}
                     className="w-full px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 transition-colors text-left cursor-pointer"
@@ -1298,7 +1298,7 @@ export default function CartaoDetailPage() {
             return (
               <div className="bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm dark:shadow-xl overflow-hidden">
                 {/* Header */}
-                <div className="px-5 pt-5 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 dark:border-slate-800">
+                <div className="px-5 pt-5 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 dark:border-white/[0.06]">
                   <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Extrato da Fatura</h3>
                   {/* Filtro de Recorrência */}
                   <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-2xl border border-slate-200 dark:border-slate-800">
@@ -1499,7 +1499,7 @@ export default function CartaoDetailPage() {
               return (
                 <>
                   {/* Header */}
-                  <div className="px-5 pt-5 pb-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 border-b border-slate-100 dark:border-slate-800">
+                  <div className="px-5 pt-5 pb-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 border-b border-slate-100 dark:border-white/[0.06]">
                     <div className="flex flex-wrap items-center gap-3">
                       <h2 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                         <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
@@ -1549,7 +1549,7 @@ export default function CartaoDetailPage() {
                   {/* Tabela Estruturada de Extrato Bancário Minimalista */}
                   <div className="w-full overflow-x-auto">
                     <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-                      <thead className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400 dark:text-slate-500 tracking-wider">
+                      <thead className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-100 dark:border-white/[0.06] text-[11px] font-bold uppercase text-slate-400 dark:text-slate-500 tracking-wider">
                         <tr>
                           <th className="py-3 px-4">DATA</th>
                           <th className="py-3 px-4">DESCRIÇÃO</th>
@@ -1559,7 +1559,7 @@ export default function CartaoDetailPage() {
                           <th className="py-3 px-4 text-center w-24">AÇÕES</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                      <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]/60">
                         {filtered.length === 0 ? (
                           <tr>
                             <td colSpan={6} className="py-12 text-center text-slate-400 font-medium">
@@ -1989,7 +1989,7 @@ export default function CartaoDetailPage() {
       {!isBank && batchActionsModalOpen && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-3 sm:p-4 animate-in fade-in duration-200">
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 w-[95%] sm:w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-indigo-500" />
@@ -2161,7 +2161,7 @@ export default function CartaoDetailPage() {
       {payInvoiceModalOpen && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white dark:bg-zinc-950/95 border border-slate-200/80 dark:border-white/[0.08] rounded-2xl w-[95%] sm:w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-6 animate-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] pb-4">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 className="w-5 h-5" />
@@ -2281,7 +2281,7 @@ export default function CartaoDetailPage() {
       {bankMovModalOpen && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl border border-slate-200 dark:border-slate-800 animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] pb-3">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
                   {bankMovEditingId ? "Editar Lançamento" : "Novo Lançamento em Conta"}

@@ -1376,7 +1376,7 @@ export default function InvestimentosPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
             {/* Gráfico 1: Alocação de Ativos (Donut / Pizza) com Centro e Legenda Corrigida */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-3xl p-6 shadow-sm flex flex-col justify-between">
+            <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-3xl p-6 shadow-sm dark:shadow-lg dark:shadow-black/20 flex flex-col justify-between">
               <div className="flex justify-between items-center mb-4">
                 <div>
                   <h3 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
@@ -1456,7 +1456,7 @@ export default function InvestimentosPage() {
               );
 
               return (
-                <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-3xl p-6 shadow-sm flex flex-col justify-between">
+                <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-3xl p-6 shadow-sm dark:shadow-lg dark:shadow-black/20 flex flex-col justify-between">
                   <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
                     <div>
                       <h3 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
@@ -3229,7 +3229,7 @@ export default function InvestimentosPage() {
                             {brl(item.totalSaque)}
                           </td>
                           <td className={`px-4 py-3.5 text-right font-bold tabular-nums font-tnum ${!hasSaque ? "text-slate-500 font-normal" : lucroPositivo ? "text-emerald-600" : "text-rose-600"}`}>
-                            {!hasSaque ? "R$ 0,00" : `${lucroPositivo ? "+" : ""}${brl(item.lucroReal)}`}
+                            {!hasSaque ? brl(0) : `${lucroPositivo ? "+" : ""}${brl(item.lucroReal)}`}
                           </td>
                           <td className="px-4 py-3.5 text-right font-bold tabular-nums font-tnum">
                             {!hasSaque ? (
@@ -3412,10 +3412,10 @@ export default function InvestimentosPage() {
       {/* ─── MODAL RÁPIDO: NOVO APORTE / INVESTIMENTO COM DÉBITO EM CONTA ─── */}
       {activeModal === "quick-aporte" && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-[32px] p-6 sm:p-7 w-full max-w-lg flex flex-col gap-5 shadow-2xl border border-slate-100 dark:border-slate-800 animate-in fade-in zoom-in-95 my-8">
+          <div className="bg-white dark:bg-zinc-950 rounded-[32px] p-6 sm:p-7 w-full max-w-lg flex flex-col gap-5 shadow-2xl border border-slate-200/80 dark:border-white/[0.1] animate-in fade-in zoom-in-95 my-8">
             
             {/* Header do Modal */}
-            <div className="flex justify-between items-start border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-4">
               <div>
                 <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-emerald-500" />
@@ -3448,7 +3448,7 @@ export default function InvestimentosPage() {
                     className={`p-3 rounded-2xl border text-left flex flex-col gap-1.5 transition-all cursor-pointer ${
                       quickClasse === "RENDA_FIXA"
                         ? "bg-blue-50/80 dark:bg-blue-950/40 border-blue-500 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/20"
-                        : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300"
+                        : "bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-white/[0.2]"
                     }`}
                   >
                     <Landmark className="w-4 h-4 text-blue-500" />
@@ -3462,7 +3462,7 @@ export default function InvestimentosPage() {
                     className={`p-3 rounded-2xl border text-left flex flex-col gap-1.5 transition-all cursor-pointer ${
                       quickClasse === "RENDA_VARIAVEL"
                         ? "bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-500 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/20"
-                        : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300"
+                        : "bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-white/[0.2]"
                     }`}
                   >
                     <TrendingUp className="w-4 h-4 text-emerald-500" />
@@ -3476,7 +3476,7 @@ export default function InvestimentosPage() {
                     className={`p-3 rounded-2xl border text-left flex flex-col gap-1.5 transition-all cursor-pointer ${
                       quickClasse === "CRIPTO"
                         ? "bg-amber-50/80 dark:bg-amber-950/40 border-amber-500 text-amber-700 dark:text-amber-300 ring-2 ring-amber-500/20"
-                        : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300"
+                        : "bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-white/[0.2]"
                     }`}
                   >
                     <Coins className="w-4 h-4 text-amber-500" />
@@ -3490,7 +3490,7 @@ export default function InvestimentosPage() {
                     className={`p-3 rounded-2xl border text-left flex flex-col gap-1.5 transition-all cursor-pointer ${
                       quickClasse === "APOSTAS"
                         ? "bg-purple-50/80 dark:bg-purple-950/40 border-purple-500 text-purple-700 dark:text-purple-300 ring-2 ring-purple-500/20"
-                        : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300"
+                        : "bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-white/[0.2]"
                     }`}
                   >
                     <Dice5 className="w-4 h-4 text-purple-500" />
@@ -3518,7 +3518,7 @@ export default function InvestimentosPage() {
                     quickClasse === "RENDA_VARIAVEL" ? "Ex: WEGE3" :
                     quickClasse === "CRIPTO" ? "Ex: Bitcoin (BTC)" : "Ex: Betano"
                   }
-                  className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-4 py-3 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
@@ -3536,7 +3536,7 @@ export default function InvestimentosPage() {
                     value={quickValor}
                     onChange={(e) => setQuickValor(e.target.value === "" ? "" : Number(e.target.value))}
                     placeholder="0,00"
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-4 py-3 text-xs font-black text-emerald-600 dark:text-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-tnum"
+                    className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-black text-emerald-600 dark:text-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-tnum"
                   />
                 </div>
 
@@ -3548,7 +3548,7 @@ export default function InvestimentosPage() {
                     type="date"
                     value={quickData}
                     onChange={(e) => setQuickData(e.target.value)}
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-3 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
               </div>
@@ -3567,7 +3567,7 @@ export default function InvestimentosPage() {
                 <select
                   value={quickWalletId}
                   onChange={(e) => setQuickWalletId(e.target.value)}
-                  className="w-full rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-500/40 px-3 py-2.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-indigo-500/35 px-3 py-2.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   <option value="">Não debitar de conta (Já liquidado fora / Sem saída de caixa)</option>
                   {wallets
@@ -3595,7 +3595,7 @@ export default function InvestimentosPage() {
                     <select
                       value={quickRfCategoria}
                       onChange={(e) => setQuickRfCategoria(e.target.value)}
-                      className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-3 text-xs font-bold text-slate-900 dark:text-white"
+                      className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-bold text-slate-900 dark:text-white"
                     >
                       <option value="CDB">CDB</option>
                       <option value="Tesouro Direto">Tesouro Direto</option>
@@ -3616,7 +3616,7 @@ export default function InvestimentosPage() {
                     <select
                       value={quickRvCategoria}
                       onChange={(e) => setQuickRvCategoria(e.target.value)}
-                      className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-3 text-xs font-bold text-slate-900 dark:text-white"
+                      className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-bold text-slate-900 dark:text-white"
                     >
                       <option value="Ação">Ação</option>
                       <option value="FII">Fundo Imobiliário (FII)</option>
@@ -3632,7 +3632,7 @@ export default function InvestimentosPage() {
                       value={quickRvQuantidade}
                       onChange={(e) => setQuickRvQuantidade(e.target.value === "" ? "" : Number(e.target.value))}
                       placeholder="Ex: 100"
-                      className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-3 text-xs font-bold text-slate-900 dark:text-white"
+                      className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-bold text-slate-900 dark:text-white"
                     />
                   </div>
                 </div>
@@ -3646,7 +3646,7 @@ export default function InvestimentosPage() {
                     value={quickCryptoToken}
                     onChange={(e) => setQuickCryptoToken(e.target.value)}
                     placeholder="Ex: BTC, ETH, SOL"
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-4 py-3 text-xs font-bold text-slate-900 dark:text-white uppercase"
+                    className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-white uppercase"
                   />
                 </div>
               )}
@@ -3656,7 +3656,7 @@ export default function InvestimentosPage() {
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  className="flex-1 py-3 text-xs font-extrabold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-2xl transition-all cursor-pointer"
+                  className="flex-1 py-3 text-xs font-extrabold text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 rounded-2xl transition-all cursor-pointer"
                 >
                   CANCELAR
                 </button>
