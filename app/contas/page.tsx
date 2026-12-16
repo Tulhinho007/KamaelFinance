@@ -603,6 +603,7 @@ export default function GestaoCaixaContasPage() {
   const [editMonth, setEditMonth] = useState<number>(currentMonthNum);
   const [editYear, setEditYear] = useState<number>(selectedYear || currentYearNum);
   const [editCategory, setEditCategory] = useState("");
+  const [editCustomCategory, setEditCustomCategory] = useState("");
   const [editWalletId, setEditWalletId] = useState<string>("");
 
   // Modal: Copiar Contas Fixas em Lote para outro mês
@@ -1604,6 +1605,7 @@ export default function GestaoCaixaContasPage() {
       const finalMonth = Number(editMonth) || editItem.competenceMonth || currentMonthNum;
       const finalYear = Number(editYear) || editItem.competenceYear || selectedYear;
       const finalMonthKey = `${finalYear}-${String(finalMonth).padStart(2, "0")}`;
+      const finalCategory = (editCategory === "OUTRO" ? editCustomCategory : editCategory).trim() || editItem.category || "Outros Fixos";
 
       if (isDbUuid) {
         const res = await updateCommitmentAction({
@@ -1615,6 +1617,7 @@ export default function GestaoCaixaContasPage() {
           competenceMonth: finalMonth,
           competenceYear: finalYear,
           walletId: editWalletId || undefined,
+          categoryName: finalCategory,
         });
         if (res && res.success === false) {
           throw new Error(res.error || "Não foi possível salvar a alteração no servidor.");
@@ -1625,6 +1628,7 @@ export default function GestaoCaixaContasPage() {
       saveEditedBill(editItem.id, {
         description: finalDesc,
         amount: finalAmount,
+        category: finalCategory,
         walletId: editWalletId || editItem.walletId,
         bank: chosenBank,
       });
@@ -1636,6 +1640,7 @@ export default function GestaoCaixaContasPage() {
                 ...b,
                 description: finalDesc,
                 amount: finalAmount,
+                category: finalCategory,
                 competenceMonth: finalMonth,
                 competenceYear: finalYear,
                 month: finalMonthKey,
@@ -2462,7 +2467,14 @@ export default function GestaoCaixaContasPage() {
                               setEditAmount(String(bill.amount));
                               setEditMonth(bill.competenceMonth || activeMonth);
                               setEditYear(bill.competenceYear || selectedYear);
-                              setEditCategory(bill.category || (bill.isCardInvoice ? "Fatura de Cartão" : "Conta Fixa"));
+                              const currentCat = bill.category || (bill.isCardInvoice ? "Fatura de Cartão" : "Outros Fixos");
+                              if (CATEGORIAS_COMUNS.includes(currentCat)) {
+                                setEditCategory(currentCat);
+                                setEditCustomCategory("");
+                              } else {
+                                setEditCategory("OUTRO");
+                                setEditCustomCategory(currentCat);
+                              }
                               setEditWalletId(bill.walletId || "");
                             }}
                             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -2817,7 +2829,14 @@ export default function GestaoCaixaContasPage() {
                           setEditAmount(String(bill.amount));
                           setEditMonth(bill.competenceMonth || activeMonth);
                           setEditYear(bill.competenceYear || selectedYear);
-                          setEditCategory(bill.category || (bill.isCardInvoice ? "Fatura de Cartão" : "Conta Fixa"));
+                          const currentCat = bill.category || (bill.isCardInvoice ? "Fatura de Cartão" : "Outros Fixos");
+                          if (CATEGORIAS_COMUNS.includes(currentCat)) {
+                            setEditCategory(currentCat);
+                            setEditCustomCategory("");
+                          } else {
+                            setEditCategory("OUTRO");
+                            setEditCustomCategory(currentCat);
+                          }
                           setEditWalletId(bill.walletId || "");
                         }}
                         className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
@@ -3597,9 +3616,9 @@ export default function GestaoCaixaContasPage() {
                   <Pencil className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Editar Conta Fixa</h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Alterar descrição, valor ou banco
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100">Editar conta fixa</h3>
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                    Alterar descrição, valor, período ou categoria
                   </p>
                 </div>
               </div>
@@ -3638,58 +3657,88 @@ export default function GestaoCaixaContasPage() {
               </div>
 
               {!isInvoiceItem(editItem) && (
-                <div className="grid grid-cols-2 gap-3">
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1">
+                        Mês
+                      </label>
+                      <select
+                        value={editMonth}
+                        onChange={(e) => setEditMonth(Number(e.target.value))}
+                        className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer"
+                      >
+                        {MONTH_TABS.map((m) => (
+                          <option key={m.num} value={m.num}>
+                            {m.full}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1">
+                        Ano
+                      </label>
+                      <select
+                        value={editYear}
+                        onChange={(e) => setEditYear(Number(e.target.value))}
+                        className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer tabular-nums"
+                      >
+                        {availableYears.map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
-                      Mês
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1">
+                      Categoria
                     </label>
                     <select
-                      value={editMonth}
-                      onChange={(e) => setEditMonth(Number(e.target.value))}
-                      className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm focus:outline-none focus:border-indigo-500 cursor-pointer"
+                      value={editCategory}
+                      onChange={(e) => setEditCategory(e.target.value)}
+                      className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer"
                     >
-                      {MONTH_TABS.map((m) => (
-                        <option key={m.num} value={m.num}>
-                          {m.full}
+                      {CATEGORIAS_COMUNS.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
                         </option>
                       ))}
+                      <option value="OUTRO">Outra categoria (Digitar)...</option>
                     </select>
                   </div>
-                  <div>
-                    <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
-                      Ano
-                    </label>
-                    <select
-                      value={editYear}
-                      onChange={(e) => setEditYear(Number(e.target.value))}
-                      className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm focus:outline-none focus:border-indigo-500 cursor-pointer tabular-nums"
-                    >
-                      {availableYears.map((y) => (
-                        <option key={y} value={y}>
-                          {y}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+
+                  {editCategory === "OUTRO" && (
+                    <div>
+                      <input
+                        type="text"
+                        placeholder="Digite o nome da categoria..."
+                        value={editCustomCategory}
+                        onChange={(e) => setEditCustomCategory(e.target.value)}
+                        className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
+                      />
+                    </div>
+                  )}
+                </>
               )}
-
-
 
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setEditItem(null)}
-                  className="w-1/2 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 font-semibold cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                  className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-600 dark:text-zinc-300 text-xs font-medium cursor-pointer hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={editingCommitment}
-                  className="w-1/2 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg cursor-pointer transition-colors disabled:opacity-50"
+                  className="w-1/2 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium rounded-md cursor-pointer transition-colors disabled:opacity-50"
                 >
-                  {editingCommitment ? "Salvando..." : "Salvar Alterações"}
+                  {editingCommitment ? "Salvando..." : "Salvar alterações"}
                 </button>
               </div>
             </form>

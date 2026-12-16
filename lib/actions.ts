@@ -13514,6 +13514,7 @@ export async function updateCommitmentAction(input: {
   competenceMonth?: number;
   competenceYear?: number;
   walletId?: string;
+  categoryName?: string;
 }) {
   try {
     if (input.id.startsWith("invoice-")) {
@@ -13577,6 +13578,19 @@ export async function updateCommitmentAction(input: {
     const oldWalletId = tx.walletId;
     const targetWalletId = input.walletId || tx.walletId;
 
+    let catId: string | undefined;
+    if (input.categoryName?.trim()) {
+      let cat = await prisma.category.findFirst({
+        where: { name: { equals: input.categoryName.trim(), mode: "insensitive" } },
+      });
+      if (!cat) {
+        cat = await prisma.category.create({
+          data: { name: input.categoryName.trim(), color: "#6366F1" },
+        });
+      }
+      catId = cat.id;
+    }
+
     await prisma.transaction.update({
       where: { id: tx.id },
       data: {
@@ -13594,6 +13608,7 @@ export async function updateCommitmentAction(input: {
         // Se já está pago, preserva o método real (DEBITO/PIX/etc.) em vez de resetar para BOLETO
         paymentMethod: isPaid ? tx.paymentMethod : (input.tipo === "ASSINATURA" ? "CREDITO" : "BOLETO"),
         ...(input.walletId ? { walletId: input.walletId } : {}),
+        ...(catId ? { categoryId: catId } : {}),
         tags,
       },
     });
