@@ -12,6 +12,7 @@ import { usePeriod } from "@/components/period-context";
 import { usePrivacyMode } from "@/components/privacy-context";
 import { useModal } from "@/components/ui/custom-dialog-provider";
 import { MetricKpiCard } from "@/components/metric-kpi-card";
+import { CurrencyValue } from "@/components/currency-value";
 import {
   PieChart as RechartsPieChart, Pie, Cell, Tooltip as RechartsTooltip, Legend as RechartsLegend, ResponsiveContainer,
   BarChart, Bar, XAxis, YAxis, CartesianGrid, AreaChart, Area, Line, ReferenceLine
@@ -849,8 +850,8 @@ export default function InvestimentosPage() {
       {/* 1. HEADER COM BOTÃO DE NOVO APORTE */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <PeriodHeader 
-          title="Módulo de Investimentos"
-          tagline="Gestão patrimonial integrada: Renda Fixa, Ciclos de Ações & FIIs, Cripto e Bancas."
+          title="Investimentos"
+          tagline="Gestão patrimonial integrada: renda fixa, ações, cripto e bancas."
         />
         <button
           type="button"
@@ -866,85 +867,85 @@ export default function InvestimentosPage() {
             setQuickCryptoToken("");
             setActiveModal("quick-aporte");
           }}
-          className="h-11 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs shadow-lg shadow-emerald-600/20 hover:shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0 self-start sm:self-center"
+          className="h-9 px-3.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-center"
         >
-          <Plus className="w-4 h-4 stroke-[3]" />
-          + Novo Aporte / Investimento
+          <Plus className="w-3.5 h-3.5" />
+          Novo aporte
         </button>
       </div>
 
       {/* 2. SUB-MENU DE NAVEGAÇÃO DE ABAS */}
-      <div className="flex flex-wrap items-center bg-white border border-slate-200/80 p-1.5 rounded-2xl shadow-sm gap-1.5 -mt-3">
+      <div className="flex flex-wrap items-center bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] p-1 rounded-lg gap-1 -mt-3">
         <button
           onClick={() => setCurrentTab("visao-geral")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
             currentTab === "visao-geral"
-              ? "bg-slate-900 text-white shadow-md"
-              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
           }`}
         >
-          <LayoutDashboard className="w-4 h-4 text-indigo-400" />
-          Visão Geral
+          <LayoutDashboard className="w-3.5 h-3.5 opacity-75" />
+          Visão geral
         </button>
 
         <button
           onClick={() => setCurrentTab("renda-fixa")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
             currentTab === "renda-fixa"
-              ? "bg-slate-900 text-white shadow-md"
-              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
           }`}
         >
-          <Landmark className="w-4 h-4 text-blue-400" />
-          Renda Fixa
+          <Landmark className="w-3.5 h-3.5 opacity-75" />
+          Renda fixa
         </button>
 
         <button
           onClick={() => setCurrentTab("renda-variavel")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
             currentTab === "renda-variavel"
-              ? "bg-slate-900 text-white shadow-md"
-              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
           }`}
         >
-          <TrendingUp className="w-4 h-4 text-emerald-400" />
-          Ações & FIIs
+          <TrendingUp className="w-3.5 h-3.5 opacity-75" />
+          Ações e FIIs
         </button>
 
         <button
           onClick={() => setCurrentTab("cripto")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
             currentTab === "cripto"
-              ? "bg-slate-900 text-white shadow-md"
-              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
           }`}
         >
-          <Coins className="w-4 h-4 text-amber-400" />
+          <Coins className="w-3.5 h-3.5 opacity-75" />
           Criptomoedas
         </button>
 
         <button
           onClick={() => setCurrentTab("apostas")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
             currentTab === "apostas"
-              ? "bg-slate-900 text-white shadow-md"
-              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
           }`}
         >
-          <Dice5 className="w-4 h-4 text-purple-400" />
+          <Dice5 className="w-3.5 h-3.5 opacity-75" />
           Apostas / Bancas
         </button>
 
         <button
           onClick={() => setCurrentTab("outros")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
             currentTab === "outros"
-              ? "bg-slate-900 text-white shadow-md"
-              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
           }`}
         >
-          <Briefcase className="w-4 h-4 text-teal-400" />
-          Outros Investimentos
+          <Briefcase className="w-3.5 h-3.5 opacity-75" />
+          Outros
         </button>
       </div>
 
@@ -1044,7 +1045,7 @@ export default function InvestimentosPage() {
         return (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
             <MetricKpiCard
-              label="Patrimônio Bruto"
+              label="Patrimônio bruto"
               value={brl(activeKpis.bruto)}
               subtext={activeKpis.isConsolidated ? "Total acumulado na carteira" : `Total alocado em ${activeKpis.title}`}
               variant="neutral"
@@ -1052,7 +1053,7 @@ export default function InvestimentosPage() {
             />
 
             <MetricKpiCard
-              label="Patrimônio Líquido"
+              label="Patrimônio líquido"
               value={brl(activeKpis.liquido)}
               subtext={activeKpis.isConsolidated ? "Após impostos e taxas estimadas" : `Líquido estimado de ${activeKpis.title}`}
               variant="success"
@@ -1060,15 +1061,11 @@ export default function InvestimentosPage() {
             />
 
             <MetricKpiCard
-              label={activeKpis.isConsolidated ? "Lucro Total Acumulado" : `Resultado (${activeKpis.title})`}
+              label={activeKpis.isConsolidated ? "Lucro acumulado" : `Resultado (${activeKpis.title})`}
               value={`${activeKpis.lucro >= 0 ? "+" : ""}${brl(activeKpis.lucro)}`}
               subtext={`Rentabilidade: ${activeKpis.rentabilidade >= 0 ? "+" : ""}${activeKpis.rentabilidade.toFixed(2)}%`}
               variant={activeKpis.lucro >= 0 ? "success" : "danger"}
               icon={Sparkles}
-              badge={{
-                text: `${activeKpis.rentabilidade >= 0 ? "+" : ""}${activeKpis.rentabilidade.toFixed(1)}%`,
-                variant: activeKpis.lucro >= 0 ? "success" : "danger",
-              }}
             />
 
             <MetricKpiCard
@@ -1077,10 +1074,6 @@ export default function InvestimentosPage() {
               subtext={activeKpis.proventosSubtext}
               variant={activeKpis.proventosMes > 0 ? "success" : "neutral"}
               icon={Coins}
-              badge={{
-                text: activeKpis.proventosMes > 0 ? "Renda Passiva" : "Sem Proventos",
-                variant: activeKpis.proventosMes > 0 ? "success" : "neutral",
-              }}
             />
           </div>
         );
@@ -1092,283 +1085,103 @@ export default function InvestimentosPage() {
 
           {/* Cards de Resumo por Categoria */}
           {overview?.categorias && (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 items-stretch">
-              
-              {/* Renda Fixa */}
-              {(() => {
-                const rf = overview.categorias.rendaFixa;
-                const hasBalance = (rf?.bruto || 0) > 0;
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 items-stretch">
+              {[
+                {
+                  key: "renda-fixa",
+                  title: "Renda fixa",
+                  countLabel: `${overview.categorias.rendaFixa?.qtd || 0} ativo(s)`,
+                  amount: overview.categorias.rendaFixa?.bruto || 0,
+                  profit: overview.categorias.rendaFixa?.lucro || 0,
+                  onSelect: () => setCurrentTab("renda-fixa"),
+                  onAdd: () => { setCurrentTab("renda-fixa"); setSelectedRf(null); setActiveModal("rf-create"); },
+                },
+                {
+                  key: "renda-variavel",
+                  title: "Ações e FIIs",
+                  countLabel: `${overview.categorias.rendaVariavel?.qtd || 0} ciclo(s)`,
+                  amount: overview.categorias.rendaVariavel?.bruto || 0,
+                  profit: overview.categorias.rendaVariavel?.lucro || 0,
+                  onSelect: () => setCurrentTab("renda-variavel"),
+                  onAdd: () => { setCurrentTab("renda-variavel"); setActiveModal("rv-create"); },
+                },
+                {
+                  key: "cripto",
+                  title: "Criptomoedas",
+                  countLabel: `${overview.categorias.cripto?.qtd || 0} ciclo(s)`,
+                  amount: overview.categorias.cripto?.bruto || 0,
+                  profit: overview.categorias.cripto?.lucro || 0,
+                  onSelect: () => setCurrentTab("cripto"),
+                  onAdd: () => { setCurrentTab("cripto"); setActiveModal("crypto-create"); },
+                },
+                {
+                  key: "apostas",
+                  title: "Bancas e apostas",
+                  countLabel: `${overview.categorias.apostas?.qtd || 0} banca(s)`,
+                  amount: overview.categorias.apostas?.saldoBruto || 0,
+                  profit: overview.categorias.apostas?.lucro || 0,
+                  onSelect: () => setCurrentTab("apostas"),
+                  onAdd: () => { setCurrentTab("apostas"); setActiveModal("bet-create"); },
+                },
+                {
+                  key: "outros",
+                  title: "Outros",
+                  countLabel: `${overview.categorias.outros?.qtd || 0} ativo(s)`,
+                  amount: overview.categorias.outros?.investido || 0,
+                  profit: overview.categorias.outros?.lucro || 0,
+                  onSelect: () => setCurrentTab("outros"),
+                  onAdd: () => { setCurrentTab("outros"); openCreateOutroModal(); },
+                },
+              ].map((cat) => {
+                const hasBalance = cat.amount > 0;
                 return (
-                  <div 
-                    onClick={() => setCurrentTab("renda-fixa")}
-                    className={`bg-white dark:bg-zinc-900/80 backdrop-blur-md border rounded-2xl p-4 sm:p-4.5 shadow-xs hover:shadow-md dark:shadow-black/20 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between ${
-                      hasBalance 
-                        ? "border-slate-200/80 dark:border-white/[0.08]" 
-                        : "border-slate-200/50 dark:border-white/[0.04] opacity-85 hover:opacity-100"
-                    }`}
+                  <div
+                    key={cat.key}
+                    onClick={cat.onSelect}
+                    className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] rounded-lg p-4 transition-colors cursor-pointer group flex flex-col justify-between gap-2"
                   >
-                    <div className="flex items-center justify-between mb-2.5">
-                      <div className={`p-2 rounded-xl border shrink-0 ${
-                        hasBalance 
-                          ? "bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-200/50 dark:border-blue-500/20" 
-                          : "bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 border-slate-200/40 dark:border-white/[0.06]"
-                      }`}>
-                        <Landmark className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-                      </div>
-                      <span className={`text-[10px] font-bold border px-2 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0 ${
-                        hasBalance 
-                          ? "bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200/50 dark:border-blue-500/20" 
-                          : "bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 border-slate-200/40 dark:border-white/[0.06]"
-                      }`}>
-                        {rf.qtd} ativo(s)
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-slate-500 dark:text-zinc-400 truncate">
+                        {cat.title}
+                      </span>
+                      <span className="text-[11px] text-slate-400 dark:text-zinc-500 shrink-0 tabular-nums">
+                        {cat.countLabel}
                       </span>
                     </div>
-                    <div className="h-5 flex items-center justify-between">
-                      <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 whitespace-nowrap overflow-hidden text-ellipsis" title="Renda Fixa">
-                        Renda Fixa
+                    <p
+                      className={`text-lg font-semibold tracking-[-0.025em] tabular-nums truncate ${
+                        hasBalance ? "text-slate-900 dark:text-zinc-100" : "text-slate-400 dark:text-zinc-500"
+                      }`}
+                    >
+                      <CurrencyValue value={cat.amount} />
+                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p
+                        className={`text-[11px] font-medium truncate tabular-nums ${
+                          hasBalance
+                            ? cat.profit >= 0
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                            : "text-slate-400 dark:text-zinc-500"
+                        }`}
+                      >
+                        {cat.profit >= 0 ? "+" : ""}
+                        {brl(cat.profit)}
                       </p>
-                      <span 
-                        onClick={(e) => { e.stopPropagation(); setCurrentTab("renda-fixa"); setSelectedRf(null); setActiveModal("rf-create"); }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-extrabold text-blue-600 dark:text-blue-400 hover:underline"
-                        title="Adicionar Investimento em Renda Fixa"
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          cat.onAdd();
+                        }}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity text-[11px] font-medium text-slate-600 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white cursor-pointer shrink-0"
                       >
                         + Aportar
-                      </span>
+                      </button>
                     </div>
-                    <p className={`text-lg sm:text-xl font-bold tracking-tight tabular-nums font-tnum mt-1 truncate ${
-                      hasBalance ? "text-slate-900 dark:text-zinc-100" : "text-slate-400 dark:text-zinc-500 font-medium"
-                    }`}>
-                      {brl(rf.bruto)}
-                    </p>
-                    <p className={`text-xs font-medium mt-1 truncate ${
-                      hasBalance ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-slate-400 dark:text-zinc-500"
-                    }`}>
-                      Resultado: {rf.lucro >= 0 ? "+" : ""}{brl(rf.lucro)}
-                    </p>
                   </div>
                 );
-              })()}
-
-              {/* Ações & FIIs */}
-              {(() => {
-                const rv = overview.categorias.rendaVariavel;
-                const hasBalance = (rv?.bruto || 0) > 0;
-                return (
-                  <div 
-                    onClick={() => setCurrentTab("renda-variavel")}
-                    className={`bg-white dark:bg-zinc-900/80 backdrop-blur-md border rounded-2xl p-4 sm:p-4.5 shadow-xs hover:shadow-md dark:shadow-black/20 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between ${
-                      hasBalance 
-                        ? "border-slate-200/80 dark:border-white/[0.08]" 
-                        : "border-slate-200/50 dark:border-white/[0.04] opacity-85 hover:opacity-100"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-2.5">
-                      <div className={`p-2 rounded-xl border shrink-0 ${
-                        hasBalance 
-                          ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-200/50 dark:border-emerald-500/20" 
-                          : "bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 border-slate-200/40 dark:border-white/[0.06]"
-                      }`}>
-                        <TrendingUp className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-                      </div>
-                      <span className={`text-[10px] font-bold border px-2 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0 ${
-                        hasBalance 
-                          ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200/50 dark:border-emerald-500/20" 
-                          : "bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 border-slate-200/40 dark:border-white/[0.06]"
-                      }`}>
-                        {rv.qtd} ciclo(s)
-                      </span>
-                    </div>
-                    <div className="h-5 flex items-center justify-between">
-                      <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 whitespace-nowrap overflow-hidden text-ellipsis" title="Ações & FIIs">
-                        Ações & FIIs
-                      </p>
-                      <span 
-                        onClick={(e) => { e.stopPropagation(); setCurrentTab("renda-variavel"); setActiveModal("rv-create"); }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 hover:underline"
-                        title="Criar novo ciclo de Ações / FIIs"
-                      >
-                        + Novo Ciclo
-                      </span>
-                    </div>
-                    <p className={`text-lg sm:text-xl font-bold tracking-tight tabular-nums font-tnum mt-1 truncate ${
-                      hasBalance ? "text-slate-900 dark:text-zinc-100" : "text-slate-400 dark:text-zinc-500 font-medium"
-                    }`}>
-                      {brl(rv.bruto)}
-                    </p>
-                    <p className={`text-xs font-medium mt-1 truncate ${
-                      hasBalance ? (rv.lucro >= 0 ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-rose-600 dark:text-rose-400 font-semibold") : "text-slate-400 dark:text-zinc-500"
-                    }`}>
-                      Resultado: {rv.lucro >= 0 ? "+" : ""}{brl(rv.lucro)}
-                    </p>
-                  </div>
-                );
-              })()}
-
-              {/* Cripto */}
-              {(() => {
-                const cr = overview.categorias.cripto;
-                const hasBalance = (cr?.bruto || 0) > 0;
-                return (
-                  <div 
-                    onClick={() => setCurrentTab("cripto")}
-                    className={`bg-white dark:bg-zinc-900/80 backdrop-blur-md border rounded-2xl p-4 sm:p-4.5 shadow-xs hover:shadow-md dark:shadow-black/20 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between ${
-                      hasBalance 
-                        ? "border-slate-200/80 dark:border-white/[0.08]" 
-                        : "border-slate-200/50 dark:border-white/[0.04] opacity-85 hover:opacity-100"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-2.5">
-                      <div className={`p-2 rounded-xl border shrink-0 ${
-                        hasBalance 
-                          ? "bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-200/50 dark:border-amber-500/20" 
-                          : "bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 border-slate-200/40 dark:border-white/[0.06]"
-                      }`}>
-                        <Coins className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-                      </div>
-                      <span className={`text-[10px] font-bold border px-2 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0 ${
-                        hasBalance 
-                          ? "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200/50 dark:border-amber-500/20" 
-                          : "bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 border-slate-200/40 dark:border-white/[0.06]"
-                      }`}>
-                        {cr.qtd} ciclo(s)
-                      </span>
-                    </div>
-                    <div className="h-5 flex items-center justify-between">
-                      <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 whitespace-nowrap overflow-hidden text-ellipsis" title="Criptomoedas">
-                        Criptomoedas
-                      </p>
-                      <span 
-                        onClick={(e) => { e.stopPropagation(); setCurrentTab("cripto"); setActiveModal("crypto-create"); }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-extrabold text-amber-600 dark:text-amber-400 hover:underline"
-                        title="Criar novo ciclo Cripto"
-                      >
-                        + Novo Ciclo
-                      </span>
-                    </div>
-                    <p className={`text-lg sm:text-xl font-bold tracking-tight tabular-nums font-tnum mt-1 truncate ${
-                      hasBalance ? "text-slate-900 dark:text-zinc-100" : "text-slate-400 dark:text-zinc-500 font-medium"
-                    }`}>
-                      {brl(cr.bruto)}
-                    </p>
-                    <p className={`text-xs font-medium mt-1 truncate ${
-                      hasBalance ? (cr.lucro >= 0 ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-rose-600 dark:text-rose-400 font-semibold") : "text-slate-400 dark:text-zinc-500"
-                    }`}>
-                      Resultado: {cr.lucro >= 0 ? "+" : ""}{brl(cr.lucro)}
-                    </p>
-                  </div>
-                );
-              })()}
-
-              {/* Apostas / Bancas */}
-              {(() => {
-                const ap = overview.categorias.apostas;
-                const hasBalance = (ap?.saldoBruto || 0) > 0;
-                return (
-                  <div 
-                    onClick={() => setCurrentTab("apostas")}
-                    className={`bg-white dark:bg-zinc-900/80 backdrop-blur-md border rounded-2xl p-4 sm:p-4.5 shadow-xs hover:shadow-md dark:shadow-black/20 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between ${
-                      hasBalance 
-                        ? "border-slate-200/80 dark:border-white/[0.08]" 
-                        : "border-slate-200/50 dark:border-white/[0.04] opacity-85 hover:opacity-100"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-2.5">
-                      <div className={`p-2 rounded-xl border shrink-0 ${
-                        hasBalance 
-                          ? "bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-200/50 dark:border-purple-500/20" 
-                          : "bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 border-slate-200/40 dark:border-white/[0.06]"
-                      }`}>
-                        <Dice5 className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-                      </div>
-                      <span className={`text-[10px] font-bold border px-2 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0 ${
-                        hasBalance 
-                          ? "bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200/50 dark:border-purple-500/20" 
-                          : "bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 border-slate-200/40 dark:border-white/[0.06]"
-                      }`}>
-                        {ap.qtd} banca(s)
-                      </span>
-                    </div>
-                    <div className="h-5 flex items-center justify-between">
-                      <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 whitespace-nowrap overflow-hidden text-ellipsis" title="Bancas & Apostas">
-                        Bancas & Apostas
-                      </p>
-                      <span 
-                        onClick={(e) => { e.stopPropagation(); setCurrentTab("apostas"); setActiveModal("bet-create"); }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-extrabold text-purple-600 dark:text-purple-400 hover:underline"
-                        title="Cadastrar nova banca"
-                      >
-                        + Nova Banca
-                      </span>
-                    </div>
-                    <p className={`text-lg sm:text-xl font-bold tracking-tight tabular-nums font-tnum mt-1 truncate ${
-                      hasBalance ? "text-slate-900 dark:text-zinc-100" : "text-slate-400 dark:text-zinc-500 font-medium"
-                    }`}>
-                      {brl(ap.saldoBruto)}
-                    </p>
-                    <p className={`text-xs font-medium mt-1 truncate ${
-                      hasBalance ? (ap.lucro >= 0 ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-rose-600 dark:text-rose-400 font-semibold") : "text-slate-400 dark:text-zinc-500"
-                    }`}>
-                      Resultado: {ap.lucro >= 0 ? "+" : ""}{brl(ap.lucro)}
-                    </p>
-                  </div>
-                );
-              })()}
-
-              {/* Outros Investimentos */}
-              {(() => {
-                const ou = overview.categorias.outros;
-                const hasBalance = (ou?.investido || 0) > 0;
-                return (
-                  <div 
-                    onClick={() => setCurrentTab("outros")}
-                    className={`bg-white dark:bg-zinc-900/80 backdrop-blur-md border rounded-2xl p-4 sm:p-4.5 shadow-xs hover:shadow-md dark:shadow-black/20 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between ${
-                      hasBalance 
-                        ? "border-slate-200/80 dark:border-white/[0.08]" 
-                        : "border-slate-200/50 dark:border-white/[0.04] opacity-85 hover:opacity-100"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-2.5">
-                      <div className={`p-2 rounded-xl border shrink-0 ${
-                        hasBalance 
-                          ? "bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-200/50 dark:border-teal-500/20" 
-                          : "bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 border-slate-200/40 dark:border-white/[0.06]"
-                      }`}>
-                        <Briefcase className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-                      </div>
-                      <span className={`text-[10px] font-bold border px-2 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0 ${
-                        hasBalance 
-                          ? "bg-teal-50 dark:bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-200/50 dark:border-teal-500/20" 
-                          : "bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 border-slate-200/40 dark:border-white/[0.06]"
-                      }`}>
-                        {ou?.qtd || 0} ativo(s)
-                      </span>
-                    </div>
-                    <div className="h-5 flex items-center justify-between">
-                      <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 whitespace-nowrap overflow-hidden text-ellipsis" title="Outros Investimentos">
-                        Outros Investimentos
-                      </p>
-                      <span 
-                        onClick={(e) => { e.stopPropagation(); setCurrentTab("outros"); openCreateOutroModal(); }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-extrabold text-teal-600 dark:text-teal-400 hover:underline"
-                        title="Cadastrar outro investimento"
-                      >
-                        + Novo Registro
-                      </span>
-                    </div>
-                    <p className={`text-lg sm:text-xl font-bold tracking-tight tabular-nums font-tnum mt-1 truncate ${
-                      hasBalance ? "text-slate-900 dark:text-zinc-100" : "text-slate-400 dark:text-zinc-500 font-medium"
-                    }`}>
-                      {brl(ou?.investido || 0)}
-                    </p>
-                    <p className={`text-xs font-medium mt-1 truncate ${
-                      hasBalance ? ((ou?.lucro || 0) >= 0 ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-rose-600 dark:text-rose-400 font-semibold") : "text-slate-400 dark:text-zinc-500"
-                    }`}>
-                      Resultado: {(ou?.lucro || 0) >= 0 ? "+" : ""}{brl(ou?.lucro || 0)}
-                    </p>
-                  </div>
-                );
-              })()}
-
+              })}
             </div>
           )}
 
@@ -2120,7 +1933,7 @@ export default function InvestimentosPage() {
           </div>
 
           <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/[0.08] rounded-[28px] overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 dark:border-white/[0.06] text-[10px] font-extrabold text-slate-400 dark:text-zinc-400 uppercase bg-slate-50/50 dark:bg-zinc-900/80">
@@ -2442,6 +2255,224 @@ export default function InvestimentosPage() {
 
                 </tbody>
               </table>
+            </div>
+
+            {/* VISÃO MOBILE NATIVA: CARDS EMPILHADOS DE BANCAS & MOVIMENTAÇÕES */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
+              {apostasData.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-400">
+                  Nenhuma banca cadastrada.
+                </div>
+              ) : (
+                apostasData.map((b) => {
+                  const isExpanded = expandedBetIds.includes(b.id);
+                  const openEditBancaModal = () => {
+                    setSelectedBet(b);
+                    setBetBancaInicial(b.bancaInicial);
+                    setBetLucroAtual(b.lucroAcumulado);
+                    setBetDataInicial(b.dataInicial);
+                    setActiveModal("bet-edit");
+                  };
+                  const openNewMovModal = () => {
+                    setSelectedBet(b);
+                    setBetTxTipo("LUCRO");
+                    setBetTxValor("");
+                    setBetTxData(new Date().toISOString().split("T")[0]);
+                    setActiveModal("bet-tx");
+                  };
+
+                  return (
+                    <div key={`mob-bet-${b.id}`} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-extrabold text-slate-900 dark:text-zinc-100 truncate">
+                            {b.nomePlataforma}
+                          </p>
+                          <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                            {b.movimentacoes.length} movimentação(ões) · Início {formatDateDisplay(b.dataInicial)}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="text-[10px] font-bold uppercase text-slate-400 dark:text-zinc-500 block">
+                            Saldo em Banca
+                          </span>
+                          <span className={`text-base font-black font-tnum tabular-nums ${b.saldoAtualBruto < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>
+                            {brl(b.saldoAtualBruto)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-100 dark:border-white/[0.06] text-xs">
+                        <div>
+                          <span className="text-[9px] font-bold uppercase text-slate-400 dark:text-zinc-500 block">
+                            Inicial
+                          </span>
+                          <span className="font-bold text-slate-800 dark:text-zinc-200 tabular-nums">
+                            {brl(b.totalDepositado)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[9px] font-bold uppercase text-slate-400 dark:text-zinc-500 block">
+                            Lucro
+                          </span>
+                          <span className={`font-bold tabular-nums ${b.lucroAcumulado >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                            {b.lucroAcumulado >= 0 ? "+" : ""}{brl(b.lucroAcumulado)}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[9px] font-bold uppercase text-slate-400 dark:text-zinc-500 block">
+                            Sacado
+                          </span>
+                          <span className="font-bold text-blue-600 dark:text-blue-400 tabular-nums">
+                            {brl(b.totalSacado)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={openNewMovModal}
+                          className="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition cursor-pointer text-center"
+                        >
+                          + Mov / Lucro
+                        </button>
+                        <button
+                          type="button"
+                          onClick={openEditBancaModal}
+                          className="py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 transition cursor-pointer"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleBetExpand(b.id)}
+                          className={`py-2 px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer ${
+                            isExpanded
+                              ? "bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300"
+                              : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300"
+                          }`}
+                        >
+                          <History className="w-3.5 h-3.5" />
+                          <span>{b.movimentacoes.length}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteBetPlatform(b)}
+                          className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition cursor-pointer"
+                          title="Excluir plataforma"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {isExpanded && (
+                        <div className="pt-2 space-y-2 border-t border-slate-100 dark:border-white/[0.06]">
+                          <div className="p-3 rounded-xl bg-blue-50/50 dark:bg-blue-500/10 border border-blue-200/60 dark:border-blue-500/20 flex items-center justify-between text-xs">
+                            <div>
+                              <span className="text-[10px] font-extrabold uppercase text-blue-700 dark:text-blue-400 block">
+                                Banca Inicial · {formatDateDisplay(b.dataInicial)}
+                              </span>
+                              <span className="font-bold text-slate-900 dark:text-zinc-100 tabular-nums">
+                                {brl(b.bancaInicial)}
+                              </span>
+                            </div>
+                            <span className="text-[11px] font-bold text-slate-600 dark:text-zinc-300 tabular-nums">
+                              Parcial: {brl(b.bancaInicial)}
+                            </span>
+                          </div>
+
+                          {(() => {
+                            let saldoParcial = b.bancaInicial;
+                            return b.movimentacoes.map((mov, idx) => {
+                              let sinal = "+";
+                              let colorCls = "text-emerald-600 dark:text-emerald-400";
+                              let badgeLabel: string = mov.tipo;
+                              if (mov.tipo === "LUCRO") {
+                                saldoParcial = Math.round((saldoParcial + mov.valor) * 100) / 100;
+                              } else if (mov.tipo === "PREJUIZO") {
+                                saldoParcial = Math.round((saldoParcial - mov.valor) * 100) / 100;
+                                sinal = "-";
+                                colorCls = "text-amber-600 dark:text-amber-400";
+                                badgeLabel = "PREJUÍZO";
+                              } else if (mov.tipo === "DEPOSITO") {
+                                saldoParcial = Math.round((saldoParcial + mov.valor) * 100) / 100;
+                                colorCls = "text-teal-600 dark:text-teal-400";
+                                badgeLabel = "DEPÓSITO";
+                              } else {
+                                saldoParcial = Math.round((saldoParcial - mov.valor) * 100) / 100;
+                                sinal = "-";
+                                colorCls = "text-rose-600 dark:text-rose-400";
+                                badgeLabel = "SAQUE";
+                              }
+
+                              return (
+                                <div
+                                  key={`mob-mov-${mov.id}`}
+                                  className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900/80 border border-slate-200/70 dark:border-white/[0.08] flex items-center justify-between gap-2 text-xs"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300">
+                                        #{idx + 1}
+                                      </span>
+                                      <span className="text-[10px] font-extrabold uppercase text-slate-600 dark:text-zinc-300">
+                                        {badgeLabel}
+                                      </span>
+                                      <span className="text-[10px] text-slate-400 dark:text-zinc-500">
+                                        {formatDateDisplay(mov.data)}
+                                      </span>
+                                    </div>
+                                    <div className="mt-1 flex items-center gap-2 tabular-nums">
+                                      <span className={`font-bold ${colorCls}`}>
+                                        {sinal}{brl(mov.valor)}
+                                      </span>
+                                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                                        → {brl(saldoParcial)}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedBet(b);
+                                        setSelectedBetTx(mov);
+                                        setBetTxEditTipo(mov.tipo);
+                                        setBetTxEditValor(mov.valor);
+                                        setBetTxEditData(mov.data);
+                                        setActiveModal("bet-tx-edit" as any);
+                                      }}
+                                      className="p-1.5 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-lg cursor-pointer"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteBetTx(mov.id)}
+                                      className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            });
+                          })()}
+
+                          <div className={`p-3 rounded-xl border flex items-center justify-between text-xs ${b.lucroReal >= 0 ? "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25" : "bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/25"}`}>
+                            <span className="font-bold text-slate-600 dark:text-zinc-300">Lucro Real Líquido</span>
+                            <span className={`font-black tabular-nums ${b.lucroReal >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
+                              {b.lucroReal >= 0 ? "+" : ""}{brl(b.lucroReal)}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </section>
@@ -3411,8 +3442,8 @@ export default function InvestimentosPage() {
 
       {/* ─── MODAL RÁPIDO: NOVO APORTE / INVESTIMENTO COM DÉBITO EM CONTA ─── */}
       {activeModal === "quick-aporte" && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-zinc-950 rounded-[32px] p-6 sm:p-7 w-full max-w-lg flex flex-col gap-5 shadow-2xl border border-slate-200/80 dark:border-white/[0.1] animate-in fade-in zoom-in-95 my-8">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-zinc-950 rounded-t-3xl sm:rounded-[32px] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-7 w-full max-w-lg flex flex-col gap-5 shadow-2xl border border-slate-200/80 dark:border-white/[0.1] animate-in slide-in-from-bottom sm:zoom-in-95 sm:my-8 max-h-[90vh] overflow-y-auto">
             
             {/* Header do Modal */}
             <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-4">

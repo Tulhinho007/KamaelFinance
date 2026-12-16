@@ -440,20 +440,20 @@ export default function CartoesPage() {
               tagline="Gestão dedicada de limites, faturas e compras parceladas no crédito."
             />
           </div>
-          <div className="flex items-center gap-2.5 self-start 2xl:self-center shrink-0">
+          <div className="flex items-center gap-2 self-start 2xl:self-center shrink-0">
             <button
               onClick={() => setNewCardModalOpen(true)}
-              className="inline-flex items-center gap-1.5 border border-slate-200/90 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 px-3.5 py-2.5 rounded-xl font-semibold text-xs shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 px-3 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" />
-              Novo Cartão
+              Novo cartão
             </button>
             <button
               onClick={() => setPurchaseModalOpen(true)}
-              className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-semibold text-xs shadow-sm shadow-indigo-600/20 transition-all cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-3.5 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-4 h-4" />
-              Nova Compra
+              <Plus className="w-3.5 h-3.5" />
+              Nova compra
             </button>
           </div>
         </div>
@@ -462,74 +462,58 @@ export default function CartoesPage() {
       {/* KPI Cards Superiores Exclusivos de Cartões de Crédito */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
         <MetricKpiCard
-          label="Limite Total Contratado"
+          label="Limite total contratado"
           value={brl(totals.totalLimit)}
           variant="neutral"
           icon={ShieldCheck}
-          badge={{
-            text: `${cards.length} ${cards.length === 1 ? "cartão cadastrado" : "cartões cadastrados"}`,
-            variant: "neutral",
-          }}
-          subtext="Limite consolidado em todos os cartões ativos"
+          subtext={`${cards.length} ${cards.length === 1 ? "cartão ativo" : "cartões ativos"}`}
         />
 
         <MetricKpiCard
-          label="Limite Disponível Real"
+          label="Limite disponível real"
           value={brl(totals.totalAvailable)}
           variant={totals.totalAvailable < 0 ? "danger" : "success"}
           icon={CheckCircle2}
-          badge={{
-            text: "Livre para novas compras",
-            variant: "success",
-          }}
           subtext="Capacidade de crédito disponível no momento"
         />
 
         <MetricKpiCard
-          label="Total de Faturas Abertas"
+          label="Total de faturas abertas"
           value={brl(totals.totalInvoices)}
           variant="danger"
           icon={Clock}
-          badge={{
-            text: "Comprometido no período",
-            variant: "danger",
-          }}
-          subtext="Valor consolidado das faturas atuais"
+          subtext="Valor consolidado das faturas no período"
         />
       </section>
 
       {/* Grid de Cartões de Crédito */}
-      <section className="flex flex-col gap-4">
+      <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold text-slate-400 dark:text-zinc-400 uppercase tracking-widest flex items-center gap-2">
-            <CreditCard className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-            Meus Cartões de Crédito ({cards.length})
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+            Meus cartões ({cards.length})
           </h2>
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            <div className="h-56 bg-slate-100 dark:bg-zinc-900/60 rounded-2xl animate-pulse" />
-            <div className="h-56 bg-slate-100 dark:bg-zinc-900/60 rounded-2xl animate-pulse" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="h-52 bg-slate-100 dark:bg-zinc-900/60 rounded-lg animate-pulse" />
+            <div className="h-52 bg-slate-100 dark:bg-zinc-900/60 rounded-lg animate-pulse" />
           </div>
         ) : cards.length === 0 ? (
-          <div className="py-16 text-center border border-slate-200/70 dark:border-white/[0.08] rounded-2xl bg-white dark:bg-zinc-900/70 backdrop-blur-md flex flex-col items-center justify-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-              <CreditCard className="w-6 h-6" />
-            </div>
+          <div className="py-14 text-center border border-slate-200 dark:border-white/[0.08] rounded-lg bg-white dark:bg-zinc-900/70 flex flex-col items-center justify-center gap-3">
             <div className="space-y-1">
-              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">Nenhum cartão de crédito cadastrado</p>
-              <p className="text-xs text-slate-400">Cadastre seu primeiro cartão para gerenciar limites e faturas.</p>
+              <p className="text-sm font-semibold text-slate-800 dark:text-zinc-200">Nenhum cartão de crédito cadastrado</p>
+              <p className="text-xs text-slate-400 dark:text-zinc-500">Cadastre seu primeiro cartão para gerenciar limites e faturas.</p>
             </div>
             <button
               onClick={() => setNewCardModalOpen(true)}
-              className="mt-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
+              className="mt-1 px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs rounded-md transition-colors cursor-pointer"
             >
-              + Cadastrar Novo Cartão
+              + Cadastrar novo cartão
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {cards.map((card) => {
               const available = Math.max(0, card.limitTotal - card.limitUsed);
               const usagePct = card.limitTotal > 0 ? Math.min(100, Math.round((card.limitUsed / card.limitTotal) * 100)) : 0;
@@ -537,28 +521,42 @@ export default function CartoesPage() {
               const melhorDia = card.melhorDiaCompra || (fechamento % 31) + 1;
               const cycle = getInvoiceCycleStatus(card, selectedMonth || new Date().getMonth() + 1, selectedYear);
 
+              const dotColor =
+                cycle.status === "ABERTA"
+                  ? "bg-blue-500"
+                  : cycle.status === "FECHADA"
+                  ? "bg-amber-500"
+                  : cycle.status === "PAGA"
+                  ? "bg-emerald-500"
+                  : "bg-rose-500";
+
               return (
                 <div
                   key={card.id}
-                  className="bg-white dark:bg-zinc-900/70 backdrop-blur-md rounded-2xl border border-slate-200/70 dark:border-white/[0.08] p-5 shadow-xs flex flex-col justify-between gap-4 relative overflow-hidden group hover:border-indigo-500/40 transition-all"
+                  className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-white/[0.16] transition-colors"
                 >
-                  {/* Top Bar do Card */}
+                  {/* Cabeçalho limpo do Card */}
                   <div className="flex justify-between items-start gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 truncate">
                           {card.title}
                         </h3>
-                        <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
-                          {card.bankName}
-                        </span>
-                        <span className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${cycle.badgeClass}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${cycle.status === "ABERTA" ? "animate-pulse bg-blue-500" : cycle.status === "FECHADA" ? "bg-amber-500" : cycle.status === "PAGA" ? "bg-emerald-500" : "bg-rose-500"}`} />
-                          {cycle.status === "ABERTA" ? "Fatura Aberta" : cycle.status === "FECHADA" ? "Fatura Fechada" : cycle.status === "PAGA" ? "Fatura Paga" : "Fatura Vencida"}
+                        {card.bankName && card.bankName !== card.title && (
+                          <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500">
+                            · {card.bankName}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-1" title={cycle.description}>
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} />
+                        <span className="text-xs text-slate-600 dark:text-zinc-400 truncate">
+                          {cycle.badgeLabel}
+                          {cycle.badgeSub ? ` · ${cycle.badgeSub}` : ""}
                         </span>
                       </div>
                       {card.holder && (
-                        <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mt-1">
+                        <p className="text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5 truncate">
                           Titular: {card.holder}
                         </p>
                       )}
@@ -567,105 +565,67 @@ export default function CartoesPage() {
                     <Link
                       href={`/cartoes/${card.id}`}
                       prefetch={false}
-                      className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1 shrink-0 cursor-pointer"
+                      className="text-xs font-medium text-slate-600 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-white/[0.08] hover:bg-slate-50 dark:hover:bg-zinc-800 px-2.5 py-1 rounded-md transition-colors flex items-center gap-1 shrink-0 cursor-pointer"
                     >
-                      <span>Ver Fatura</span>
+                      <span>Ver fatura</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
 
-                  {/* Métricas de Limite & Fatura */}
-                  <div className="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-zinc-950/60 p-3.5 rounded-xl border border-slate-100 dark:border-white/[0.06] text-xs">
+                  {/* Métricas de Limite & Fatura (diretas no card, sem caixa cinza interna) */}
+                  <div className="grid grid-cols-3 gap-3 border-t border-slate-100 dark:border-white/[0.06] pt-3.5 text-xs">
                     <div>
-                      <span className="text-[9px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider block">
-                        Limite Total
+                      <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 block">
+                        Limite total
                       </span>
-                      <p className="font-bold text-slate-900 dark:text-zinc-100 tabular-nums mt-0.5 text-xs sm:text-sm">
+                      <p className="font-semibold text-slate-900 dark:text-zinc-100 tabular-nums tracking-[-0.02em] mt-0.5 text-sm">
                         <CurrencyValue value={card.limitTotal} />
                       </p>
                     </div>
 
                     <div>
-                      <span className="text-[9px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider block">
+                      <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 block">
                         Disponível
                       </span>
-                      <p className={`font-bold tabular-nums mt-0.5 text-xs sm:text-sm ${available < 0 ? "text-rose-500" : "text-emerald-600 dark:text-emerald-400"}`}>
+                      <p className={`font-semibold tabular-nums tracking-[-0.02em] mt-0.5 text-sm ${available < 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`}>
                         <CurrencyValue value={available} />
                       </p>
                     </div>
 
                     <div>
-                      <span className="text-[9px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider block">
-                        Fatura Atual
+                      <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 block">
+                        Fatura atual
                       </span>
-                      <p className={`font-bold tabular-nums mt-0.5 text-xs sm:text-sm ${card.faturaAtual <= 0 ? "text-slate-900 dark:text-zinc-100" : card.isPaid ? "text-emerald-600 dark:text-emerald-400" : card.isPast ? "text-rose-500" : "text-amber-600 dark:text-amber-400"}`}>
+                      <p className={`font-semibold tabular-nums tracking-[-0.02em] mt-0.5 text-sm ${card.faturaAtual <= 0 ? "text-slate-900 dark:text-zinc-100" : card.isPaid ? "text-emerald-600 dark:text-emerald-400" : card.isPast ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>
                         <CurrencyValue value={card.faturaAtual} />
                       </p>
                     </div>
                   </div>
 
-                  {/* Datas do Cartão */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-t border-slate-100 dark:border-slate-800/80 pt-3">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-indigo-500" />
-                      <div>
-                        <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 block">Fechamento</span>
-                        <span className="font-bold text-slate-800 dark:text-slate-200 text-xs">Dia {String(fechamento).padStart(2, "0")}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <Zap className="w-3.5 h-3.5 text-emerald-500" />
-                      <div>
-                        <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 block">Melhor Dia</span>
-                        <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-xs">Dia {String(melhorDia).padStart(2, "0")}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-amber-500" />
-                      <div>
-                        <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 block">Vencimento</span>
-                        <span className="font-bold text-slate-800 dark:text-slate-200 text-xs">Dia {String(card.vencimento || 10).padStart(2, "0")}</span>
-                      </div>
-                    </div>
+                  {/* Datas do Cartão (linha compacta) */}
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-zinc-400 border-t border-slate-100 dark:border-white/[0.06] pt-3">
+                    <span>
+                      Fecha <strong className="font-medium text-slate-700 dark:text-zinc-200 tabular-nums">dia {String(fechamento).padStart(2, "0")}</strong>
+                    </span>
+                    <span>
+                      Melhor compra <strong className="font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">dia {String(melhorDia).padStart(2, "0")}</strong>
+                    </span>
+                    <span>
+                      Vence <strong className="font-medium text-slate-700 dark:text-zinc-200 tabular-nums">dia {String(card.vencimento || 10).padStart(2, "0")}</strong>
+                    </span>
                   </div>
 
-                  {/* Alerta Visual do Ciclo da Fatura */}
-                  <div
-                    title={cycle.description}
-                    className={`flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl text-xs border ${
-                      cycle.status === "PAGA"
-                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50"
-                        : cycle.status === "VENCIDA"
-                        ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/50"
-                        : cycle.status === "FECHADA"
-                        ? "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/50"
-                        : "bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800/50"
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${cycle.status === "ABERTA" ? "animate-pulse bg-blue-500" : cycle.status === "FECHADA" ? "bg-amber-500" : cycle.status === "PAGA" ? "bg-emerald-500" : "bg-rose-500"}`} />
-                      <span className="font-bold text-[11px] truncate">{cycle.badgeLabel}</span>
-                    </div>
-                    {cycle.badgeSub && (
-                      <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-white/80 dark:bg-slate-900/70 shrink-0">
-                        {cycle.badgeSub}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Barra de progresso do limite */}
-                  <div className="flex flex-col gap-1">
-                    <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                  {/* Barra de progresso fina */}
+                  <div className="flex flex-col gap-1.5">
+                    <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
                       <div
-                        className={`h-full transition-all duration-500 ${
-                          usagePct >= 90 ? "bg-rose-500" : usagePct >= 70 ? "bg-amber-500" : "bg-indigo-600"
+                        className={`h-full transition-all duration-500 rounded-full ${
+                          usagePct >= 90 ? "bg-rose-500" : usagePct >= 70 ? "bg-amber-500" : "bg-zinc-900 dark:bg-zinc-200"
                         }`}
                         style={{ width: `${usagePct}%` }}
                       />
                     </div>
-                    <div className="flex justify-between text-[10px] font-bold text-slate-400 dark:text-slate-500">
+                    <div className="flex justify-between text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
                       <span>Uso do limite: {usagePct}%</span>
                       <span>Restante: {100 - usagePct}%</span>
                     </div>
@@ -681,14 +641,13 @@ export default function CartoesPage() {
       <section className="flex flex-col gap-4">
         {/* Item 3: Totalizadores e Agrupamento por Categoria */}
         {categoryBreakdown.length > 0 && (
-          <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md rounded-2xl border border-slate-200/70 dark:border-white/[0.08] p-4 shadow-xs flex flex-col gap-3">
+          <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-4 flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <span className="text-xs font-black text-slate-800 dark:text-slate-200 tracking-wide">
-                  Distribuição de Gastos por Categoria
+                <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                  Distribuição de gastos por categoria
                 </span>
-                <span className="text-[11px] font-semibold text-slate-400">
+                <span className="text-xs text-slate-400 dark:text-zinc-500">
                   ({categoryBreakdown.length} {categoryBreakdown.length === 1 ? "categoria" : "categorias"})
                 </span>
               </div>
@@ -696,19 +655,19 @@ export default function CartoesPage() {
                 <button
                   type="button"
                   onClick={() => setCategoryFilter("ALL")}
-                  className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  className="text-xs font-medium text-slate-600 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white underline cursor-pointer"
                 >
-                  Limpar filtro de categoria (mostrar todas)
+                  Limpar filtro
                 </button>
               )}
             </div>
 
             {/* Barra Horizontal Segmentada Proporcional */}
-            <div className="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 flex overflow-hidden gap-0.5 p-0.5">
+            <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 flex overflow-hidden gap-0.5">
               {categoryBreakdown.map((item, idx) => (
                 <div
                   key={item.name}
-                  className="h-full rounded-xs transition-all duration-300 hover:opacity-80 cursor-pointer"
+                  className="h-full transition-all duration-300 hover:opacity-80 cursor-pointer"
                   style={{
                     width: `${Math.max(item.percentage, 2)}%`,
                     backgroundColor: getCategoryColor(item.name, idx),
@@ -719,8 +678,8 @@ export default function CartoesPage() {
               ))}
             </div>
 
-            {/* Badges / Pílulas de Resumo com Valor e Percentual */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 no-scrollbar flex-wrap">
+            {/* Chips de Resumo com Valor e Percentual */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 pt-0.5 no-scrollbar flex-wrap">
               {categoryBreakdown.map((item, idx) => {
                 const isSelected = categoryFilter === item.name;
                 const color = getCategoryColor(item.name, idx);
@@ -729,20 +688,20 @@ export default function CartoesPage() {
                     key={item.name}
                     type="button"
                     onClick={() => setCategoryFilter(isSelected ? "ALL" : item.name)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                       isSelected
-                        ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white shadow-xs"
-                        : "bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+                        : "bg-slate-50 dark:bg-zinc-950/60 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-zinc-800"
                     }`}
                     title={`Clique para filtrar compras de ${item.name}`}
                   >
                     <span
-                      className="w-2 h-2 rounded-full shrink-0"
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
                       style={{ backgroundColor: color }}
                     />
                     <span>{item.name}:</span>
-                    <span className="font-bold"><CurrencyValue value={item.total} /></span>
-                    <span className={`text-[10px] ${isSelected ? "text-slate-300 dark:text-slate-600" : "text-slate-400"}`}>
+                    <span className="font-semibold tabular-nums"><CurrencyValue value={item.total} /></span>
+                    <span className={`text-[11px] ${isSelected ? "text-zinc-300 dark:text-zinc-600" : "text-slate-400 dark:text-zinc-500"}`}>
                       ({item.percentage.toFixed(0)}%)
                     </span>
                   </button>
@@ -755,12 +714,11 @@ export default function CartoesPage() {
         {/* Item 1: Cabeçalho com Busca Rápida e Filtros */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h2 className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-2">
-              <Clock className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              Faturas a Vencer / Extrato do Cartão ({filteredTransactions.length}
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+              Extrato dos cartões ({filteredTransactions.length}
               {filteredTransactions.length !== transactions.length ? ` de ${transactions.length}` : ""})
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
               Compras e parcelas ativas no período selecionado.
             </p>
           </div>
@@ -768,20 +726,20 @@ export default function CartoesPage() {
           {/* Controles de Busca e Filtros */}
           <div className="flex flex-wrap items-center gap-2">
             {/* Campo de Pesquisa Rápida */}
-            <div className="relative min-w-[190px] sm:w-60">
+            <div className="relative min-w-[190px] sm:w-56">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Buscar compra..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-7 py-1.5 text-xs bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 transition-colors"
+                className="w-full pl-8 pr-7 py-1.5 text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 text-slate-800 dark:text-zinc-200 placeholder:text-slate-400 transition-colors"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 rounded cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-0.5 rounded cursor-pointer"
                   title="Limpar busca"
                 >
                   <X className="w-3 h-3" />
@@ -794,7 +752,7 @@ export default function CartoesPage() {
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="py-1.5 pl-2.5 pr-7 text-xs bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer transition-colors"
+                className="py-1.5 pl-2.5 pr-7 text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 cursor-pointer transition-colors"
               >
                 <option value="ALL">Todas as categorias</option>
                 {availableCategories.map((c) => (
@@ -808,7 +766,7 @@ export default function CartoesPage() {
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="py-1.5 pl-2.5 pr-7 text-xs bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer transition-colors"
+                className="py-1.5 pl-2.5 pr-7 text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 cursor-pointer transition-colors"
               >
                 <option value="ALL">Todos os tipos</option>
                 <option value="VISTA">À vista</option>
@@ -824,7 +782,7 @@ export default function CartoesPage() {
                 <select
                   value={cardFilter}
                   onChange={(e) => setCardFilter(e.target.value)}
-                  className="py-1.5 pl-2.5 pr-7 text-xs bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer transition-colors"
+                  className="py-1.5 pl-2.5 pr-7 text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 cursor-pointer transition-colors"
                 >
                   <option value="ALL">Todos os cartões</option>
                   {cards.map((c) => (
@@ -844,7 +802,7 @@ export default function CartoesPage() {
                   setTypeFilter("ALL");
                   setCardFilter("ALL");
                 }}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 px-2.5 py-1.5 rounded-md bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
                 title="Limpar todos os filtros"
               >
                 <X className="w-3 h-3" />
@@ -854,12 +812,12 @@ export default function CartoesPage() {
           </div>
         </div>
 
-        {/* Tabela do Extrato */}
-        <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md rounded-2xl border border-slate-200/70 dark:border-white/[0.08] overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
+        {/* Tabela do Extrato (Desktop) + Cards Empilhados (Mobile) */}
+        <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] overflow-hidden">
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-zinc-950/50 text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 tracking-wider">
+                <tr className="border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/50 dark:bg-zinc-950/50 text-[11px] font-medium uppercase text-slate-400 dark:text-zinc-500 tracking-wider">
                   <th className="py-3 px-4">DATA</th>
                   <th className="py-3 px-4">DESCRIÇÃO</th>
                   <th className="py-3 px-4">CARTÃO</th>
@@ -999,13 +957,139 @@ export default function CartoesPage() {
               </tbody>
             </table>
           </div>
+
+          {/* Visão Mobile Nativa: Cards de Compras no Cartão */}
+          <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
+            {filteredTransactions.length === 0 ? (
+              <div className="py-10 px-4 text-center text-xs text-slate-400 font-medium">
+                {transactions.length === 0 ? (
+                  "Nenhuma compra no cartão registrada para o período selecionado."
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <span>Nenhuma compra encontrada com os filtros aplicados.</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setCategoryFilter("ALL");
+                        setTypeFilter("ALL");
+                        setCardFilter("ALL");
+                      }}
+                      className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                    >
+                      Limpar filtros
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              filteredTransactions.map((tx) => {
+                const isEstorno = Boolean(
+                  tx.isEstorno ||
+                  tx.tipo === "ESTORNO" ||
+                  (tx.tags && tx.tags.toLowerCase().includes("estorno"))
+                );
+                const isInstallment = !isEstorno && tx.installmentsCount && tx.installmentsCount > 1;
+                const isLastInstallment = isInstallment && (tx.currentInstallment || 1) === tx.installmentsCount;
+
+                return (
+                  <div key={`mob-tx-${tx.id}`} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100 leading-snug break-words">
+                          {tx.description}
+                        </p>
+                        <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-400 dark:text-zinc-500 mt-1">
+                          <span>{formatDateBR(tx.purchaseDate || tx.date)}</span>
+                          <span>•</span>
+                          <span className="font-medium text-slate-600 dark:text-zinc-300">{tx.walletName}</span>
+                          <span>•</span>
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 text-[10px] font-semibold">
+                            {tx.category}
+                          </span>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`text-base font-bold font-tnum tabular-nums shrink-0 ${
+                          isEstorno
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-slate-900 dark:text-zinc-100"
+                        }`}
+                      >
+                        {isEstorno ? <CurrencyValue value={tx.amount} prefix="- " /> : <CurrencyValue value={tx.amount} />}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <div>
+                        {isEstorno ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/25">
+                            <Check className="w-3 h-3" />
+                            Estorno
+                          </span>
+                        ) : isInstallment ? (
+                          <button
+                            type="button"
+                            onClick={() => setViewingInstallmentTx(tx)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                              isLastInstallment
+                                ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-500/25"
+                                : "bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-500/25"
+                            }`}
+                          >
+                            <CalendarDays className="w-3 h-3" />
+                            <span>
+                              Parcela {tx.currentInstallment || 1}/{tx.installmentsCount}
+                            </span>
+                          </button>
+                        ) : tx.isRecurring ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400">
+                            <Repeat className="w-3 h-3" /> Recorrente
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 dark:text-zinc-500">À vista</span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTxToEdit(tx);
+                            setEditModalOpen(true);
+                          }}
+                          className="p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors cursor-pointer"
+                          title="Editar lançamento"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTxToDelete(tx);
+                            setDeleteModalOpen(true);
+                          }}
+                          className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                          title="Excluir lançamento"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
       </section>
 
       {/* Modal: Novo Cartão de Crédito */}
       {newCardModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-zinc-950 rounded-3xl border border-slate-200/80 dark:border-white/[0.1] shadow-2xl w-full max-w-md p-6 animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white dark:bg-zinc-950 rounded-t-3xl sm:rounded-3xl border border-slate-200/80 dark:border-white/[0.1] shadow-2xl w-full max-w-md p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden" />
             <div className="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 flex items-center justify-center text-indigo-600 dark:text-indigo-400">

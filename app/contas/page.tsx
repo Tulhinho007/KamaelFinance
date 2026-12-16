@@ -1857,17 +1857,17 @@ export default function GestaoCaixaContasPage() {
       </div>
 
       {/* CARD: SALDO GERAL DISPONÍVEL & SOBRA PREVISTA */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900/70 backdrop-blur-md p-6 rounded-2xl border border-slate-200/70 dark:border-white/[0.08] shadow-sm shadow-slate-200/40 dark:shadow-lg dark:shadow-black/20">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900/70 p-5 sm:p-6 rounded-lg border border-slate-200 dark:border-white/[0.08]">
         <div>
-          <span className="text-xs font-semibold tracking-wider text-slate-400 dark:text-zinc-400 uppercase">
-            Saldo Geral Disponível
+          <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+            Saldo geral disponível
           </span>
-          <h1 className="text-3xl sm:text-4xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
+          <h1 className="text-3xl font-semibold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums tracking-[-0.025em]">
             <CurrencyValue value={totalSaldoGeral} />
           </h1>
           <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1.5">
             Sobra prevista após contas pendentes:{" "}
-            <span className={`font-bold tabular-nums ${sobraPrevista >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+            <span className={`font-semibold tabular-nums ${sobraPrevista >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
               <CurrencyValue value={sobraPrevista} />
             </span>
           </p>
@@ -1877,10 +1877,10 @@ export default function GestaoCaixaContasPage() {
           <button
             type="button"
             onClick={() => setNewAccountModalOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 dark:bg-zinc-800/80 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-white/[0.1] text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-white/[0.1] text-xs font-medium rounded-md transition-colors cursor-pointer"
           >
             <Plus size={14} />
-            <span>Nova Conta</span>
+            <span>Nova conta</span>
           </button>
           <button
             type="button"
@@ -1889,38 +1889,38 @@ export default function GestaoCaixaContasPage() {
               setNewCommitmentYear(selectedYear || currentYearNum);
               setNewCommitmentModalOpen(true);
             }}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition-colors shadow-sm shadow-emerald-600/20 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium rounded-md transition-colors cursor-pointer"
           >
             <Plus size={14} />
-            <span>Nova Despesa</span>
+            <span>Nova despesa</span>
           </button>
         </div>
       </div>
 
       {/* ── 2. LISTA DE CONTAS CORRENTES (BANCOS) ─────────────────────────── */}
-      <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md rounded-2xl border border-slate-200/70 dark:border-white/[0.08] shadow-sm shadow-slate-200/40 dark:shadow-lg dark:shadow-black/20 overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-white/[0.06] flex items-center justify-between">
+      <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/[0.06] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-slate-700 dark:text-zinc-200 uppercase tracking-wide">
-              Contas Correntes
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+              Contas correntes
             </h2>
-            <span className="text-[11px] text-slate-400 dark:text-zinc-500 font-normal hidden sm:inline">
-              (Clique para gerenciar saldo e ver extrato)
+            <span className="text-xs text-slate-400 dark:text-zinc-500 hidden sm:inline">
+              · Clique para gerenciar saldo e extrato
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             {contasCorrentes.length >= 2 && (
               <button
                 type="button"
                 onClick={openTransferModal}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200/90 hover:border-indigo-200 dark:bg-zinc-900 dark:hover:bg-indigo-500/15 dark:text-zinc-200 dark:hover:text-indigo-300 dark:border-white/[0.1] transition-colors cursor-pointer shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-white/[0.1] transition-colors cursor-pointer"
                 title="Transferir valor entre suas contas bancárias"
               >
-                <ArrowLeftRight size={13} className="text-indigo-500 dark:text-indigo-400" />
+                <ArrowLeftRight size={13} className="text-slate-400 dark:text-zinc-400" />
                 <span>Transferir</span>
               </button>
             )}
-            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/60 dark:border-emerald-500/20 px-2.5 py-1 rounded-full tabular-nums">
+            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
               <CurrencyValue value={totalSaldoGeral} />
             </span>
           </div>
@@ -1933,7 +1933,7 @@ export default function GestaoCaixaContasPage() {
               <button
                 type="button"
                 onClick={() => setNewAccountModalOpen(true)}
-                className="mt-2 text-indigo-600 dark:text-indigo-400 font-bold hover:underline cursor-pointer"
+                className="mt-2 text-slate-700 dark:text-zinc-200 font-medium hover:underline cursor-pointer"
               >
                 + Adicionar primeira conta
               </button>
@@ -1948,67 +1948,76 @@ export default function GestaoCaixaContasPage() {
               return (
                 <div
                   key={acc.id}
-                  className="px-5 py-3.5 flex items-center justify-between hover:bg-slate-50/80 dark:hover:bg-zinc-800/40 transition-colors select-none group"
+                  className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-zinc-800/35 transition-colors select-none group"
                 >
-                  <Link
-                    href={`/contas/${acc.id}`}
-                    className="flex items-center gap-3 flex-1 cursor-pointer"
-                    title={`Ver detalhes e extrato de ${bName}`}
-                  >
-                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs ${bankStyle.iconBg} shadow-sm shrink-0`}>
-                      {bankStyle.initials}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="font-semibold text-slate-900 dark:text-zinc-100 text-sm group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                          {bName}
-                        </p>
-                        {isSelectedFilter && (
-                          <span className="text-[10px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
-                            Filtrado
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-slate-400 dark:text-zinc-500">
-                        <span>Titular: {acc.holder || "Titular"}</span>
-                      </p>
-                    </div>
-                  </Link>
-
-                  <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-                    <span className={`font-bold text-sm tabular-nums ${currentBal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                      <CurrencyValue value={currentBal} />
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleOpenManageModal(acc);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/25 transition-all cursor-pointer shadow-2xs group/btn"
-                      title={`Ajustar saldo de ${bName}`}
-                    >
-                      <SlidersHorizontal size={13} className="text-emerald-600 dark:text-emerald-400 group-hover/btn:rotate-90 transition-transform duration-200" />
-                      <span className="hidden sm:inline">Ajustar Saldo</span>
-                    </button>
+                  <div className="flex items-center justify-between gap-3 flex-1 min-w-0">
                     <Link
                       href={`/contas/${acc.id}`}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-800/80 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 border border-transparent dark:border-white/[0.06] transition-colors cursor-pointer"
-                      title={`Ver extrato de ${bName}`}
+                      className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
+                      title={`Ver detalhes e extrato de ${bName}`}
                     >
-                      <span>Extrato</span>
-                      <ChevronRight size={13} />
+                      <div className={`w-8 h-8 rounded-md flex items-center justify-center font-semibold text-[11px] ${bankStyle.iconBg} shrink-0`}>
+                        {bankStyle.initials}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-slate-900 dark:text-zinc-100 text-sm truncate">
+                            {bName}
+                          </p>
+                          {isSelectedFilter && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium shrink-0">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              Filtrado
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-400 dark:text-zinc-500 truncate">
+                          <span>Titular: {acc.holder || "Titular"}</span>
+                        </p>
+                      </div>
                     </Link>
+
+                    <span className={`sm:hidden font-semibold text-base tabular-nums shrink-0 ${currentBal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                      <CurrencyValue value={currentBal} />
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-2.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-white/[0.06]">
+                    <span className={`hidden sm:inline font-semibold text-sm tabular-nums ${currentBal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                      <CurrencyValue value={currentBal} />
+                    </span>
+                    <div className="flex items-center gap-1.5 flex-1 sm:flex-initial">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenManageModal(acc);
+                        }}
+                        className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 border border-slate-200 dark:border-white/[0.08] transition-colors cursor-pointer"
+                        title={`Ajustar saldo de ${bName}`}
+                      >
+                        <SlidersHorizontal size={13} className="text-slate-400 dark:text-zinc-400" />
+                        <span>Ajustar saldo</span>
+                      </button>
+                      <Link
+                        href={`/contas/${acc.id}`}
+                        className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-800/80 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer"
+                        title={`Ver extrato de ${bName}`}
+                      >
+                        <span>Extrato</span>
+                        <ChevronRight size={13} />
+                      </Link>
+                    </div>
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         setAccountToDelete(acc);
                       }}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 dark:text-zinc-500 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl border border-transparent hover:border-rose-200 dark:hover:border-rose-500/20 transition-all cursor-pointer"
+                      className="p-2 sm:p-1.5 text-slate-400 hover:text-rose-600 dark:text-zinc-500 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md transition-colors cursor-pointer shrink-0"
                       title={`Excluir conta ${bName}`}
                     >
-                      <Trash2 size={15} />
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 </div>
@@ -2021,35 +2030,34 @@ export default function GestaoCaixaContasPage() {
 
 
       {/* ── 3 & 4. TABELA DE CONTAS FIXAS & DESPESAS DO MÊS ──────────────── */}
-      <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md rounded-2xl border border-slate-200/70 dark:border-white/[0.08] shadow-sm shadow-slate-200/40 dark:shadow-lg dark:shadow-black/20 relative min-h-[350px] overflow-hidden">
+      <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] relative min-h-[350px] overflow-hidden">
         {/* Topo da Seção de Contas Fixas */}
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-200/60 dark:border-amber-500/25 shrink-0">
-              <Calendar className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-slate-800 dark:text-zinc-100">
-                {selectedMonth === "ALL"
-                  ? `Contas Fixas & Despesas do Ano (${selectedYear})`
-                  : `Contas Fixas & Despesas do Mês (${MONTH_NAMES_LIST[selectedMonth - 1]} / ${selectedYear})`}
-              </h2>
-              <p className="text-xs text-slate-400 dark:text-zinc-400">
-                {selectedMonth === "ALL"
-                  ? `Visão consolidada de todas as despesas do ano de ${selectedYear}`
-                  : `Gestão simplificada das despesas de ${MONTH_NAMES_LIST[selectedMonth - 1]}`}
-              </p>
-            </div>
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+              {selectedMonth === "ALL"
+                ? `Contas fixas e despesas (${selectedYear})`
+                : `Contas fixas e despesas · ${MONTH_NAMES_LIST[selectedMonth - 1]} ${selectedYear}`}
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+              {selectedMonth === "ALL"
+                ? `Visão consolidada das despesas de ${selectedYear}`
+                : `Gestão das despesas de ${MONTH_NAMES_LIST[selectedMonth - 1]}`}
+            </p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-4 flex-wrap text-xs">
             {paidBillsList.length > 0 && (
-              <div className="text-xs font-medium bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-500/25 px-3 py-1.5 rounded-lg shadow-2xs tabular-nums">
-                Pago: <strong className="font-bold"><CurrencyValue value={paidBillsTotal} /></strong>
+              <div className="inline-flex items-center gap-1.5 text-slate-600 dark:text-zinc-300 tabular-nums">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>Pago:</span>
+                <strong className="font-semibold text-emerald-600 dark:text-emerald-400"><CurrencyValue value={paidBillsTotal} /></strong>
               </div>
             )}
-            <div className="text-xs font-medium bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200/70 dark:border-amber-500/25 px-3 py-1.5 rounded-lg shadow-2xs tabular-nums">
-              A Pagar: <strong className="font-bold"><CurrencyValue value={pendingBillsTotal} /></strong>
+            <div className="inline-flex items-center gap-1.5 text-slate-600 dark:text-zinc-300 tabular-nums">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+              <span>A pagar:</span>
+              <strong className="font-semibold text-slate-900 dark:text-zinc-100"><CurrencyValue value={pendingBillsTotal} /></strong>
             </div>
           </div>
         </div>
@@ -2062,10 +2070,10 @@ export default function GestaoCaixaContasPage() {
           return (
             <div className="px-5 py-2.5 border-b border-slate-100/80 dark:border-white/[0.06] bg-white/70 dark:bg-zinc-900/40 flex flex-col gap-1.5">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="font-semibold text-slate-600 dark:text-zinc-300">
+                <span className="font-medium text-slate-600 dark:text-zinc-300">
                   {paidCount} de {totalCount} {totalCount === 1 ? "conta paga" : "contas pagas"}
                 </span>
-                <span className={`font-bold tabular-nums ${pct === 100 ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-zinc-400"}`}>
+                <span className={`font-semibold tabular-nums ${pct === 100 ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-zinc-400"}`}>
                   {pct}% quitado
                 </span>
               </div>
@@ -2084,14 +2092,14 @@ export default function GestaoCaixaContasPage() {
           {/* Seletor Interativo de Ano, Copiar em Lote & Atalho para Mês Atual */}
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <div className="inline-flex items-center gap-1 bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] px-1.5 py-1 rounded-xl shadow-2xs">
+              <div className="inline-flex items-center gap-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-1 py-0.5 rounded-md">
                 <button
                   type="button"
                   onClick={() => {
                     if (prevYear) prevYear();
                     else if (setYear) setYear(selectedYear - 1);
                   }}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                   title="Ano anterior"
                 >
                   <ChevronLeft size={14} />
@@ -2102,12 +2110,12 @@ export default function GestaoCaixaContasPage() {
                     const y = Number(e.target.value);
                     if (setYear) setYear(y);
                   }}
-                  className="bg-transparent text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-100 focus:outline-none cursor-pointer px-1 tabular-nums"
+                  className="bg-transparent text-xs font-semibold text-slate-700 dark:text-zinc-100 focus:outline-none cursor-pointer px-1 tabular-nums"
                   title="Alterar ano das despesas"
                 >
                   {availableYears.map((y) => (
-                    <option key={y} value={y} className="bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 font-semibold">
-                      Ano {y}
+                    <option key={y} value={y} className="bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 font-medium">
+                      {y}
                     </option>
                   ))}
                 </select>
@@ -2117,7 +2125,7 @@ export default function GestaoCaixaContasPage() {
                     if (nextYear) nextYear();
                     else if (setYear) setYear(selectedYear + 1);
                   }}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                   title="Próximo ano"
                 >
                   <ChevronRight size={14} />
@@ -2128,10 +2136,10 @@ export default function GestaoCaixaContasPage() {
                 <button
                   type="button"
                   onClick={openBatchCopyModal}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200/80 hover:border-indigo-200 dark:bg-zinc-900 dark:hover:bg-indigo-500/15 dark:text-zinc-200 dark:hover:text-indigo-300 dark:border-white/[0.1] dark:hover:border-indigo-500/30 transition-colors cursor-pointer shadow-2xs"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-white/[0.1] transition-colors cursor-pointer"
                   title="Copiar contas fixas selecionadas para outro mês"
                 >
-                  <CopyPlus size={13} className="text-indigo-500 dark:text-indigo-400" />
+                  <CopyPlus size={13} className="text-slate-400 dark:text-zinc-400" />
                   <span>
                     Copiar para {MONTH_TABS[(selectedMonth === 12 ? 0 : selectedMonth)].short}/{selectedMonth === 12 ? selectedYear + 1 : selectedYear}
                   </span>
@@ -2147,17 +2155,17 @@ export default function GestaoCaixaContasPage() {
                   if (setYear) setYear(currentYearNum);
                   if (goToCurrentMonth) goToCurrentMonth();
                 }}
-                className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:underline cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white hover:underline cursor-pointer transition-colors"
                 title={`Voltar para Mês Atual (${MONTH_NAMES_LIST[currentMonthNum - 1]}/${currentYearNum})`}
               >
                 <RotateCcw size={12} />
-                <span>Voltar para Mês Atual ({MONTH_NAMES_LIST[currentMonthNum - 1]}/{currentYearNum})</span>
+                <span>Voltar para mês atual ({MONTH_NAMES_LIST[currentMonthNum - 1]}/{currentYearNum})</span>
               </button>
             )}
           </div>
 
-          {/* Abas / Pills dos 12 meses do ano + Ano Todo */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          {/* Abas dos 12 meses do ano + Ano Todo */}
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
             {MONTH_TABS.map((m) => {
               const isSelected = selectedMonth === m.num;
               const isCurrent = m.num === currentMonthNum && selectedYear === currentYearNum;
@@ -2166,25 +2174,17 @@ export default function GestaoCaixaContasPage() {
                   key={m.num}
                   type="button"
                   onClick={() => setSelectedMonth(m.num)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1 ${
                     isSelected
-                      ? "bg-emerald-600 text-white shadow-xs font-bold"
+                      ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
                       : isCurrent
-                      ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30"
-                      : "bg-slate-100 dark:bg-zinc-800/80 text-slate-600 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
+                      ? "bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100 border border-slate-300 dark:border-white/[0.14]"
+                      : "text-slate-600 dark:text-zinc-400 hover:bg-slate-200/60 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
                   }`}
                 >
                   <span>{m.short}</span>
-                  {isCurrent && (
-                    <span
-                      className={`text-[9px] px-1 py-0.2 rounded font-bold uppercase ${
-                        isSelected
-                          ? "bg-white/20 text-white"
-                          : "bg-emerald-200/60 dark:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300"
-                      }`}
-                    >
-                      Atual
-                    </span>
+                  {isCurrent && !isSelected && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   )}
                 </button>
               );
@@ -2192,67 +2192,59 @@ export default function GestaoCaixaContasPage() {
             <button
               type="button"
               onClick={() => setSelectedMonth("ALL")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                 selectedMonth === "ALL"
-                  ? "bg-emerald-600 text-white shadow-xs font-bold"
-                  : "bg-slate-100 dark:bg-zinc-800/80 text-slate-600 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
+                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                  : "text-slate-600 dark:text-zinc-400 hover:bg-slate-200/60 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
               }`}
             >
-              Ano Todo
+              Ano todo
             </button>
           </div>
 
           {/* Linha de Filtros: Status (Todas / A Pagar / Pagas) + Filtro de Banco + Busca Rápida */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1.5 border-t border-slate-200/40 dark:border-white/[0.06]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-white/[0.06]">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100/90 dark:bg-zinc-900 border border-slate-200/70 dark:border-white/[0.08]">
+              <div className="inline-flex items-center p-0.5 rounded-md bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.08]">
                 <button
                   type="button"
                   onClick={() => setStatusFilter("ALL")}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
                     statusFilter === "ALL"
-                      ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 shadow-2xs"
+                      ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100"
                       : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
                   }`}
                 >
                   <span>Todas</span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-slate-200/70 dark:bg-zinc-700/80 text-slate-600 dark:text-zinc-300 tabular-nums">
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
                     {filteredBills.length}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setStatusFilter("PENDING")}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
                     statusFilter === "PENDING"
-                      ? "bg-white dark:bg-zinc-800 text-amber-700 dark:text-amber-400 shadow-2xs"
+                      ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100"
                       : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
                   }`}
                 >
-                  <span>A Pagar</span>
-                  <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full tabular-nums ${
-                    statusFilter === "PENDING"
-                      ? "bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300"
-                      : "bg-slate-200/70 dark:bg-zinc-700/80 text-slate-600 dark:text-zinc-300"
-                  }`}>
+                  <span>A pagar</span>
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
                     {pendingBills.length}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setStatusFilter("PAID")}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
                     statusFilter === "PAID"
-                      ? "bg-white dark:bg-zinc-800 text-emerald-700 dark:text-emerald-400 shadow-2xs"
+                      ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100"
                       : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
                   }`}
                 >
                   <span>Pagas</span>
-                  <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full tabular-nums ${
-                    statusFilter === "PAID"
-                      ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
-                      : "bg-slate-200/70 dark:bg-zinc-700/80 text-slate-600 dark:text-zinc-300"
-                  }`}>
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
                     {paidBillsList.length}
                   </span>
                 </button>
@@ -2311,8 +2303,8 @@ export default function GestaoCaixaContasPage() {
           </div>
         </div>
 
-        {/* ── 4. TABELA DE CONTAS FIXAS & DESPESAS DO MÊS ───────────────────── */}
-        <div className="w-full relative min-h-[350px] overflow-x-auto">
+        {/* ── 4. TABELA DE CONTAS FIXAS & DESPESAS DO MÊS (DESKTOP) ─────────── */}
+        <div className="hidden md:block w-full relative min-h-[350px] overflow-x-auto">
           <table className="w-full table-auto text-left text-sm text-slate-600 dark:text-zinc-300">
             <thead className="bg-slate-50/70 dark:bg-zinc-950/50 text-xs font-semibold uppercase text-slate-400 dark:text-zinc-500 border-b border-slate-100 dark:border-white/[0.06]">
               <tr>
@@ -2691,6 +2683,300 @@ export default function GestaoCaixaContasPage() {
             </tbody>
           </table>
         </div>
+
+        {/* ── 4B. VISÃO MOBILE NATIVA: CARDS EMPILHADOS (ZERO SCROLL LATERAL) ── */}
+        <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
+          {(() => {
+            const renderMobileBillCard = (bill: BillItem) => {
+              const activeMonth = getBillActiveMonth(bill);
+              const isPaid = isBillItemPaid(bill);
+              const IconComponent = getBillIcon(bill.description, bill.category, bill.tipo);
+              const displayTitle =
+                bill.isCardInvoice || bill.tipo === "FATURA_CARTAO"
+                  ? bill.description?.includes("Fatura")
+                    ? bill.description
+                    : `Fatura ${bill.bank || "Cartão"} – ${MONTH_NAMES_LIST[(bill.competenceMonth || activeMonth) - 1]}/${bill.competenceYear || selectedYear}`
+                  : bill.description;
+
+              const paidBankLabel = (() => {
+                const paidAccId =
+                  paidAccountByBill[`${bill.id}_${activeMonth}`] ||
+                  paidAccountByBill[bill.id] ||
+                  bill.paidWalletId ||
+                  bill.walletId;
+                const matchAcc = (accounts.length > 0 ? accounts : contasBancarias).find(
+                  (a: any) => a.id === paidAccId
+                );
+                return matchAcc?.bankName || matchAcc?.banco || matchAcc?.title || bill.bank || "Conta Bancária";
+              })();
+
+              return (
+                <div
+                  key={`mob-${bill.id}_${activeMonth}`}
+                  className={`p-4 space-y-3 transition-colors ${
+                    isPaid ? "bg-emerald-50/15 dark:bg-emerald-500/[0.03]" : ""
+                  }`}
+                >
+                  {/* Linha superior: Ícone + Título/Subtítulo + Valor */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                      <div
+                        className={`p-2 rounded-xl shrink-0 mt-0.5 ${
+                          isPaid
+                            ? "bg-emerald-50/80 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                            : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300"
+                        }`}
+                      >
+                        <IconComponent size={15} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`font-semibold text-sm leading-snug break-words ${
+                            isPaid
+                              ? "text-slate-700 dark:text-zinc-300"
+                              : "text-slate-900 dark:text-zinc-100"
+                          }`}
+                        >
+                          {displayTitle}
+                        </p>
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5 flex-wrap">
+                          <span>{isPaid ? `Via ${paidBankLabel}` : bill.isCardInvoice || bill.tipo === "FATURA_CARTAO" ? `Fatura ${bill.bank || "Cartão"}` : "A definir"}</span>
+                          <span>•</span>
+                          <span>{bill.category || bill.tipoLabel || "Conta Fixa"}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`text-base font-bold font-tnum tabular-nums shrink-0 ${
+                        isPaid
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-slate-900 dark:text-zinc-100"
+                      }`}
+                    >
+                      <CurrencyValue value={bill.amount} />
+                    </span>
+                  </div>
+
+                  {/* Linha inferior: Status / Checkbox + Botões de ação confortáveis */}
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    {batchSelectMode && !isPaid ? (
+                      <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-500/30 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={selectedCommitmentIds.includes(bill.id)}
+                          onChange={() => {
+                            setSelectedCommitmentIds((prev) =>
+                              prev.includes(bill.id)
+                                ? prev.filter((id) => id !== bill.id)
+                                : [...prev, bill.id]
+                            );
+                          }}
+                          className="w-4 h-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500"
+                        />
+                        <span>{selectedCommitmentIds.includes(bill.id) ? "Selecionada" : "Selecionar"}</span>
+                      </label>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => toggleBillStatus(bill.id, activeMonth)}
+                        className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer ${
+                          isPaid
+                            ? "font-bold tracking-wide bg-emerald-100 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30"
+                            : "font-semibold bg-slate-100 text-slate-700 border border-dashed border-slate-300 active:bg-emerald-50 dark:bg-zinc-800/80 dark:text-zinc-200 dark:border-zinc-600"
+                        }`}
+                      >
+                        {isPaid ? (
+                          <>
+                            <Check size={13} strokeWidth={3} />
+                            <span>PAGO</span>
+                          </>
+                        ) : (
+                          <span>Pagar</span>
+                        )}
+                      </button>
+                    )}
+
+                    <div className="flex items-center gap-1">
+                      {!isInvoiceItem(bill) && (
+                        <button
+                          type="button"
+                          onClick={() => handleDuplicateToNextMonth(bill)}
+                          disabled={duplicatingId === bill.id}
+                          className="p-2 rounded-xl text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors cursor-pointer disabled:opacity-50"
+                          title="Duplicar para o próximo mês"
+                        >
+                          <CopyPlus size={16} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditItem({ ...bill, description: displayTitle });
+                          setEditDesc(displayTitle);
+                          setEditAmount(String(bill.amount));
+                          setEditMonth(bill.competenceMonth || activeMonth);
+                          setEditYear(bill.competenceYear || selectedYear);
+                          setEditCategory(bill.category || (bill.isCardInvoice ? "Fatura de Cartão" : "Conta Fixa"));
+                          setEditWalletId(bill.walletId || "");
+                        }}
+                        className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                        title="Editar Conta"
+                      >
+                        <Pencil size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setItemToDelete({ ...bill, description: displayTitle })}
+                        className="p-2 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                        title="Excluir Conta"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            };
+
+            if (filteredBills.length === 0) {
+              return (
+                <div className="py-12 px-4 text-center text-slate-400 flex flex-col items-center gap-2">
+                  <CheckCircle2 className="w-8 h-8 text-emerald-500/80" />
+                  <p className="font-semibold text-xs text-slate-600 dark:text-zinc-300">
+                    Nenhuma conta encontrada para o filtro selecionado.
+                  </p>
+                </div>
+              );
+            }
+
+            if (statusFilter === "PENDING") {
+              if (pendingBills.length === 0) {
+                return (
+                  <div className="py-12 px-4 text-center flex flex-col items-center gap-2">
+                    <CheckCircle2 className="w-8 h-8 text-emerald-500" />
+                    <p className="font-semibold text-xs text-slate-700 dark:text-zinc-200">
+                      Tudo quitado! Nenhuma conta pendente neste período.
+                    </p>
+                  </div>
+                );
+              }
+              return pendingBills.map(renderMobileBillCard);
+            }
+
+            if (statusFilter === "PAID") {
+              if (paidBillsList.length === 0) {
+                return (
+                  <div className="py-12 px-4 text-center flex flex-col items-center gap-2">
+                    <Clock className="w-8 h-8 text-amber-500/80" />
+                    <p className="font-semibold text-xs text-slate-600 dark:text-zinc-300">
+                      Nenhuma conta marcada como paga ainda.
+                    </p>
+                  </div>
+                );
+              }
+              return paidBillsList.map(renderMobileBillCard);
+            }
+
+            return (
+              <>
+                {pendingBills.length > 0 && (
+                  <div>
+                    <div className="px-4 py-2.5 bg-amber-50/60 dark:bg-amber-500/[0.07] flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                          <Clock size={12} />
+                          <span>A Pagar ({pendingBills.length})</span>
+                        </span>
+                        {pendingBills.length >= 2 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (batchSelectMode) {
+                                setBatchSelectMode(false);
+                                setSelectedCommitmentIds([]);
+                              } else {
+                                setBatchSelectMode(true);
+                              }
+                            }}
+                            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border cursor-pointer ${
+                              batchSelectMode
+                                ? "bg-indigo-600 text-white border-indigo-600"
+                                : "bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-white/[0.1]"
+                            }`}
+                          >
+                            <ListChecks size={11} />
+                            <span>{batchSelectMode ? "Sair" : "Pagar várias"}</span>
+                          </button>
+                        )}
+                      </div>
+                      <span className="text-xs font-bold text-amber-700 dark:text-amber-400 tabular-nums">
+                        <CurrencyValue value={pendingBillsTotal} />
+                      </span>
+                    </div>
+                    {batchSelectMode && selectedCommitmentIds.length > 0 && (
+                      <div className="px-4 py-2 bg-emerald-50/80 dark:bg-emerald-500/10 border-b border-emerald-200/60 dark:border-emerald-500/20 flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                          {selectedCommitmentIds.length} selecionada(s)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setBatchModalOpen(true)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-xs cursor-pointer"
+                        >
+                          <Check size={12} strokeWidth={3} />
+                          <span>
+                            Dar baixa (
+                            <CurrencyValue
+                              value={pendingBills
+                                .filter((b) => selectedCommitmentIds.includes(b.id))
+                                .reduce((s, b) => s + Number(b.amount || 0), 0)}
+                            />
+                            )
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                    <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                      {pendingBills.map(renderMobileBillCard)}
+                    </div>
+                  </div>
+                )}
+
+                {paidBillsList.length > 0 && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setPaidSectionExpanded((prev) => !prev)}
+                      className="w-full px-4 py-2.5 bg-emerald-50/60 dark:bg-emerald-500/[0.07] flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <ChevronDown
+                          size={14}
+                          className={`text-emerald-600 dark:text-emerald-400 transition-transform duration-200 ${
+                            paidSectionExpanded ? "rotate-0" : "-rotate-90"
+                          }`}
+                        />
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                          <CheckCircle2 size={12} />
+                          <span>Pagas ({paidBillsList.length})</span>
+                        </span>
+                      </div>
+                      <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                        <CurrencyValue value={paidBillsTotal} />
+                      </span>
+                    </button>
+                    {paidSectionExpanded && (
+                      <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                        {paidBillsList.map(renderMobileBillCard)}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            );
+          })()}
+        </div>
       </div>
 
       {/* ── MODAL: TRANSFERÊNCIA ENTRE CONTAS BANCÁRIAS ─────────────────── */}
@@ -2705,11 +2991,11 @@ export default function GestaoCaixaContasPage() {
         return (
           <div
             onClick={() => !savingTransfer && setTransferModalOpen(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150"
+              className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150"
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
                 <div className="flex items-center gap-2.5">
@@ -2853,11 +3139,11 @@ export default function GestaoCaixaContasPage() {
       {batchCopyModalOpen && (
         <div
           onClick={() => !copyingBatchBills && setBatchCopyModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150 max-h-[88vh] flex flex-col"
+            className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150 max-h-[88vh] flex flex-col"
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4 shrink-0">
               <div className="flex items-center gap-2.5">
@@ -3010,8 +3296,8 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── 5. MODAL: + NOVA CONTA FIXA / BOLETO ──────────────────────────── */}
       {newCommitmentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200/50">
@@ -3138,8 +3424,8 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── 6. MINI-MODAL: CONFIRMAR PAGAMENTO (SELECIONA CONTA & ABATE SALDO AUTOMATICAMENTE) ─────── */}
       {payCommitmentItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150">
             {/* Cabeçalho */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
               <div className="flex items-center gap-2.5 min-w-0 pr-2">
@@ -3231,8 +3517,8 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── 7. MODAL: NOVA CONTA BANCÁRIA ─────────────────────────────────── */}
       {newAccountModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center border border-slate-200">
@@ -3303,8 +3589,8 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── 8. MODAL: EDITAR CONTA FIXA ───────────────────────────────────── */}
       {editItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-200/50">
@@ -3413,7 +3699,7 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── 9. MODAL: EXCLUIR CONTA FIXA ─────────────────────────────────── */}
       {itemToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-150">
           <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-3xl max-w-md w-full shadow-2xl p-6 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-200">
@@ -3452,7 +3738,7 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── MODAL: EXCLUIR CONTA BANCÁRIA ─────────────────────────────────── */}
       {accountToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-150">
           <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-3xl max-w-md w-full shadow-2xl p-6 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-200 dark:border-rose-800/60">
@@ -3503,8 +3789,8 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── 10. MODAL: BAIXA EM LOTE ──────────────────────────────────────── */}
       {batchModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">Baixa em Lote</h3>
@@ -3577,7 +3863,7 @@ export default function GestaoCaixaContasPage() {
       {managingAccount && (
         <div
           onClick={() => setManagingAccount(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}

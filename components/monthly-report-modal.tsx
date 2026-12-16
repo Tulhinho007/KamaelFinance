@@ -193,12 +193,13 @@ export function MonthlyReportModal({ isOpen, onClose, report }: MonthlyReportMod
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-2xl max-w-2xl w-full shadow-2xl max-h-[88vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
+        className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-t-3xl sm:rounded-2xl max-w-2xl w-full shadow-2xl max-h-[90vh] sm:max-h-[88vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
       >
+        <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mt-3 sm:hidden shrink-0" />
         {/* Cabeçalho */}
         <div className="px-6 py-4 border-b border-slate-100 dark:border-white/[0.06] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
@@ -340,7 +341,7 @@ export function MonthlyReportModal({ isOpen, onClose, report }: MonthlyReportMod
         </div>
 
         {/* Rodapé de Exportação */}
-        <div className="px-6 py-4 border-t border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-zinc-900/50 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 shrink-0">
+        <div className="px-6 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4 border-t border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-zinc-900/50 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 shrink-0">
           <button
             type="button"
             onClick={handleDownloadCSV}

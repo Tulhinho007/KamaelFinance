@@ -401,31 +401,26 @@ export function DashboardOverview() {
       {/* ── 0. BANNER DE ALERTAS DE VENCIMENTO IMINENTE (D-3 e D-1) ─────────── */}
       <UpcomingDueAlertBanner bills={upcomingBills} />
 
-      {/* ── 1. CABEÇALHO & SELETOR DE PERÍODO (EXCLUSIVO ANUAL) ── */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/60 dark:border-white/[0.08] rounded-2xl p-4 sm:p-5 shadow-sm shadow-slate-200/50 dark:shadow-lg dark:shadow-black/20">
+      {/* ── 1. CABEÇALHO LIMPO DIRETO NO CANVAS (PADRÃO MERCURY / LINEAR) ── */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-zinc-100 tracking-tight">
-              Dashboard Financeiro
-            </h1>
-            <span className="bg-indigo-50 border border-indigo-200/60 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400 dark:border-indigo-500/20 font-semibold text-[11px] px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-              ANO {selectedDashboardYear}
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 font-normal">
-            Detalhamento consolidado das movimentações do ano de {selectedDashboardYear}.
+          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.025em]">
+            Dashboard financeiro
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+            Visão consolidada das movimentações de {selectedDashboardYear}
           </p>
         </div>
 
         {/* Barra de Filtros Exclusiva por Ano */}
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto">
-          <div className="flex items-center gap-2 flex-1 sm:flex-initial flex-wrap">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
+          <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
             {/* Navegador de Ano: < [Dropdown] > */}
-            <div className="flex items-center bg-white dark:bg-zinc-900/80 border border-slate-200/80 dark:border-white/[0.08] rounded-xl p-0.5 shadow-2xs">
+            <div className="flex items-center justify-between flex-1 sm:flex-initial bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md p-0.5">
               <button
                 type="button"
                 onClick={() => handleYearChange(selectedDashboardYear - 1)}
-                className="p-1.5 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-lg text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+                className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
                 title="Ano anterior"
               >
                 <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
@@ -434,17 +429,17 @@ export function DashboardOverview() {
               <select
                 value={selectedDashboardYear}
                 onChange={(e) => handleYearChange(Number(e.target.value))}
-                className="bg-transparent text-slate-800 dark:text-zinc-100 text-xs font-semibold px-2 py-1.5 focus:outline-none cursor-pointer min-w-[96px] text-center"
+                className="bg-transparent text-slate-800 dark:text-zinc-100 text-xs font-medium px-2 py-1 focus:outline-none cursor-pointer min-w-[88px] text-center"
               >
                 {[2022, 2023, 2024, 2025, 2026, 2027, 2028].map(y => (
-                  <option key={y} value={y} className="bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100">Ano {y}</option>
+                  <option key={y} value={y} className="bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100">{y}</option>
                 ))}
               </select>
 
               <button
                 type="button"
                 onClick={() => handleYearChange(selectedDashboardYear + 1)}
-                className="p-1.5 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-lg text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+                className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
                 title="Próximo ano"
               >
                 <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
@@ -455,49 +450,48 @@ export function DashboardOverview() {
             <button
               type="button"
               onClick={handleGoToCurrentYear}
-              className={`px-3 py-2 text-xs font-medium rounded-xl transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap border shadow-2xs ${
+              className={`px-3 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap border shrink-0 ${
                 selectedDashboardYear === new Date().getFullYear()
-                  ? "bg-slate-100 text-slate-900 border-slate-300 dark:bg-zinc-800 dark:border-white/[0.12] dark:text-zinc-100"
-                  : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200 dark:bg-zinc-900/80 dark:hover:bg-zinc-800 dark:text-zinc-300 dark:border-white/[0.08]"
+                  ? "bg-slate-100 text-slate-900 border-slate-200 dark:bg-zinc-800 dark:border-white/[0.12] dark:text-zinc-100"
+                  : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-300 dark:border-white/[0.1]"
               }`}
               title="Ir para o Ano Atual"
             >
-              <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" strokeWidth={1.75} />
-              Ano Atual
+              Ano atual
             </button>
           </div>
 
-          {/* Botões de Ação Rápida */}
-          <div className="flex items-center gap-2 w-full lg:w-auto mt-1 sm:mt-0 relative flex-wrap" ref={newEntryMenuRef}>
+          {/* Botões de Ação Rápida (Grid 2 colunas no mobile + CTA full width; flex inline no desktop) */}
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full lg:w-auto relative" ref={newEntryMenuRef}>
             {/* Botão Secundário Neutro: Resumo do Mês (PDF / CSV) */}
             <button
               type="button"
               onClick={() => setReportModalOpen(true)}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl font-medium text-xs shadow-2xs cursor-pointer transition-all dark:bg-zinc-900/80 dark:hover:bg-zinc-800 dark:text-zinc-300 dark:border-white/[0.08]"
+              className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3 py-2 rounded-md font-medium text-xs cursor-pointer transition-colors dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-300 dark:border-white/[0.1]"
               title="Visualizar e exportar fechamento mensal em PDF ou CSV"
             >
-              <FileBarChart2 className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" strokeWidth={1.75} />
+              <FileBarChart2 className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" strokeWidth={1.75} />
               Resumo
             </button>
 
             {/* Botão Secundário Neutro: Conciliação */}
             <button
               onClick={() => setOfxModalOpen(true)}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl font-medium text-xs shadow-2xs cursor-pointer transition-all dark:bg-zinc-900/80 dark:hover:bg-zinc-800 dark:text-zinc-300 dark:border-white/[0.08]"
+              className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3 py-2 rounded-md font-medium text-xs cursor-pointer transition-colors dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-300 dark:border-white/[0.1]"
             >
               <FileText className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" strokeWidth={1.75} />
               Conciliação
             </button>
 
-            {/* Botão Primário em Destaque: + Novo Lançamento */}
-            <div className="relative flex-1 sm:flex-initial">
+            {/* Botão Primário Unificado: Carvão no Light / Branco no Dark */}
+            <div className="relative col-span-2 sm:col-span-1">
               <button
                 type="button"
                 onClick={() => setNewEntryMenuOpen((prev) => !prev)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl font-semibold text-xs shadow-sm shadow-indigo-600/20 hover:shadow-indigo-600/30 cursor-pointer transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-3.5 py-2 rounded-md font-medium text-xs cursor-pointer transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" strokeWidth={2} />
-                <span>Novo Lançamento</span>
+                <span>Novo lançamento</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${newEntryMenuOpen ? "rotate-180" : ""}`} strokeWidth={2} />
               </button>
 
@@ -636,139 +630,79 @@ export function DashboardOverview() {
 
         return (
           <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 my-4 md:my-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 my-2">
             {/* CARD 1: SALDO CONSOLIDADO */}
-            <div className="rounded-2xl border border-slate-200/70 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 backdrop-blur-md p-5 shadow-sm dark:shadow-lg dark:shadow-black/30 hover:border-slate-300 dark:hover:border-white/[0.14] transition-all flex flex-col justify-between h-full">
+            <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 p-5 flex flex-col justify-between h-full">
               <div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                      Saldo Consolidado
-                    </span>
-                    <span className="rounded-full bg-blue-50 dark:bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-500/20">
-                      Tempo Real
-                    </span>
-                  </div>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-500/20">
-                    <Wallet className="w-4 h-4" strokeWidth={1.75} />
-                  </div>
-                </div>
+                <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                  Saldo consolidado
+                </p>
 
-                <div className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">
+                <div className="mt-2 text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-slate-900 dark:text-zinc-100 font-tnum tabular-nums leading-none">
                   <CurrencyValue value={saldoAtual} />
                 </div>
 
-                {/* Detalhamento das contas bancárias */}
-                <div className="mt-3 space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400">
-                    <span>Contas Bancárias Ativas:</span>
-                    <span className="font-semibold text-slate-800 dark:text-zinc-200 font-tnum tabular-nums">
-                      {contasBancarias.length} {contasBancarias.length === 1 ? "conta" : "contas"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400">
-                    <span>Disponibilidade:</span>
-                    <span className="font-semibold text-blue-600 dark:text-blue-400">
-                      Imediata
-                    </span>
-                  </div>
+                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <span>Disponível em {contasBancarias.length} {contasBancarias.length === 1 ? "conta" : "contas"}</span>
+                  </span>
+                  <Link href="/contas" className="font-medium text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white transition-colors">
+                    Ver contas
+                  </Link>
                 </div>
-              </div>
-
-              {/* Rodapé */}
-              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                <span>Disponibilidade em conta</span>
-                <span className="font-medium text-slate-600 dark:text-zinc-300">Tempo real</span>
               </div>
             </div>
 
-            {/* CARD 2: TOTAL A PAGAR (UNIFICADO: CARTÕES + CONTAS FIXAS PENDENTES DO MÊS) */}
-            <div className="rounded-2xl border border-slate-200/70 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 backdrop-blur-md p-5 shadow-sm dark:shadow-lg dark:shadow-black/30 hover:border-slate-300 dark:hover:border-white/[0.14] transition-all flex flex-col justify-between h-full">
+            {/* CARD 2: TOTAL A PAGAR */}
+            <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 p-5 flex flex-col justify-between h-full">
               <div>
-                {/* Cabeçalho */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                      Total a Pagar
-                    </span>
-                    <span className="rounded-full bg-rose-50 dark:bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-500/20 capitalize">
-                      {nomeMesAtual}
-                    </span>
-                  </div>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-500/20">
-                    <CreditCard className="w-4 h-4" strokeWidth={1.75} />
-                  </div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                    Total a pagar
+                  </p>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                    <span className={`w-1.5 h-1.5 rounded-full ${totalItensALiquidar > 0 ? "bg-rose-500" : "bg-emerald-500"}`} />
+                    <span>{totalItensALiquidar} {totalItensALiquidar === 1 ? "item" : "itens"}</span>
+                  </span>
                 </div>
 
-                {/* Valor Total Grande */}
-                <div className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">
+                <div className="mt-2 text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-slate-900 dark:text-zinc-100 font-tnum tabular-nums leading-none">
                   <CurrencyValue value={totalAPagar} />
                 </div>
 
-                {/* Detalhamento Miúdo */}
-                <div className="mt-3 space-y-1.5 text-xs">
+                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-1 text-xs">
                   <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400">
-                    <span className="capitalize">Fatura do Cartão ({nomeMesAtual}):</span>
-                    <span className="font-semibold text-slate-800 dark:text-zinc-200 font-tnum tabular-nums">
+                    <span>Fatura de cartão</span>
+                    <span className="font-medium text-slate-800 dark:text-zinc-200 font-tnum tabular-nums">
                       <CurrencyValue value={totalGeralCartoesMes} />
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400">
-                    <span className="capitalize">Contas Fixas Pendentes ({nomeMesAtual}):</span>
-                    <span className="font-semibold text-slate-800 dark:text-zinc-200 font-tnum tabular-nums">
+                    <span>Contas fixas pendentes</span>
+                    <span className="font-medium text-slate-800 dark:text-zinc-200 font-tnum tabular-nums">
                       <CurrencyValue value={totalContasFixasPendentes} />
                     </span>
                   </div>
                 </div>
               </div>
-
-              {/* Rodapé */}
-              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                <span>Faturas + Contas Fixas</span>
-                <span className="font-semibold text-rose-600 dark:text-rose-400">
-                  {totalItensALiquidar}{" "}
-                  {totalItensALiquidar === 1 ? "item a liquidar" : "itens a liquidar"}
-                </span>
-              </div>
             </div>
 
-            {/* CARD 3: SALDO PREVISTO (PROJEÇÃO FINAL DO MÊS) */}
-            <div className="rounded-2xl border border-slate-200/70 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 backdrop-blur-md p-5 shadow-sm dark:shadow-lg dark:shadow-black/30 hover:border-slate-300 dark:hover:border-white/[0.14] transition-all flex flex-col justify-between h-full">
+            {/* CARD 3: SALDO PREVISTO */}
+            <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 p-5 flex flex-col justify-between h-full">
               <div>
-                {/* Cabeçalho */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                      Saldo Previsto
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
-                        isPositivo
-                          ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-500/20"
-                          : "bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-500/20"
-                      }`}
-                    >
-                      {isPositivo ? "Superávit Previsto" : "Déficit Previsto"}
-                    </span>
-                  </div>
-                  <div
-                    className={`flex h-8 w-8 items-center justify-center rounded-xl border ${
-                      isPositivo
-                        ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-500/20"
-                        : "bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-500/20"
-                    }`}
-                  >
-                    {isPositivo ? (
-                      <TrendingUp className="w-4 h-4" strokeWidth={1.75} />
-                    ) : (
-                      <TrendingDown className="w-4 h-4" strokeWidth={1.75} />
-                    )}
-                  </div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                    Saldo previsto
+                  </p>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                    <span className={`w-1.5 h-1.5 rounded-full ${isPositivo ? "bg-emerald-500" : "bg-rose-500"}`} />
+                    <span>{isPositivo ? "Superávit" : "Déficit"}</span>
+                  </span>
                 </div>
 
-                {/* Valor Grande da Previsão */}
                 <div
-                  className={`mt-3 text-3xl font-extrabold tracking-tight font-tnum tabular-nums ${
+                  className={`mt-2 text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] font-tnum tabular-nums leading-none ${
                     isPositivo
                       ? "text-emerald-600 dark:text-emerald-400"
                       : "text-rose-600 dark:text-rose-400"
@@ -777,57 +711,37 @@ export function DashboardOverview() {
                   <CurrencyValue value={saldoPrevistoFinal} />
                 </div>
 
-                {/* Detalhamento do cálculo */}
-                <div className="mt-3 space-y-1.5 text-xs">
+                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-1 text-xs">
                   <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400">
-                    <span>Saldo Geral Consolidado:</span>
-                    <span className="font-semibold text-slate-800 dark:text-zinc-200 font-tnum tabular-nums">
-                      <CurrencyValue value={saldoAtual} />
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400">
-                    <span>Receitas Previstas (+):</span>
-                    <span className="font-semibold text-emerald-600 dark:text-emerald-400 font-tnum tabular-nums">
+                    <span>Receitas previstas</span>
+                    <span className="font-medium text-emerald-600 dark:text-emerald-400 font-tnum tabular-nums">
                       <CurrencyValue value={receitasPrevistas} />
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400">
-                    <span>Total a Pagar (-):</span>
-                    <span className="font-semibold text-rose-600 dark:text-rose-400 font-tnum tabular-nums">
-                      <CurrencyValue value={totalAPagar} />
+                    <span className="capitalize">Previsão de {nomeMesAtual}</span>
+                    <span className="font-medium text-slate-700 dark:text-zinc-300 font-tnum tabular-nums">
+                      Saldo + Receitas − Pagar
                     </span>
                   </div>
                 </div>
               </div>
-
-              {/* Rodapé explicativo */}
-              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                <span>Saldo + Receitas - Total a Pagar</span>
-                <span className="font-medium text-slate-600 dark:text-zinc-300 capitalize">Mês de {nomeMesAtual}</span>
-              </div>
             </div>
           </div>
 
-          {/* ── BAIXA RÁPIDA: PRÓXIMAS CONTAS A PAGAR DO MÊS ──────────────── */}
+          {/* ── BAIXA RÁPIDA: CONTAS PENDENTES DO MÊS ─────────────────────── */}
           {contasPendentesMes.length > 0 && (
-            <div className="rounded-2xl border border-slate-200/70 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 backdrop-blur-md shadow-sm dark:shadow-lg dark:shadow-black/20 overflow-hidden mb-2">
+            <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 overflow-hidden">
               <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
-                    <Clock className="w-3.5 h-3.5" strokeWidth={2} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-200">
-                      Contas Pendentes ({contasPendentesMes.length})
-                    </h3>
-                    <p className="text-[11px] text-slate-400 dark:text-zinc-500 capitalize">
-                      Baixa rápida · {nomeMesAtual} / {targetYear}
-                    </p>
-                  </div>
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                    Contas pendentes ({contasPendentesMes.length})
+                  </h3>
                 </div>
                 <Link
                   href="/contas"
-                  className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-1 transition-colors"
+                  className="text-xs font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-zinc-100 flex items-center gap-1 transition-colors"
                 >
                   <span>Gerenciar todas</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -841,16 +755,16 @@ export function DashboardOverview() {
                     className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100 truncate">
+                      <p className="text-sm font-medium text-slate-900 dark:text-zinc-100 truncate">
                         {item.descricao}
                       </p>
-                      <p className="text-[11px] text-slate-400 dark:text-zinc-500 truncate">
+                      <p className="text-xs text-slate-400 dark:text-zinc-500 truncate">
                         {item.categoria}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-sm font-bold text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">
+                      <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">
                         <CurrencyValue value={item.valor} />
                       </span>
                       <button
@@ -859,9 +773,9 @@ export function DashboardOverview() {
                           setQuickPayWalletId(contasBancarias[0]?.id || "");
                           setQuickPayBill(item);
                         }}
-                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-dashed border-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 dark:bg-zinc-800/80 dark:text-zinc-200 dark:border-zinc-600 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-400 dark:hover:border-emerald-500/40 transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:text-slate-950 dark:bg-zinc-900 dark:text-zinc-200 dark:border-white/[0.1] dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                       >
-                        <Check className="w-3 h-3" strokeWidth={2.5} />
+                        <Check className="w-3 h-3" strokeWidth={2.25} />
                         <span>Pagar</span>
                       </button>
                     </div>
@@ -870,13 +784,13 @@ export function DashboardOverview() {
               </div>
 
               {contasPendentesMes.length > 5 && (
-                <div className="px-5 py-2.5 bg-slate-50/60 dark:bg-zinc-950/40 border-t border-slate-100 dark:border-white/[0.06] text-center">
+                <div className="px-5 py-2.5 bg-slate-50/50 dark:bg-zinc-950/40 border-t border-slate-100 dark:border-white/[0.06] text-center">
                   <Link
                     href="/contas"
-                    className="text-xs font-semibold text-slate-500 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-indigo-400 transition-colors"
+                    className="text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
                   >
-                    + Ver mais {contasPendentesMes.length - 5}{" "}
-                    {contasPendentesMes.length - 5 === 1 ? "conta pendente" : "contas pendentes"} em Contas
+                    Ver mais {contasPendentesMes.length - 5}{" "}
+                    {contasPendentesMes.length - 5 === 1 ? "conta pendente" : "contas pendentes"}
                   </Link>
                 </div>
               )}
@@ -888,16 +802,16 @@ export function DashboardOverview() {
 
       {/* ── 2. MEUS CARTÕES & CONTAS ────────────────────────────────────────── */}
       <section className="flex flex-col gap-3">
-        <div className="flex justify-between items-center px-0.5">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-zinc-100 tracking-tight">
-            Cartões & Contas Ativas
+        <div className="flex justify-between items-center">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em]">
+            Cartões e contas ativas
           </h2>
-          <Link href="/contas" className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-1 transition-colors">
+          <Link href="/contas" className="text-xs font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-zinc-100 flex items-center gap-1 transition-colors">
             Ver todas <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {(data?.cards || []).map((card: any) => {
             const isCredit = card.walletType === "CREDIT_CARD";
             const isTicket = card.walletType === "TICKET";
@@ -916,58 +830,45 @@ export function DashboardOverview() {
               <Link
                 key={card.id}
                 href={cardHref}
-                className="bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/60 dark:border-white/[0.08] text-slate-900 dark:text-zinc-100 rounded-2xl p-5 shadow-sm shadow-slate-200/50 dark:shadow-lg dark:shadow-black/20 hover:border-slate-300 dark:hover:border-white/[0.16] hover:shadow-md transition-all flex flex-col justify-between h-full min-h-[165px] group"
+                className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-zinc-100 rounded-lg p-5 hover:border-slate-300 dark:hover:border-white/[0.16] transition-colors flex flex-col justify-between h-full min-h-[148px] group"
               >
-                <div className="flex justify-between items-start">
+                <div className="flex justify-between items-start gap-2">
                   <div>
-                    <p className="text-xs font-semibold tracking-tight text-slate-900 dark:text-zinc-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate max-w-[140px]">
+                    <p className="text-sm font-semibold tracking-tight text-slate-900 dark:text-zinc-100 truncate max-w-[180px]">
                       {card.title}
                     </p>
-                    <p className="text-[11px] text-slate-500 dark:text-zinc-400 font-normal mt-0.5">
-                      {isCredit ? "Cartão de Crédito" : isTicket ? "VA / VR Benefícios" : "Conta Corrente"}
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                      {isCredit ? "Cartão de crédito" : isTicket ? "Benefícios" : "Conta corrente"}
                     </p>
                   </div>
-                  <div className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/60 dark:border-white/[0.08] flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                    <Icon className="w-4 h-4" strokeWidth={1.75} />
-                  </div>
+                  <Icon className="w-4 h-4 text-slate-400 dark:text-zinc-500 shrink-0 mt-0.5" strokeWidth={1.75} />
                 </div>
 
-                <div className="mt-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
-                      {isCredit ? "Limite Disponível" : "Saldo Atual (Hoje)"}
-                    </span>
-                    {!isCredit && (
-                      <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/60 dark:border-emerald-500/20 px-1.5 py-0.5 rounded-md">
-                        Tempo Real
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xl font-semibold tracking-tight text-slate-900 dark:text-zinc-100 font-tnum tabular-nums mt-0.5">
+                <div className="mt-4">
+                  <span className="text-xs text-slate-500 dark:text-zinc-400 block">
+                    {isCredit ? "Limite disponível" : "Saldo atual"}
+                  </span>
+                  <p className="text-xl font-semibold tracking-[-0.025em] text-slate-900 dark:text-zinc-100 font-tnum tabular-nums mt-0.5">
                     <CurrencyValue value={saldoDisp} />
                   </p>
-                  {/* Badge de Pendente: Apenas para Cartões de Benefício */}
+                  {/* Indicador discreto de Pendente: Apenas para Cartões de Benefício */}
                   {isTicket && Number(card.totalPendenteProximoMes || 0) > 0 && (
-                    <div className="mt-1.5">
-                      <span className="bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-500/20 text-[10px] font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                        Pendente ({(() => {
-                          const curM = new Date().getMonth() + 1;
-                          const curY = selectedDashboardYear || new Date().getFullYear();
-                          const nextDate = new Date(curY, curM, 1);
-                          return nextDate.toLocaleDateString("pt-BR", { month: "short", year: "numeric" });
-                        })()}): <CurrencyValue value={card.totalPendenteProximoMes} />
+                    <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                      <span>
+                        Pendente: <CurrencyValue value={card.totalPendenteProximoMes} />
                       </span>
                     </div>
                   )}
                 </div>
 
-                <div className="mt-3 pt-1 flex items-center justify-between text-xs font-semibold">
+                <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-xs">
                   {isCredit ? (
                     <>
-                      <span className="text-slate-500 dark:text-zinc-400 text-[10px] uppercase tracking-wider font-medium">
-                        Fatura:
+                      <span className="text-slate-500 dark:text-zinc-400">
+                        Fatura atual
                       </span>
-                      <span className="text-xs font-semibold font-tnum tabular-nums text-rose-700 dark:text-rose-400">
+                      <span className="font-semibold font-tnum tabular-nums text-rose-600 dark:text-rose-400">
                         <CurrencyValue value={card.faturaAtual} />
                       </span>
                     </>
@@ -1723,12 +1624,13 @@ export function DashboardOverview() {
         return (
           <div
             onClick={() => !quickPaying && setQuickPayBill(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150"
+              className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
             >
+              <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden" />
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
                 <div className="flex items-center gap-2.5 min-w-0 pr-2">
                   <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200/60 dark:border-emerald-500/25 shrink-0">

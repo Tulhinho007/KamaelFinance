@@ -1,9 +1,8 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { ChevronLeft, ChevronRight, Calendar, Moon, Sun, Bell, Eye, EyeOff } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar, Eye, EyeOff } from "lucide-react";
 import { usePeriod } from "./period-context";
-import { useTheme } from "./theme-context";
 import { usePrivacyMode } from "./privacy-context";
 
 type PeriodHeaderProps = {
@@ -21,7 +20,7 @@ const MONTH_NAMES = [
 
 const YEARS_LIST = Array.from({ length: 11 }, (_, i) => 2020 + i);
 
-export function PeriodHeader({ title, tagline, badge, mode = "monthly", children }: PeriodHeaderProps) {
+export function PeriodHeader({ title, tagline, mode = "monthly", children }: PeriodHeaderProps) {
   const {
     selectedMonth,
     selectedYear,
@@ -34,7 +33,6 @@ export function PeriodHeader({ title, tagline, badge, mode = "monthly", children
     goToCurrentMonth,
     goToCurrentYear,
   } = usePeriod();
-  const { theme, toggleTheme } = useTheme();
   const { isPrivate, togglePrivacy } = usePrivacyMode();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -67,71 +65,69 @@ export function PeriodHeader({ title, tagline, badge, mode = "monthly", children
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 select-none relative">
-      {/* 
-        BREAKPOINTS RESPONSIVOS PARA HEADER DE PERÍODO:
-        - Mobile (< 640px): flex-col com botões ocupando a largura adequada
-        - Tablet / Desktop (>= 768px): flex-row com alinhamento horizontal
-      */}
-      
-      {/* 1. Título e Tagline */}
+      {/* 1. Título limpo direto no canvas (sem pílulas redundantes) */}
       <div>
         <div className="flex items-center gap-2.5 flex-wrap">
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.025em]">
             {title}
           </h1>
-          {badge && (
-            <span className="bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/60 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 font-semibold text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-              {badge}
-            </span>
-          )}
           {children}
         </div>
-        {tagline && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">{tagline}</p>}
+        {tagline && (
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+            {tagline}
+          </p>
+        )}
       </div>
 
-      {/* 2. Seletor de Período executivo */}
-      <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap w-full sm:w-auto justify-between sm:justify-start" ref={dropdownRef}>
-        <div className="flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-1 rounded-xl shadow-xs text-slate-700 dark:text-slate-300 text-xs font-semibold relative flex-1 sm:flex-initial max-w-full">
-          <button 
+      {/* 2. Controles de Período e Privacidade alinhados à direita */}
+      <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap w-full sm:w-auto justify-between sm:justify-end" ref={dropdownRef}>
+        <div className="flex items-center justify-between bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] p-0.5 rounded-md text-slate-700 dark:text-zinc-300 text-xs font-medium relative flex-1 sm:flex-initial max-w-full">
+          <button
+            type="button"
             onClick={isAnnual ? prevYear : prevMonth}
-            className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+            className="hover:text-slate-950 dark:hover:text-zinc-100 transition-colors min-w-[34px] min-h-[34px] flex items-center justify-center rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer shrink-0"
             aria-label={isAnnual ? "Ano Anterior" : "Mês Anterior"}
             title={isAnnual ? "Ano Anterior" : "Mês Anterior"}
           >
-            <ChevronLeft className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+            <ChevronLeft className="w-4 h-4 text-slate-500 dark:text-zinc-400" />
           </button>
-          
-          <span className="uppercase tracking-wider px-2 sm:px-3 font-bold text-slate-900 dark:text-slate-100 min-w-[70px] sm:min-w-[100px] text-center text-xs truncate">
+
+          <span className="px-2 sm:px-3 font-medium text-slate-900 dark:text-zinc-100 min-w-[90px] sm:min-w-[116px] text-center text-xs truncate">
             {isAnnual ? selectedYear : `${monthLabel} ${selectedYear}`}
           </span>
-          
-          <button 
+
+          <button
+            type="button"
             onClick={isAnnual ? nextYear : nextMonth}
-            className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+            className="hover:text-slate-950 dark:hover:text-zinc-100 transition-colors min-w-[34px] min-h-[34px] flex items-center justify-center rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer shrink-0"
             aria-label={isAnnual ? "Próximo Ano" : "Próximo Mês"}
             title={isAnnual ? "Próximo Ano" : "Próximo Mês"}
           >
-            <ChevronRight className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+            <ChevronRight className="w-4 h-4 text-slate-500 dark:text-zinc-400" />
           </button>
 
-          <button 
+          <button
+            type="button"
             onClick={() => setDropdownOpen(!dropdownOpen)}
-            className={`min-w-[38px] min-h-[38px] flex items-center justify-center border-l border-slate-200 dark:border-slate-800 ml-1 transition-colors rounded-r-lg cursor-pointer shrink-0 ${
-              dropdownOpen ? "text-indigo-600 dark:text-indigo-400" : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            className={`min-w-[34px] min-h-[34px] flex items-center justify-center border-l border-slate-200 dark:border-white/[0.08] ml-0.5 transition-colors rounded-r cursor-pointer shrink-0 ${
+              dropdownOpen
+                ? "text-slate-900 dark:text-zinc-100 bg-slate-100 dark:bg-zinc-800"
+                : "text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200"
             }`}
             aria-label={isAnnual ? "Escolher Ano" : "Escolher Período"}
             title={isAnnual ? "Escolher Ano" : "Escolher Período"}
           >
-            <Calendar className="w-4 h-4" />
+            <Calendar className="w-3.5 h-3.5" />
           </button>
 
           {/* Dropdown de Calendário / Ano */}
           {dropdownOpen && (
-            <div className="absolute top-full right-0 mt-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 shadow-xl z-50 w-[min(calc(100vw-32px),20rem)] flex flex-col gap-3">
+            <div className="absolute top-full right-0 mt-1.5 bg-white dark:bg-zinc-950 rounded-lg border border-slate-200 dark:border-white/[0.1] p-3.5 shadow-lg z-50 w-[min(calc(100vw-32px),19rem)] flex flex-col gap-3">
               {isAnnual ? (
                 <>
-                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider pb-1 border-b border-slate-100 dark:border-slate-800">
-                    Selecione o Ano
+                  <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider pb-1 border-b border-slate-100 dark:border-white/[0.06]">
+                    Selecione o ano
                   </span>
                   <div className="grid grid-cols-3 gap-1.5">
                     {YEARS_LIST.map((y) => {
@@ -144,10 +140,10 @@ export function PeriodHeader({ title, tagline, badge, mode = "monthly", children
                             handleSelectYear(y);
                             setDropdownOpen(false);
                           }}
-                          className={`min-h-[38px] flex items-center justify-center rounded-lg font-semibold text-xs text-center transition-all cursor-pointer ${
+                          className={`min-h-[36px] flex items-center justify-center rounded-md font-medium text-xs text-center transition-colors cursor-pointer ${
                             isSelected
-                              ? "bg-indigo-600 text-white shadow-xs font-bold"
-                              : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+                              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-semibold"
+                              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
                           }`}
                         >
                           {y}
@@ -158,12 +154,14 @@ export function PeriodHeader({ title, tagline, badge, mode = "monthly", children
                 </>
               ) : (
                 <>
-                  <div className="flex justify-between items-center pb-2.5 border-b border-slate-100 dark:border-slate-800">
-                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Ano Selecionado</span>
+                  <div className="flex justify-between items-center pb-2.5 border-b border-slate-100 dark:border-white/[0.06]">
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
+                      Ano
+                    </span>
                     <select
                       value={selectedYear}
                       onChange={(e) => handleSelectYear(Number(e.target.value))}
-                      className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      className="bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] text-slate-900 dark:text-zinc-100 font-medium text-xs rounded-md px-2.5 py-1 focus:outline-none"
                     >
                       {YEARS_LIST.map((y) => (
                         <option key={y} value={y}>{y}</option>
@@ -182,10 +180,10 @@ export function PeriodHeader({ title, tagline, badge, mode = "monthly", children
                             handleSelectMonth(i);
                             setDropdownOpen(false);
                           }}
-                          className={`min-h-[38px] flex items-center justify-center rounded-lg font-semibold text-xs text-center transition-all cursor-pointer ${
+                          className={`min-h-[36px] flex items-center justify-center rounded-md font-medium text-xs text-center transition-colors cursor-pointer ${
                             isSelected
-                              ? "bg-indigo-600 text-white shadow-xs font-bold"
-                              : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+                              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-semibold"
+                              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
                           }`}
                         >
                           {name.substring(0, 3)}
@@ -199,40 +197,27 @@ export function PeriodHeader({ title, tagline, badge, mode = "monthly", children
           )}
         </div>
 
-        <button 
+        <button
+          type="button"
           onClick={isAnnual ? goToCurrentYear : goToCurrentMonth}
-          className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3 min-h-[44px] flex items-center justify-center rounded-xl shadow-xs transition-colors text-xs font-semibold tracking-wide uppercase shrink-0 cursor-pointer whitespace-nowrap"
+          className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-100 px-3 h-[38px] flex items-center justify-center rounded-md transition-colors text-xs font-medium shrink-0 cursor-pointer whitespace-nowrap"
         >
-          {isAnnual ? "Ano Atual" : "Mês Atual"}
+          {isAnnual ? "Ano atual" : "Mês atual"}
         </button>
-      </div>
 
-      {/* 3. Ações e Status */}
-      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={togglePrivacy}
           title={isPrivate ? "Mostrar valores (Modo Privacidade ativo)" : "Ocultar valores (Modo Privacidade)"}
-          className={`p-2 rounded-xl border shadow-xs transition-all cursor-pointer flex items-center justify-center ${
+          className={`h-[38px] w-[38px] rounded-md border transition-colors cursor-pointer hidden sm:flex items-center justify-center shrink-0 ${
             isPrivate
-              ? "bg-amber-500/15 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25"
-              : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              ? "bg-amber-50 dark:bg-amber-500/15 border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-400"
+              : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-white/[0.1] text-slate-500 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
           }`}
         >
           {isPrivate ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
         </button>
-
-        <button type="button" className="hidden sm:flex p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 shadow-xs hover:bg-slate-50 dark:hover:bg-slate-800 relative transition-colors cursor-pointer">
-          <Bell className="w-4 h-4" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-indigo-600 rounded-full border border-white dark:border-slate-900"></span>
-        </button>
-
-        <span className="hidden sm:inline-block bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 font-bold text-[10px] px-3 py-2 rounded-xl uppercase tracking-widest shadow-xs">
-          EXECUTIVE
-        </span>
       </div>
-
     </div>
   );
 }
-

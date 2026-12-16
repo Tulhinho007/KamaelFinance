@@ -12,6 +12,7 @@ export interface CurrencyValueProps {
   showSign?: boolean;
   title?: string;
   allowPrivate?: boolean;
+  subtleCents?: boolean;
 }
 
 export function formatBRL(amount: number): string {
@@ -30,6 +31,7 @@ export function CurrencyValue({
   showSign = false,
   title,
   allowPrivate = true,
+  subtleCents = true,
 }: CurrencyValueProps) {
   const { isPrivate } = usePrivacyMode();
 
@@ -47,7 +49,7 @@ export function CurrencyValue({
     );
   }
 
-  let formatted = isValidNum ? formatBRL(Math.abs(num)) : `${currencyPrefix} 0,00`;
+  const formatted = isValidNum ? formatBRL(Math.abs(num)) : `${currencyPrefix} 0,00`;
 
   let signPrefix = prefix;
   if (showSign && isValidNum) {
@@ -60,8 +62,22 @@ export function CurrencyValue({
     signPrefix = `- ${prefix}`;
   }
 
+  const commaIndex = subtleCents ? formatted.lastIndexOf(",") : -1;
+
+  if (commaIndex !== -1) {
+    const integerPart = formatted.slice(0, commaIndex);
+    const centsPart = formatted.slice(commaIndex);
+    return (
+      <span className={`tabular-nums ${className}`} title={title}>
+        {signPrefix}
+        {integerPart}
+        <span className="text-[0.82em] font-medium opacity-55">{centsPart}</span>
+      </span>
+    );
+  }
+
   return (
-    <span className={className} title={title}>
+    <span className={`tabular-nums ${className}`} title={title}>
       {signPrefix}{formatted}
     </span>
   );

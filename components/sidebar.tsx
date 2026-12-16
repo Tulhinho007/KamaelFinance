@@ -153,22 +153,19 @@ export function Sidebar() {
         href={href}
         prefetch={false}
         onClick={() => setIsMobileOpen(false)}
-        className={`relative flex items-center gap-3 px-3.5 py-2.5 text-xs rounded-xl transition-all duration-150 ${
+        className={`flex items-center gap-2.5 px-3 py-1.5 text-[13px] rounded-md transition-colors duration-150 ${
           active
-            ? "bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100/80 shadow-2xs dark:bg-indigo-600/15 dark:text-indigo-400 dark:border-indigo-500/20"
-            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium border border-transparent dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-900/60"
+            ? "bg-slate-100 text-slate-950 font-medium dark:bg-zinc-800/90 dark:text-zinc-50"
+            : "text-slate-600 hover:text-slate-950 hover:bg-slate-50 font-normal dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-900/70"
         }`}
       >
-        {active && (
-          <span className="absolute left-1 top-1/2 -translate-y-1/2 w-1 h-4 bg-indigo-600 dark:bg-indigo-500 rounded-full" />
-        )}
         <Icon
           className={`w-4 h-4 flex-shrink-0 transition-colors ${
-            active ? "text-indigo-600 dark:text-indigo-400" : "text-slate-400 dark:text-zinc-500"
+            active ? "text-slate-900 dark:text-zinc-100" : "text-slate-400 dark:text-zinc-500"
           }`}
           strokeWidth={1.75}
         />
-        <span className={active ? "font-semibold text-slate-900 dark:text-zinc-100" : ""}>{label}</span>
+        <span>{label}</span>
       </Link>
     );
   };
@@ -188,7 +185,7 @@ export function Sidebar() {
           setIsMobileOpen(false);
           openCommandPalette();
         }}
-        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs text-slate-500 dark:text-zinc-400 bg-slate-50 hover:bg-slate-100 dark:bg-zinc-900/80 dark:hover:bg-zinc-800/80 border border-slate-200/80 dark:border-white/[0.08] transition-colors cursor-pointer"
+        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs text-slate-500 dark:text-zinc-400 bg-slate-50 hover:bg-slate-100 dark:bg-zinc-900/80 dark:hover:bg-zinc-800/80 border border-slate-200 dark:border-white/[0.08] transition-colors cursor-pointer"
         title="Abrir busca rápida (Ctrl+K)"
       >
         <span className="flex items-center gap-2">
@@ -248,12 +245,12 @@ export function Sidebar() {
           onClick={() => setIsMobileOpen(false)}
           className="flex-1 min-w-0 flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-zinc-900/60 transition-colors duration-150 group"
         >
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center font-bold text-xs shadow-sm shadow-indigo-500/25 flex-shrink-0">
+          <div className="w-7 h-7 rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center font-semibold text-xs flex-shrink-0">
             {initials}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold text-slate-900 dark:text-zinc-100 truncate">{userName}</p>
-            <p className="text-[10px] font-medium text-slate-400 dark:text-zinc-500 truncate">Conta Executiva</p>
+            <p className="text-xs font-medium text-slate-900 dark:text-zinc-100 truncate">{userName}</p>
+            <p className="text-[11px] text-slate-400 dark:text-zinc-500 truncate">Minha conta</p>
           </div>
         </Link>
         <button
@@ -300,28 +297,53 @@ export function Sidebar() {
           </button>
 
           <Link href="/" prefetch={false} className="flex items-center gap-2">
-            <div className="bg-gradient-to-br from-indigo-500 to-violet-600 p-1.5 rounded-lg text-white shadow-sm shadow-indigo-500/25 flex items-center justify-center">
+            <div className="bg-zinc-900 dark:bg-zinc-100 p-1.5 rounded-md text-white dark:text-zinc-950 flex items-center justify-center">
               <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
             </div>
             <span className="font-semibold text-slate-900 dark:text-zinc-100 text-sm tracking-tight">
-              Kamael <span className="font-medium text-zinc-400 dark:text-zinc-500">Finance</span>
+              Kamael <span className="font-normal text-slate-500 dark:text-zinc-400">Finance</span>
             </span>
           </Link>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <button
+            type="button"
+            onClick={() => openCommandPalette()}
+            title="Busca rápida"
+            aria-label="Busca rápida"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={theme === "dark" ? "Alternar para Modo Claro" : "Alternar para Modo Escuro"}
+            aria-label="Alternar Tema"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer"
+          >
+            {theme === "dark" ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+          </button>
+          <button
+            type="button"
             onClick={togglePrivacy}
             title={isPrivate ? "Mostrar valores" : "Ocultar valores"}
-            className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
+            aria-label="Alternar Modo Privacidade"
+            className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
               isPrivate ? "text-amber-400 bg-amber-400/10" : "text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-900"
             }`}
           >
             {isPrivate ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
           </button>
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center font-bold text-xs">
+          <Link
+            href="/configuracoes"
+            prefetch={false}
+            className="w-8 h-8 ml-0.5 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center font-bold text-xs shrink-0"
+            title="Configurações do perfil"
+          >
             {initials}
-          </div>
+          </Link>
         </div>
       </header>
 
@@ -338,18 +360,13 @@ export function Sidebar() {
 
           <aside className="relative w-72 max-w-[85vw] bg-white dark:bg-[#09090b] border-r border-slate-200 dark:border-white/[0.06] h-[100dvh] pb-[env(safe-area-inset-bottom)] flex flex-col z-10 shadow-2xl animate-in slide-in-from-left duration-200">
             <div className="h-16 pt-[env(safe-area-inset-top)] flex items-center justify-between px-5 border-b border-slate-100 dark:border-white/[0.06]">
-              <div className="flex items-center gap-3">
-                <div className="bg-gradient-to-br from-indigo-500 to-violet-600 p-2 rounded-xl text-white shadow-sm shadow-indigo-500/25 flex items-center justify-center">
+              <div className="flex items-center gap-2.5">
+                <div className="bg-zinc-900 dark:bg-zinc-100 p-1.5 rounded-md text-white dark:text-zinc-950 flex items-center justify-center">
                   <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
                 </div>
-                <div>
-                  <span className="font-semibold text-slate-900 dark:text-zinc-100 text-sm block tracking-tight">
-                    Kamael <span className="font-medium text-zinc-400 dark:text-zinc-500">Finance</span>
-                  </span>
-                  <span className="text-[9px] font-semibold text-indigo-500 dark:text-indigo-400 uppercase tracking-[0.15em] block -mt-0.5">
-                    Enterprise
-                  </span>
-                </div>
+                <span className="font-semibold text-slate-900 dark:text-zinc-100 text-sm tracking-tight">
+                  Kamael <span className="font-normal text-slate-500 dark:text-zinc-400">Finance</span>
+                </span>
               </div>
 
               <button
@@ -371,19 +388,14 @@ export function Sidebar() {
         BREAKPOINT RESPONSIVO: DESKTOP SIDEBAR FIXA (> 1024px / lg)
         Menu lateral permanente e fixo para monitores e desktops
       */}
-      <aside className="hidden lg:flex w-64 bg-white dark:bg-[#09090b] border-r border-slate-200/80 dark:border-white/[0.06] h-screen fixed left-0 top-0 flex-col z-30 shadow-[1px_0_12px_rgba(0,0,0,0.03)]">
-        <div className="h-16 flex items-center px-5 border-b border-slate-100 dark:border-white/[0.06] gap-3">
-          <div className="bg-gradient-to-br from-indigo-500 to-violet-600 p-2 rounded-xl text-white shadow-sm shadow-indigo-500/25 flex items-center justify-center flex-shrink-0">
+      <aside className="hidden lg:flex w-64 bg-white dark:bg-[#09090b] border-r border-slate-200 dark:border-white/[0.08] h-screen fixed left-0 top-0 flex-col z-30">
+        <div className="h-14 flex items-center px-4 border-b border-slate-100 dark:border-white/[0.06] gap-2.5">
+          <div className="bg-zinc-900 dark:bg-zinc-100 p-1.5 rounded-md text-white dark:text-zinc-950 flex items-center justify-center flex-shrink-0">
             <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
           </div>
-          <div>
-            <span className="font-semibold text-slate-900 dark:text-zinc-100 text-sm block tracking-tight">
-              Kamael <span className="font-medium text-zinc-400 dark:text-zinc-500">Finance</span>
-            </span>
-            <span className="text-[9px] font-semibold text-indigo-500 dark:text-indigo-400 uppercase tracking-[0.15em] block -mt-0.5">
-              Enterprise
-            </span>
-          </div>
+          <span className="font-semibold text-slate-900 dark:text-zinc-100 text-sm tracking-tight">
+            Kamael <span className="font-normal text-slate-500 dark:text-zinc-400">Finance</span>
+          </span>
         </div>
 
         {navigationContent}

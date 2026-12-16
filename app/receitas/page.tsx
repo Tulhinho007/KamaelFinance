@@ -160,9 +160,9 @@ function RevenueAnalytics({ list }: { list: Revenue[] }) {
 
   if (categoriesData.length === 0 || total === 0) {
     return (
-      <div className="card-glow flex flex-col items-center justify-center py-8 text-center bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] rounded-2xl">
-        <PieChart className="w-8 h-8 text-slate-500 mb-2" />
-        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+      <div className="flex flex-col items-center justify-center py-8 text-center bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg">
+        <PieChart className="w-7 h-7 text-slate-400 dark:text-zinc-500 mb-2" />
+        <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
           Nenhuma receita registrada neste mês para exibir no gráfico.
         </p>
       </div>
@@ -189,48 +189,45 @@ function RevenueAnalytics({ list }: { list: Revenue[] }) {
   const hasMultipleCategories = categoriesData.length >= 2;
 
   return (
-    <div className="card-glow p-5 sm:p-6 bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] rounded-2xl shadow-sm dark:shadow-lg dark:shadow-black/20 space-y-4">
+    <div className="p-5 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg space-y-4">
       {/* 1. Barra Comparativa Linear Horizontal (Recebido vs Pendente) */}
       <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 dark:border-white/[0.06] pb-2">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-emerald-500" />
-            <span className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
-              Comparativo de Realização Financeira
-            </span>
-          </div>
-          <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400">
-            Total Previsto: <strong className="text-slate-900 dark:text-zinc-100 font-tnum"><CurrencyValue value={total} /></strong>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 dark:border-white/[0.06] pb-2.5">
+          <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+            Comparativo de realização
+          </span>
+          <span className="text-xs text-slate-500 dark:text-zinc-400">
+            Total previsto: <strong className="text-slate-900 dark:text-zinc-100 font-semibold tabular-nums"><CurrencyValue value={total} /></strong>
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Barra Recebido */}
-          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
+          <div className="p-3 rounded-lg bg-slate-50/70 dark:bg-zinc-950/50 border border-slate-200/80 dark:border-white/[0.06] space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
-                <span className="font-bold text-slate-700 dark:text-slate-300">Recebido:</span>
-                <span className="font-black text-emerald-600 dark:text-emerald-400 font-tnum"><CurrencyValue value={totalReceived} /></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                <span className="font-medium text-slate-600 dark:text-zinc-300">Recebido:</span>
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums"><CurrencyValue value={totalReceived} /></span>
               </div>
-              <span className="font-black text-emerald-600 dark:text-emerald-400 font-tnum text-xs">{pctReceived}%</span>
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums text-xs">{pctReceived}%</span>
             </div>
-            <div className="w-full bg-slate-200 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
+            <div className="w-full bg-slate-200/80 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
               <div className="h-full bg-emerald-500 rounded-full transition-all duration-500" style={{ width: `${pctReceived}%` }} />
             </div>
           </div>
 
           {/* Barra Pendente */}
-          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
+          <div className="p-3 rounded-lg bg-slate-50/70 dark:bg-zinc-950/50 border border-slate-200/80 dark:border-white/[0.06] space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
-                <span className="font-bold text-slate-700 dark:text-slate-300">Pendente:</span>
-                <span className="font-black text-amber-600 dark:text-amber-400 font-tnum"><CurrencyValue value={totalPending} /></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                <span className="font-medium text-slate-600 dark:text-zinc-300">Pendente:</span>
+                <span className="font-semibold text-amber-600 dark:text-amber-400 tabular-nums"><CurrencyValue value={totalPending} /></span>
               </div>
-              <span className="font-black text-amber-600 dark:text-amber-400 font-tnum text-xs">{pctPending}%</span>
+              <span className="font-semibold text-amber-600 dark:text-amber-400 tabular-nums text-xs">{pctPending}%</span>
             </div>
-            <div className="w-full bg-slate-200 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
+            <div className="w-full bg-slate-200/80 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
               <div className="h-full bg-amber-500 rounded-full transition-all duration-500" style={{ width: `${pctPending}%` }} />
             </div>
           </div>
@@ -693,38 +690,34 @@ export default function ReceitasPage() {
 
       {/* ── 1. HEADER GLOBAL ─────────────────────────────────────────────────── */}
       <PeriodHeader 
-        title="Entradas & Receitas" 
-        tagline="Controle e otimize as fontes de liquidez do Kamael Finance." 
-        badge="Gestão" 
+        title="Entradas e receitas" 
+        tagline="Controle as fontes de liquidez e recebimentos do período." 
       />
 
       {/* ── 2. CARDS KPI NO TOPO (RESUMO FINANCEIRO) ───────────────────────── */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
         <MetricKpiCard
-          label="Receita Total Prevista"
+          label="Receita total prevista"
           value={brl(totalPrevisto)}
-          subtext="Mês Atual · Entradas Consolidadas"
+          subtext="Entradas consolidadas no período"
           variant="neutral"
           icon={Coins}
-          badge={{ text: "+5.2% vs mês anterior", variant: "success" }}
         />
 
         <MetricKpiCard
-          label="Total Recebido"
+          label="Total recebido"
           value={brl(totalReceived)}
-          subtext="Liquidado em Conta"
+          subtext="Valor já liquidado em conta"
           variant="success"
           icon={CheckCircle2}
-          badge={{ text: "Entradas Confirmadas", variant: "success" }}
         />
 
         <MetricKpiCard
-          label="A Receber / Pendente"
+          label="A receber"
           value={brl(totalPending)}
-          subtext="Aguardando Liquidação"
+          subtext="Entradas pendentes de liquidação"
           variant="warning"
           icon={Clock}
-          badge={{ text: "A Receber no Prazo", variant: "warning" }}
         />
       </section>
 
@@ -732,38 +725,38 @@ export default function ReceitasPage() {
       <RevenueAnalytics list={walletFilteredRevenues} />
 
       {/* ── 4. BARRA DE BUSCA, FILTROS E AÇÕES ──────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         
         {/* Busca + Dropdowns */}
-        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 w-full md:w-auto">
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 w-full md:w-auto">
           <div className="relative flex items-center w-full sm:w-auto">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5" />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3" />
             <input
               type="text"
               list="descricoes-sugestoes"
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
               placeholder="Buscar receitas..."
-              className="pl-10 pr-4 py-2.5 text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] rounded-2xl shadow-2xs text-slate-800 dark:text-white placeholder-slate-400 w-full sm:w-60 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-indigo-500"
+              className="pl-8 pr-3 py-2 text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-800 dark:text-zinc-100 placeholder-slate-400 w-full sm:w-56 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => { setStatusFilter(e.target.value as any); setCurrentPage(1); }}
-            className="w-full sm:w-auto px-3.5 py-2.5 text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] rounded-2xl shadow-2xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-indigo-500 cursor-pointer"
+            className="w-full sm:w-auto px-3 py-2 text-xs font-medium bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 cursor-pointer"
           >
-            <option value="ALL">Todos os Status</option>
+            <option value="ALL">Todos os status</option>
             <option value="RECEIVED">Status: Recebido</option>
-            <option value="PENDING">Status: A Receber (Pendente)</option>
+            <option value="PENDING">Status: A receber</option>
           </select>
 
           <select
             value={categoryFilter}
             onChange={(e) => { setCategoryFilter(e.target.value); setCurrentPage(1); }}
-            className="w-full sm:w-auto px-3.5 py-2.5 text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] rounded-2xl shadow-2xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-indigo-500 cursor-pointer"
+            className="w-full sm:w-auto px-3 py-2 text-xs font-medium bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 cursor-pointer"
           >
-            <option value="ALL">Todas as Categorias</option>
+            <option value="ALL">Todas as categorias</option>
             {CATEGORIES_LIST.map(cat => (
               <option key={cat} value={cat}>{cat}</option>
             ))}
@@ -772,9 +765,9 @@ export default function ReceitasPage() {
           <select
             value={walletFilter}
             onChange={(e) => { setWalletFilter(e.target.value); setCurrentPage(1); }}
-            className="w-full sm:w-auto px-3.5 py-2.5 text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] rounded-2xl shadow-2xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-indigo-500 cursor-pointer"
+            className="w-full sm:w-auto px-3 py-2 text-xs font-medium bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 cursor-pointer"
           >
-            <option value="ALL">Todas as Contas</option>
+            <option value="ALL">Todas as contas</option>
             {wallets.map(w => (
               <option key={w.id} value={w.id}>{w.bankName || w.title}</option>
             ))}
@@ -782,22 +775,22 @@ export default function ReceitasPage() {
         </div>
 
         {/* Botão Exportar CSV & Botão Nova Receita */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
           <button
             onClick={() => exportRevenuesCSV(filteredRevenues, selectedMonth, selectedYear)}
-            className="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-300 dark:border-white/[0.1] text-slate-700 dark:text-slate-200 px-4 py-2.5 rounded-2xl font-extrabold text-xs shadow-2xs transition-all cursor-pointer"
+            className="flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200 dark:border-white/[0.1] text-slate-700 dark:text-zinc-200 px-3 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer"
             title="Exportar receitas em CSV"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <FileSpreadsheet className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" />
             <span>Exportar CSV</span>
           </button>
 
           <button 
             onClick={openCreateModal}
-            className="btn-primary-glow px-5 py-2.5 text-xs tracking-wider flex items-center justify-center gap-1.5"
+            className="inline-flex items-center justify-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-3.5 py-2 rounded-md text-xs font-medium transition-colors cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-white" />
-            <span>NOVA RECEITA</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>Nova receita</span>
           </button>
         </div>
 
@@ -805,8 +798,8 @@ export default function ReceitasPage() {
 
       {/* ── 5. PAINEL DE AÇÕES EM LOTE (BULK ACTIONS BAR) ──────────────────────── */}
       {selectedIds.length > 0 && (
-        <div className="bg-emerald-950/90 border border-emerald-500/30 text-white p-4 rounded-2xl shadow-xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 duration-150 backdrop-blur-md">
-          <span className="text-xs font-black flex items-center gap-2">
+        <div className="bg-zinc-900 dark:bg-zinc-800 border border-zinc-800 dark:border-white/[0.1] text-white p-3.5 rounded-lg flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 duration-150">
+          <span className="text-xs font-medium flex items-center gap-2">
             <Check className="w-4 h-4 text-emerald-400" />
             {selectedIds.length} receita(s) selecionada(s)
           </span>
@@ -814,21 +807,21 @@ export default function ReceitasPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handleBulkMarkAsReceived}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs"
+              className="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              Marcar como Recebido
+              Marcar como recebido
             </button>
             <button
               onClick={handleBulkDelete}
-              className="bg-rose-600 hover:bg-rose-500 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs"
+              className="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              Excluir Selecionados
+              Excluir selecionados
             </button>
             <button
               onClick={() => setSelectedIds([])}
-              className="text-slate-400 hover:text-white p-1 ml-auto sm:ml-2"
+              className="text-zinc-400 hover:text-white p-1 ml-auto sm:ml-2 cursor-pointer"
               title="Cancelar seleção"
             >
               <X className="w-4 h-4" />
@@ -838,12 +831,12 @@ export default function ReceitasPage() {
       )}
 
       {/* ── 6. TABELA DE RECEITAS (DESKTOP) & LISTA DE CARDS (MOBILE) ────────── */}
-      <section className="card-glow p-4 sm:p-6 flex flex-col gap-4 bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] shadow-sm dark:shadow-lg dark:shadow-black/20 rounded-2xl">
+      <section className="p-4 sm:p-5 flex flex-col gap-4 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg">
         {/* 1. Visão Desktop/Tablet Médio: Tabela Tradicional */}
         <div className="hidden md:block overflow-x-auto w-full max-w-full">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-slate-600 dark:text-slate-300 font-bold text-xs uppercase tracking-wider border-b border-slate-200 dark:border-white/[0.08]">
+              <tr className="text-left text-slate-400 dark:text-zinc-500 font-medium text-[11px] uppercase tracking-wider border-b border-slate-200 dark:border-white/[0.06]">
                 <th className="px-3 py-3 w-10 text-center">
                   <input
                     type="checkbox"

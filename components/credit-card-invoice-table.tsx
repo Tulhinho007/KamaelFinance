@@ -15,6 +15,7 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { isTransactionEstorno } from "@/lib/invoice-utils";
+import { CurrencyValue } from "@/components/currency-value";
 
 export interface CreditCardTransaction {
   id: string;
@@ -777,7 +778,7 @@ export function CreditCardInvoiceTable({
                                 : "text-slate-900 dark:text-white"
                             }`}
                           >
-                            {isEstorno ? `- ${formatBRL(tx.amount)}` : formatBRL(tx.amount)}
+                            {isEstorno ? <CurrencyValue value={tx.amount} prefix="- " /> : <CurrencyValue value={tx.amount} />}
                           </span>
                         </div>
                       </div>

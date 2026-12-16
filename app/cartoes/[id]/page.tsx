@@ -959,7 +959,7 @@ export default function CartaoDetailPage() {
           title={isBank ? (cardData.title.toLowerCase().includes("conta") ? cardData.title : `${cardData.bankName || cardData.title} — Conta Corrente`) : cardData.title}
           tagline={isBank ? undefined : `Gerencie as movimentações e extrato de ${cardData.title}`}
         />
-        <div className="flex flex-wrap items-center gap-2 mt-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-1 text-xs text-slate-500 dark:text-zinc-400">
           {isCredit && (() => {
             const statusInfo = getInvoiceStatusInfo(
               impactoMes,
@@ -968,46 +968,44 @@ export default function CartaoDetailPage() {
               (cardData as any).vencimentoStr
             );
 
-            if (statusInfo.status === "zerada") {
-              return (
-                <span className="text-xs font-semibold text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-white/[0.08] px-3 py-1 rounded-full flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" /> Sem Fatura Pendente
-                </span>
-              );
-            }
-            if (statusInfo.status === "paga") {
-              return (
-                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/25 px-3 py-1 rounded-full flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Fatura Paga
-                </span>
-              );
-            }
-            if (statusInfo.status === "vencida") {
-              return (
-                <span className="text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/25 px-3 py-1 rounded-full flex items-center gap-1.5">
-                  <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" /> Fatura Vencida
-                </span>
-              );
-            }
+            const dotClass =
+              statusInfo.status === "paga"
+                ? "bg-emerald-500"
+                : statusInfo.status === "vencida"
+                ? "bg-rose-500"
+                : statusInfo.status === "zerada"
+                ? "bg-slate-400"
+                : "bg-amber-500";
+
+            const label =
+              statusInfo.status === "zerada"
+                ? "Sem fatura pendente"
+                : statusInfo.status === "paga"
+                ? "Fatura paga"
+                : statusInfo.status === "vencida"
+                ? "Fatura vencida"
+                : "Aguardando pagamento";
+
             return (
-              <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/25 px-3 py-1 rounded-full flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Aguardando Pagamento
+              <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-zinc-200">
+                <span className={`w-1.5 h-1.5 rounded-full ${dotClass}`} />
+                {label}
               </span>
             );
           })()}
           {!isBank && cardData.holder && (
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300 bg-slate-100/90 dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] px-3 py-1 rounded-full flex items-center gap-1.5">
-              <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase">Titular:</span> {cardData.holder}
+            <span>
+              Titular: <strong className="font-medium text-slate-700 dark:text-zinc-200">{cardData.holder}</strong>
             </span>
           )}
           {!isBank && cardData.agencia && (
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300 bg-slate-100/90 dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] px-3 py-1 rounded-full flex items-center gap-1.5">
-              <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase">Agência:</span> {cardData.agencia}
+            <span>
+              Agência: <strong className="font-medium text-slate-700 dark:text-zinc-200 tabular-nums">{cardData.agencia}</strong>
             </span>
           )}
           {!isBank && cardData.conta && (
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300 bg-slate-100/90 dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] px-3 py-1 rounded-full flex items-center gap-1.5">
-              <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase">Conta:</span> {cardData.conta}
+            <span>
+              Conta: <strong className="font-medium text-slate-700 dark:text-zinc-200 tabular-nums">{cardData.conta}</strong>
             </span>
           )}
         </div>
@@ -1019,18 +1017,18 @@ export default function CartaoDetailPage() {
           <>
             <button
               onClick={() => { setFormLimit(""); setModalType("limit"); }}
-              className="w-full sm:w-auto px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-white/[0.1] text-xs font-semibold rounded-xl shadow-2xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full sm:w-auto px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-white/[0.1] text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Settings className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" />
-              Ajustar Limite
+              Ajustar limite
             </button>
 
             <button
               onClick={openDatesModal}
-              className="w-full sm:w-auto px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-white/[0.1] text-xs font-semibold rounded-xl shadow-2xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full sm:w-auto px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-white/[0.1] text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Calendar className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
-              Ajustar Datas
+              <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" />
+              Ajustar datas
             </button>
 
             {isInvoicePaid ? (
@@ -1047,29 +1045,29 @@ export default function CartaoDetailPage() {
                     showAlert("Erro ao desfazer pagamento.", { variant: "error" });
                   }
                 }}
-                className="w-full sm:w-auto px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-400 dark:hover:bg-emerald-500/25 text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full sm:w-auto px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-emerald-700 dark:bg-zinc-900 dark:border-white/[0.1] dark:text-emerald-400 dark:hover:bg-zinc-800 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 title="Clique para desfazer pagamento da fatura"
               >
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                Fatura Paga
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Fatura paga
               </button>
             ) : (
               <button
                 disabled={impactoMes <= 0}
                 onClick={() => setPayInvoiceModalOpen(true)}
-                className="w-full sm:w-auto px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-400 dark:hover:bg-emerald-500/25 disabled:opacity-45 disabled:cursor-not-allowed text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full sm:w-auto px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 dark:bg-zinc-900 dark:border-white/[0.1] dark:text-zinc-200 dark:hover:bg-zinc-800 disabled:opacity-45 disabled:cursor-not-allowed text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <CheckCircle2 className="w-4 h-4" />
-                Pagar Fatura
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                Pagar fatura
               </button>
             )}
 
             <button
               onClick={() => setPurchaseModalOpen(true)}
-              className="w-full sm:w-auto px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm shadow-indigo-600/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full sm:w-auto px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              Nova Compra
+              <Plus className="w-3.5 h-3.5" />
+              Nova compra
             </button>
           </>
         ) : isBank ? null : (
@@ -1077,10 +1075,10 @@ export default function CartaoDetailPage() {
             <div className="relative">
               <button 
                 onClick={() => setActionDropdownOpen(!actionDropdownOpen)}
-                className="w-full sm:w-auto px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Plus className="w-4 h-4" />
-                + Nova Transação
+                <Plus className="w-3.5 h-3.5" />
+                Nova transação
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${actionDropdownOpen ? "rotate-180" : ""}`} />
               </button>
 
@@ -1146,78 +1144,73 @@ export default function CartaoDetailPage() {
             cardTitle={cardData.title}
           />
 
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5 items-stretch w-full">
-            {/* Card 1 — LIMITE TOTAL */}
-            <div className="bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-4 flex flex-col justify-between h-full min-h-[140px] w-full shadow-sm dark:shadow-lg dark:shadow-black/20 overflow-hidden">
-              <div className="min-h-[36px] h-[36px] flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400 leading-tight">
-                  Limite Total
-                </span>
-              </div>
-              <div className="flex-1 flex items-center my-2 overflow-hidden">
-                <p className="text-xl md:text-2xl font-semibold text-slate-900 dark:text-zinc-100 tracking-tight leading-none font-tnum tabular-nums whitespace-nowrap" title={brl(cardData.creditLimit)}>
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch w-full">
+            {/* Card 1 — Limite total */}
+            <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 flex flex-col justify-between h-full w-full overflow-hidden">
+              <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                Limite total
+              </span>
+              <div className="my-2 overflow-hidden">
+                <p className="text-2xl font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.025em] leading-tight tabular-nums whitespace-nowrap" title={brl(cardData.creditLimit)}>
                   <CurrencyValue value={cardData.creditLimit} />
                 </p>
               </div>
-              <div className="h-7 flex items-center w-full">
-                <span className="inline-flex items-center gap-1 text-[9px] font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 rounded-full truncate">
-                  Definido no sistema
-                </span>
-              </div>
+              <p className="text-xs text-slate-500 dark:text-zinc-400">
+                Teto definido no cartão
+              </p>
             </div>
 
-            {/* Card 2 — LIMITE DISPONÍVEL REAL */}
-            <div className="bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-4 flex flex-col justify-between h-full min-h-[140px] w-full shadow-sm dark:shadow-lg dark:shadow-black/20 overflow-hidden">
-              <div className="min-h-[36px] h-[36px] flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400 leading-tight">
-                  Limite Disponível
-                </span>
-              </div>
-              <div className="flex-1 flex items-center my-2 overflow-hidden">
-                <p className={`text-xl md:text-2xl font-semibold tracking-tight leading-none font-tnum tabular-nums whitespace-nowrap ${limitAvailable < 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`} title={brl(limitAvailable)}>
+            {/* Card 2 — Limite disponível */}
+            <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 flex flex-col justify-between h-full w-full overflow-hidden">
+              <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                Limite disponível
+              </span>
+              <div className="my-2 overflow-hidden">
+                <p className={`text-2xl font-semibold tracking-[-0.025em] leading-tight tabular-nums whitespace-nowrap ${limitAvailable < 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`} title={brl(limitAvailable)}>
                   <CurrencyValue value={limitAvailable} />
                 </p>
               </div>
-              <div className="h-7 flex items-center w-full">
-                <div className="w-full bg-slate-100 dark:bg-zinc-950 h-2 rounded-full overflow-hidden border border-slate-200/80 dark:border-white/[0.06]">
-                  <div
-                    className={`h-full transition-all duration-500 ${usagePct >= 90 ? "bg-rose-500" : usagePct >= 70 ? "bg-amber-500" : "bg-emerald-500"}`}
-                    style={{ width: `${usagePct}%` }}
-                  />
-                </div>
+              <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-500 rounded-full ${usagePct >= 90 ? "bg-rose-500" : usagePct >= 70 ? "bg-amber-500" : "bg-emerald-500"}`}
+                  style={{ width: `${usagePct}%` }}
+                />
               </div>
             </div>
 
-            {/* Card 3 — FATURA DO MÊS */}
-            <div className="bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-4 flex flex-col justify-between h-full min-h-[140px] w-full shadow-sm dark:shadow-lg dark:shadow-black/20 overflow-hidden">
-              <div className="min-h-[36px] h-[36px] flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400 leading-tight">
-                  Fatura do Mês
-                </span>
-              </div>
-              <div className="flex-1 flex items-center my-2 overflow-hidden">
-                <p className={`text-xl md:text-2xl font-black tracking-tight leading-none font-tnum tabular-nums whitespace-nowrap ${impactoMes <= 0 ? "text-slate-900 dark:text-white" : (cardData as any).isPaid ? "text-emerald-600 dark:text-emerald-400" : (cardData as any).isPast ? "text-rose-600 dark:text-rose-400" : "text-amber-600 dark:text-amber-400"}`} title={brl(impactoMes)}>
+            {/* Card 3 — Fatura do mês */}
+            <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 flex flex-col justify-between h-full w-full overflow-hidden">
+              <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                Fatura do mês
+              </span>
+              <div className="my-2 overflow-hidden">
+                <p className={`text-2xl font-semibold tracking-[-0.025em] leading-tight tabular-nums whitespace-nowrap ${impactoMes <= 0 ? "text-slate-900 dark:text-zinc-100" : (cardData as any).isPaid ? "text-emerald-600 dark:text-emerald-400" : (cardData as any).isPast ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`} title={brl(impactoMes)}>
                   <CurrencyValue value={impactoMes} />
                 </p>
               </div>
-              <div className="h-7 flex items-center w-full overflow-hidden">
-                {impactoMes <= 0 ? (
-                  <span className="inline-flex items-center gap-1 text-[9px] font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 truncate">
-                    Fatura Zerada
-                  </span>
-                ) : (cardData as any).isPaid ? (
-                  <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-100 dark:border-emerald-800 px-2.5 py-1 rounded-full truncate">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" /> ✓ Ciclo liquidado no período
-                  </span>
-                ) : (cardData as any).isPast ? (
-                  <span className="inline-flex items-center gap-1 text-[9px] font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-100 dark:border-rose-800 px-2.5 py-1 rounded-full truncate">
-                    🚨 Fatura Vencida
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-100 dark:border-amber-800 px-2.5 py-1 rounded-full truncate">
-                    {(cardData as any).vencimentoStr ? `Vence em ${(cardData as any).vencimentoStr}` : "Aguardando Pagamento"}
-                  </span>
-                )}
+              <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400 truncate">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    impactoMes <= 0
+                      ? "bg-slate-400"
+                      : (cardData as any).isPaid
+                      ? "bg-emerald-500"
+                      : (cardData as any).isPast
+                      ? "bg-rose-500"
+                      : "bg-amber-500"
+                  }`}
+                />
+                <span className="truncate">
+                  {impactoMes <= 0
+                    ? "Fatura zerada"
+                    : (cardData as any).isPaid
+                    ? "Ciclo liquidado no período"
+                    : (cardData as any).isPast
+                    ? "Fatura vencida"
+                    : (cardData as any).vencimentoStr
+                    ? `Vence em ${(cardData as any).vencimentoStr}`
+                    : "Aguardando pagamento"}
+                </span>
               </div>
             </div>
           </section>

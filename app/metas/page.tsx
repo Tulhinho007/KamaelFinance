@@ -5,7 +5,7 @@ import { getGoals, getMetasBundleAction, createGoalAction, updateGoalAction, del
 import { usePeriod } from "@/components/period-context";
 import { usePrivacyMode } from "@/components/privacy-context";
 import { PeriodHeader } from "@/components/period-header";
-import { GoalGamificationBadges } from "@/components/goal-gamification-badges";
+import { CurrencyValue } from "@/components/currency-value";
 import { GoalCelebrationModal } from "@/components/goal-celebration-modal";
 import { useModal } from "@/components/ui/custom-dialog-provider";
 import { EmergencyFundCalculator } from "@/components/emergency-fund-calculator";
@@ -548,25 +548,24 @@ export default function MetasPage() {
       
       {/* ── 1. HEADER GLOBAL ─────────────────────────────────────────────────── */}
       <PeriodHeader 
-        title="Reservas & Metas Financeiras" 
-        tagline="Acompanhamento de reserva de emergência, metas de poupança e conquistas patrimoniais." 
-        badge="Reservas & Metas" 
+        title="Reservas e metas" 
+        tagline="Acompanhamento de reserva de emergência, metas de poupança e valores a receber." 
       />
 
       {/* ── 2. SELETOR DE ABAS PRINCIPAIS ──────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-white/[0.08] pb-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] p-1 rounded-lg">
           <button
             type="button"
             onClick={() => setActiveTab("active")}
-            className={`px-4.5 py-2.5 rounded-2xl text-xs font-black tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === "active"
-                ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                : "bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
             }`}
           >
-            <span>🎯 METAS ATIVAS</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${activeTab === "active" ? "bg-white/20 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}>
+            <span>Metas ativas</span>
+            <span className={`text-[11px] tabular-nums ${activeTab === "active" ? "opacity-75" : "text-slate-400 dark:text-zinc-500"}`}>
               {activeMetas.length}
             </span>
           </button>
@@ -574,14 +573,14 @@ export default function MetasPage() {
           <button
             type="button"
             onClick={() => setActiveTab("completed")}
-            className={`px-4.5 py-2.5 rounded-2xl text-xs font-black tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === "completed"
-                ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
-                : "bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
             }`}
           >
-            <span>🏆 CONQUISTAS BATIDAS</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${activeTab === "completed" ? "bg-white/20 text-white" : "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300"}`}>
+            <span>Concluídas</span>
+            <span className={`text-[11px] tabular-nums ${activeTab === "completed" ? "opacity-75" : "text-slate-400 dark:text-zinc-500"}`}>
               {completedMetas.length}
             </span>
           </button>
@@ -589,44 +588,38 @@ export default function MetasPage() {
           <button
             type="button"
             onClick={() => setActiveTab("reserva")}
-            className={`px-4.5 py-2.5 rounded-2xl text-xs font-black tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === "reserva"
-                ? "bg-sky-600 text-white shadow-md shadow-sky-600/30"
-                : "bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
             }`}
           >
-            <ShieldCheck className="w-4 h-4" />
-            <span>RESERVA DE EMERGÊNCIA</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${activeTab === "reserva" ? "bg-white/20 text-white" : "bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300"}`}>
-              SIMULADOR
-            </span>
+            <ShieldCheck className="w-3.5 h-3.5 opacity-75" />
+            <span>Reserva de emergência</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("receber")}
-            className={`px-4.5 py-2.5 rounded-2xl text-xs font-black tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === "receber"
-                ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
-                : "bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
             }`}
           >
-            <HandCoins className="w-4 h-4" />
-            <span>A RECEBER / COBRANÇAS</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${activeTab === "receber" ? "bg-white/20 text-white" : "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300"}`}>
-              PARCELAS
-            </span>
+            <HandCoins className="w-3.5 h-3.5 opacity-75" />
+            <span>A receber</span>
           </button>
         </div>
 
-        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest hidden sm:inline-block">
+        <span className="text-xs text-slate-400 dark:text-zinc-500 hidden sm:inline-block">
           {activeTab === "reserva"
-            ? "Simulador de Blindagem & Liquidez Diária"
+            ? "Simulador de reserva e liquidez"
             : activeTab === "receber"
-            ? "Gestão de Parcelas & Vendas a Receber"
+            ? "Parcelas e vendas a receber"
             : activeTab === "active"
-            ? `Objetivos em Andamento (${filteredMetas.length})`
-            : `Mural de Conquistas Alcançadas (${filteredMetas.length})`}
+            ? `${filteredMetas.length} ${filteredMetas.length === 1 ? "objetivo em andamento" : "objetivos em andamento"}`
+            : `${filteredMetas.length} ${filteredMetas.length === 1 ? "meta concluída" : "metas concluídas"}`}
         </span>
       </div>
 
@@ -638,267 +631,190 @@ export default function MetasPage() {
       ) : (
         <>
           {/* ── BUSCA LOCAL E BOTÃO NOVA META ─────────────────────────────────── */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             
             {/* Busca por Palavra-chave */}
             <div className="relative flex items-center w-full sm:w-auto">
-              <Search className="w-4 h-4 text-slate-400 absolute left-4" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar metas..."
-                className="pl-11 pr-4 py-2.5 text-xs font-semibold bg-white dark:bg-zinc-900/80 border border-slate-200/80 dark:border-white/[0.1] rounded-2xl shadow-xs text-slate-800 dark:text-slate-200 w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all placeholder-slate-400"
+                className="pl-8 pr-3 py-2 text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-800 dark:text-zinc-100 w-full sm:w-64 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors placeholder-slate-400"
               />
             </div>
 
             <button 
               onClick={openCreateModal}
-              className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white px-5 py-3 rounded-2xl shadow-lg shadow-indigo-600/30 hover:scale-[1.02] transition-all font-extrabold text-xs tracking-wider flex items-center justify-center gap-1.5 border border-white/20 cursor-pointer w-full sm:w-auto"
+              className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-3.5 py-2 rounded-md transition-colors font-medium text-xs flex items-center justify-center gap-1.5 cursor-pointer w-full sm:w-auto"
             >
-              <Plus className="w-4.5 h-4.5 text-white" />
-              <span>NOVA META</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Nova meta</span>
             </button>
           </div>
 
-          {/* ── BANNER PRINCIPAL COM GLOW & GLASSMORPHISM ("HORIZONTE DE CONQUISTAS") ── */}
-          <div className="bg-gradient-to-r from-slate-900 via-indigo-950/70 to-slate-900 rounded-[32px] border border-indigo-500/30 p-4 sm:p-6 md:p-8 shadow-[0_0_35px_rgba(99,102,241,0.18)] flex flex-col md:flex-row items-center gap-6 md:gap-10 relative overflow-hidden backdrop-blur-md">
-            
-            {/* Efeito Glow no Fundo */}
-            <div className="absolute -top-24 -left-24 w-60 h-60 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-24 -right-24 w-60 h-60 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
-
-            {/* Gráfico Radial de Progresso Global */}
-            <div className="relative w-28 h-28 flex items-center justify-center bg-slate-900/90 rounded-2xl border border-indigo-500/30 shadow-[0_0_20px_rgba(99,102,241,0.2)] flex-shrink-0 z-10">
-              <svg className="w-22 h-22 transform -rotate-90">
-                <circle
-                  cx="44"
-                  cy="44"
-                  r={radius}
-                  className="stroke-slate-800 fill-none"
-                  strokeWidth="7"
-                />
-                <circle
-                  cx="44"
-                  cy="44"
-                  r={radius}
-                  className="stroke-indigo-400 fill-none transition-all duration-700"
-                  strokeWidth="7"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
-                  strokeLinecap="round"
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="text-lg font-black text-white leading-none drop-shadow-sm">{globalPct}%</span>
-                <span className="text-[8px] font-extrabold text-indigo-300 uppercase tracking-widest mt-1">Global</span>
+          {/* ── RESUMO CONSOLIDADO ("Horizonte de conquistas") ── */}
+          <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 flex flex-col gap-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
+                  Horizonte de conquistas
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  {activeMetasCount} {activeMetasCount === 1 ? "meta ativa" : "metas ativas"}
+                  {completedMetas.length > 0 ? ` · ${completedMetas.length} ${completedMetas.length === 1 ? "concluída" : "concluídas"}` : ""}
+                </p>
               </div>
+              <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
+                {globalPct}% concluído
+              </span>
             </div>
 
-            {/* Informações Centrais & 3 KPIs Consolidados */}
-            <div className="flex-1 flex flex-col justify-between items-center sm:items-start w-full gap-4 z-10">
-              
-              <div className="text-center sm:text-left w-full">
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                  <span className="rounded-full bg-indigo-950/60 border border-indigo-800/50 px-3 py-1 text-[10px] font-black tracking-wider text-indigo-300 uppercase shadow-xs">
-                    Visão Consolidada
-                  </span>
-                  <span className="text-[10px] font-black text-purple-300 bg-purple-950/60 border border-purple-800/50 px-3 py-1 rounded-full uppercase">
-                    {activeMetasCount} Meta{activeMetasCount !== 1 ? "s" : ""} Ativa{activeMetasCount !== 1 ? "s" : ""}
-                  </span>
-                  {completedMetas.length > 0 && (
-                    <span className="text-[10px] font-black text-emerald-300 bg-emerald-950/60 border border-emerald-800/50 px-3 py-1 rounded-full uppercase flex items-center gap-1 shadow-xs">
-                      <Trophy className="w-3 h-3 text-emerald-400" />
-                      {completedMetas.length} Conquista{completedMetas.length > 1 ? "s" : ""} Batida{completedMetas.length > 1 ? "s" : ""} 🎉
-                    </span>
-                  )}
-                </div>
-                
-                <h2 className="text-2xl font-black text-white tracking-tight mt-2.5">Horizonte de Conquistas</h2>
-
-                {/* 3 KPIs: Total Acumulado, Objetivo Final e Falta Aportar */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 w-full bg-slate-950/70 p-4 rounded-2xl border border-white/10">
-                  
-                  {/* KPI 1 — Total Acumulado */}
-                  <div className="flex flex-col">
-                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Total Acumulado</span>
-                    <span className="text-base font-black text-emerald-400 mt-1 block">{brl(totalAcumulado)}</span>
-                  </div>
-
-                  {/* KPI 2 — Objetivo Final */}
-                  <div className="flex flex-col sm:border-l sm:border-slate-800 sm:pl-4">
-                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Objetivo Final</span>
-                    <span className="text-base font-black text-slate-100 mt-1 block">{brl(objetivoFinal)}</span>
-                  </div>
-
-                  {/* KPI 3 — Falta Aportar */}
-                  <div className="flex flex-col sm:border-l sm:border-slate-800 sm:pl-4">
-                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Falta Aportar</span>
-                    <span className="text-base font-black text-amber-400 mt-1 block">{brl(faltaAportar)}</span>
-                  </div>
-
-                </div>
-              </div>
-
+            {/* Linha de progresso global fina */}
+            <div className="w-full h-1.5 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                style={{ width: `${Math.min(100, Math.max(0, globalPct))}%` }}
+              />
             </div>
 
+            {/* 3 KPIs: Total acumulado, Objetivo final e Falta aportar */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+              <div className="flex flex-col">
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">Total acumulado</span>
+                <span className="text-xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-[-0.025em] tabular-nums mt-1 block">
+                  <CurrencyValue value={totalAcumulado} />
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:border-l sm:border-slate-100 dark:sm:border-white/[0.06] sm:pl-4">
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">Objetivo final</span>
+                <span className="text-xl font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.025em] tabular-nums mt-1 block">
+                  <CurrencyValue value={objetivoFinal} />
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:border-l sm:border-slate-100 dark:sm:border-white/[0.06] sm:pl-4">
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">Falta aportar</span>
+                <span className="text-xl font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.025em] tabular-nums mt-1 block">
+                  <CurrencyValue value={faltaAportar} />
+                </span>
+              </div>
+            </div>
           </div>
 
           <section className="flex flex-col gap-4">
         
         {/* Lista de Metas */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {loading ? (
-            <div className="col-span-1 md:col-span-3 text-center py-12 bg-white dark:bg-zinc-900/70 rounded-[28px] border border-slate-200/70 dark:border-white/[0.08] text-indigo-600 dark:text-indigo-400 font-bold animate-pulse text-xs uppercase tracking-widest shadow-sm">
-              Carregando metas do banco de dados...
+            <div className="col-span-1 md:col-span-3 text-center py-12 bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] text-slate-500 dark:text-zinc-400 font-medium animate-pulse text-xs">
+              Carregando metas...
             </div>
           ) : filteredMetas.length === 0 ? (
-            <div className="col-span-1 md:col-span-3 text-center py-12 bg-white dark:bg-zinc-900/70 rounded-[28px] border border-slate-200/70 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider shadow-sm">
-              {activeTab === "active" ? "Nenhuma meta em andamento no momento." : "Nenhuma conquista ou meta concluída registrada ainda."}
+            <div className="col-span-1 md:col-span-3 text-center py-12 bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] text-slate-500 dark:text-zinc-400 text-xs">
+              {activeTab === "active" ? "Nenhuma meta em andamento no momento." : "Nenhuma meta concluída registrada ainda."}
             </div>
           ) : (
             filteredMetas.map((meta) => {
-              const IconComponent = ICON_MAP[meta.iconName] || Target;
-              const iconStyle     = getIconBadgeStyle(meta.iconName, meta.title);
               const daysBadge     = getDaysRemainingBadge(meta.dataFim, meta.pct);
               const isCompleted   = activeTab === "completed" || meta.status === "COMPLETED" || meta.pct >= 100;
+              const breakdown     = meta.walletBreakdown || [];
+              const primaryTitle  = breakdown.length > 0 ? breakdown[0].walletTitle : meta.walletTitle;
+              const extraCount    = breakdown.length > 1 ? breakdown.length - 1 : 0;
               
               return (
                 <div 
                   key={meta.id} 
-                  className={`rounded-[28px] p-6 flex flex-col justify-between transition-all duration-300 min-h-[340px] ${
-                    isCompleted
-                      ? "bg-white dark:bg-[#131B2E] border border-emerald-200 dark:border-emerald-800/40 shadow-sm hover:shadow-lg hover:border-emerald-300"
-                      : "bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] shadow-sm dark:shadow-md hover:shadow-lg dark:hover:shadow-xl hover:border-indigo-400/40 dark:hover:border-indigo-500/30 hover:scale-[1.01]"
-                  }`}
+                  className="rounded-lg p-5 flex flex-col justify-between gap-4 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] transition-colors"
                 >
                   
-                  {/* Cabeçalho do Card */}
-                  <div className="flex flex-col gap-2.5">
-                    {/* Barra Superior: Ícone + Tipo / Ações + Progresso */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        {/* Container do Ícone Circular Translúcido com Glow */}
-                        <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${isCompleted ? "bg-emerald-500/20 text-emerald-400 border border-emerald-400/40 shadow-[0_0_12px_rgba(16,185,129,0.25)]" : iconStyle}`}>
-                          <IconComponent className="w-4 h-4" />
-                        </div>
-                        {meta.tipo === "COFRINHO" || meta.isRealSaving ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[8.5px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 tracking-tight truncate">
-                            <Coins className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                            Cofrinho {meta.walletTitle ? `(${meta.walletTitle})` : ""}
-                          </span>
+                  {/* Cabeçalho limpo do Card */}
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 
+                          className="text-sm font-semibold text-slate-900 dark:text-zinc-100 leading-snug break-words" 
+                          title={meta.title}
+                        >
+                          {meta.title}
+                        </h3>
+                        <p className="text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5">
+                          {meta.tipo === "COFRINHO" || meta.isRealSaving ? "Cofrinho" : "Planejamento"} · {formatDateDisplay(meta.dataInicio)} a {formatDateDisplay(meta.dataFim)}
+                        </p>
+                      </div>
+
+                      {/* Ações discretas */}
+                      <div className="flex items-center gap-0.5 text-slate-400 shrink-0">
+                        {isCompleted ? (
+                          <button
+                            onClick={() => handleToggleGoalStatus(meta.id.toString(), "ACTIVE")}
+                            className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+                            title="Reabrir meta"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                          </button>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[8.5px] font-bold bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 tracking-tight">
-                            <Target className="w-2.5 h-2.5 text-slate-400 shrink-0" />
-                            Planejamento
-                          </span>
+                          <button
+                            onClick={() => handleToggleGoalStatus(meta.id.toString(), "COMPLETED")}
+                            className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+                            title="Marcar como concluída"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          </button>
                         )}
+                        <button 
+                          onClick={() => openEditModal(meta)}
+                          className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+                          title="Editar meta"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button 
+                          onClick={() => openDeleteModal(meta)}
+                          className="p-1.5 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                          title="Excluir meta"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
+                    </div>
 
-                      {/* Botões Rápidos e Porcentagem */}
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <div className="flex items-center gap-0.5 text-slate-400">
-                          {isCompleted ? (
-                            <button
-                              onClick={() => handleToggleGoalStatus(meta.id.toString(), "ACTIVE")}
-                              className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
-                              title="Reabrir Meta"
-                            >
-                              <RotateCcw className="w-3.5 h-3.5" />
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleToggleGoalStatus(meta.id.toString(), "COMPLETED")}
-                              className="p-1 hover:bg-emerald-50 dark:hover:bg-emerald-500/20 rounded-lg text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
-                              title="Marcar como Concluída"
-                            >
-                              <Trophy className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          <button 
-                            onClick={() => openEditModal(meta)}
-                            className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
-                            title="Editar Meta"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button 
-                            onClick={() => openDeleteModal(meta)}
-                            className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
-                            title="Excluir Meta"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                        <span className={`text-xs font-black px-2 py-0.5 rounded-full border ${
-                          isCompleted 
-                            ? "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/60" 
-                            : "text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800/60"
-                        }`}>
-                          {isCompleted ? "100%" : `${meta.pct}%`}
+                    {/* Status discreto + Conta vinculada */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-500 dark:text-zinc-400">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isCompleted ? "bg-emerald-500" : meta.paceStatus === "BEHIND" ? "bg-amber-500" : "bg-blue-500"}`} />
+                        <span>
+                          {isCompleted
+                            ? `Concluída ${meta.completedAt ? `em ${meta.completedAt}` : ""}`
+                            : daysBadge.text}
                         </span>
-                      </div>
-                    </div>
-
-                    {/* Título com espaço livre total para não truncar */}
-                    <div>
-                      <h3 
-                        className="text-sm font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight leading-snug break-words" 
-                        title={meta.title}
-                      >
-                        {meta.title}
-                      </h3>
-                      <p className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 block mt-0.5">
-                        {formatDateDisplay(meta.dataInicio)} a {formatDateDisplay(meta.dataFim)}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Badge Dinâmico / Selo de Celebração */}
-                  <div className="mt-3 flex items-center justify-between">
-                    {isCompleted ? (
-                      <span className="px-3 py-1 rounded-full text-[9px] font-black bg-emerald-50 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5 uppercase tracking-wider shadow-xs">
-                        <Trophy className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                        <span>Conquistada {meta.completedAt ? `em ${meta.completedAt}` : "100%"}</span>
                       </span>
-                    ) : (
-                      <span className={`px-2.5 py-1 rounded-full text-[9px] font-black border uppercase tracking-wider ${daysBadge.style}`}>
-                        {daysBadge.text}
-                      </span>
-                    )}
 
-                    {(() => {
-                      const breakdown = meta.walletBreakdown || [];
-                      if (breakdown.length === 0 && !meta.walletTitle) return null;
-
-                      const primaryTitle = breakdown.length > 0 ? breakdown[0].walletTitle : meta.walletTitle;
-                      const extraCount = breakdown.length > 1 ? breakdown.length - 1 : 0;
-
-                      return (
+                      {(breakdown.length > 0 || meta.walletTitle) && (
                         <div className="relative group/wallet inline-block">
-                          <span className="flex items-center gap-1.5 text-[9px] font-extrabold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-400/30 px-2.5 py-1 rounded-full cursor-pointer hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-all">
-                            <WalletIcon className="w-3 h-3 shrink-0 text-indigo-600 dark:text-indigo-400" />
-                            <span className="truncate max-w-[110px]">{primaryTitle}</span>
+                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-zinc-400 cursor-default">
+                            <span className="truncate max-w-[120px]">{primaryTitle}</span>
                             {extraCount > 0 && (
-                              <span className="bg-indigo-200/80 dark:bg-indigo-900/80 text-indigo-900 dark:text-indigo-200 px-1.5 py-0.2 rounded-md text-[8.5px] font-black">
-                                +{extraCount} {extraCount === 1 ? "conta" : "contas"}
+                              <span className="text-slate-400 dark:text-zinc-500">
+                                +{extraCount}
                               </span>
                             )}
                           </span>
 
-                          {/* Tooltip de Detalhamento Multi-Contas no Hover */}
                           {extraCount > 0 && (
-                            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/wallet:flex flex-col gap-1.5 p-3 rounded-2xl bg-slate-900 text-white text-xs font-medium shadow-xl border border-slate-700 z-50 w-56 pointer-events-none">
-                              <div className="text-[10px] font-black uppercase text-indigo-400 border-b border-slate-800 pb-1 mb-0.5 flex justify-between">
-                                <span>Distribuição por Banco</span>
+                            <div className="absolute bottom-full right-0 mb-2 hidden group-hover/wallet:flex flex-col gap-1.5 p-3 rounded-lg bg-zinc-900 text-white text-xs shadow-lg border border-zinc-700 z-50 w-56 pointer-events-none">
+                              <div className="text-[10px] font-medium uppercase tracking-wider text-zinc-400 border-b border-zinc-800 pb-1 flex justify-between">
+                                <span>Banco</span>
                                 <span>Valor</span>
                               </div>
                               {breakdown.map((wb, idx) => {
                                 const wbPct = meta.acumulado > 0 ? Math.round((wb.totalAmount / meta.acumulado) * 100) : 0;
                                 return (
                                   <div key={idx} className="flex justify-between items-center text-[11px]">
-                                    <span className="truncate font-semibold text-slate-200">{wb.walletTitle}</span>
-                                    <span className="font-mono font-bold text-indigo-300 shrink-0 ml-2">
+                                    <span className="truncate text-zinc-200">{wb.walletTitle}</span>
+                                    <span className="font-medium text-zinc-100 tabular-nums shrink-0 ml-2">
                                       {brl(wb.totalAmount)} ({wbPct}%)
                                     </span>
                                   </div>
@@ -907,89 +823,81 @@ export default function MetasPage() {
                             </div>
                           )}
                         </div>
-                      );
-                    })()}
+                      )}
+                    </div>
                   </div>
 
-                  {/* Selos de Gamificação / Marcos com Neon Glow (25%, 50%, 75%, 100%) */}
-                  <div className="mt-3">
-                    <GoalGamificationBadges pct={isCompleted ? 100 : meta.pct} />
-                  </div>
-
-                  {/* Previsão Realista / Selo de Sucesso */}
-                  <div className="mt-3 text-[10px] font-medium leading-tight">
-                    {isCompleted ? (
-                      <span className="text-emerald-700 dark:text-emerald-400 font-extrabold inline-flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Meta Alcançada com Sucesso! 🎉
+                  {/* Barra de Progresso Fina + Percentual */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-slate-500 dark:text-zinc-400 truncate pr-2">
+                        {isCompleted
+                          ? "Objetivo alcançado"
+                          : meta.paceStatus === "ADVANCED"
+                          ? `Previsão: ${meta.estimatedDateStr}`
+                          : meta.paceStatus === "BEHIND"
+                          ? `Ritmo atual: ${meta.estimatedDateStr}`
+                          : meta.estimatedDateStr}
                       </span>
-                    ) : meta.paceStatus === "ADVANCED" ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 font-extrabold inline-flex items-center gap-1">
-                        <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Adiantado! Conclusão em {meta.estimatedDateStr}.
+                      <span className={`font-semibold tabular-nums shrink-0 ${isCompleted ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-zinc-100"}`}>
+                        {isCompleted ? "100%" : `${meta.pct}%`}
                       </span>
-                    ) : meta.paceStatus === "BEHIND" ? (
-                      <span className="text-amber-700 dark:text-amber-300 font-extrabold inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" /> Ritmo atual: Conclusão em {meta.estimatedDateStr}.
-                      </span>
-                    ) : (
-                      <span className="text-slate-600 dark:text-slate-300 font-semibold inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" /> {meta.estimatedDateStr}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Barra de Progresso Vibrante em Gradiente */}
-                  <div className="mt-3">
-                    <div className="h-2.5 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700/80 p-0.5">
+                    </div>
+                    <div className="h-1.5 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
                       <div 
-                        className={`h-full rounded-full transition-all duration-700 ${
+                        className={`h-full rounded-full transition-all duration-500 ${
                           isCompleted
-                            ? "bg-gradient-to-r from-emerald-500 to-teal-400 shadow-[0_0_12px_rgba(16,185,129,0.4)]"
-                            : "bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400 shadow-[0_0_12px_rgba(99,102,241,0.4)]"
+                            ? "bg-emerald-500"
+                            : "bg-zinc-900 dark:bg-zinc-200"
                         }`} 
-                        style={{ width: `${isCompleted ? 100 : meta.pct}%` }}
+                        style={{ width: `${Math.min(100, isCompleted ? 100 : meta.pct)}%` }}
                       />
                     </div>
                   </div>
 
-                  {/* Acumulado / Objetivo com Tipografia Clara de Alto Contraste */}
-                  <div className="border-t border-slate-100 dark:border-white/[0.06] mt-3 pt-3 grid grid-cols-2 gap-4">
+                  {/* Acumulado / Objetivo */}
+                  <div className="border-t border-slate-100 dark:border-white/[0.06] pt-3 grid grid-cols-2 gap-3">
                     <div>
-                      <span className="text-[9px] font-black text-slate-500 dark:text-slate-300 uppercase tracking-wider block">Total Poupado</span>
-                      <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 mt-0.5 block">{brl(meta.acumulado)}</span>
+                      <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 block">Acumulado</span>
+                      <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums tracking-[-0.02em] mt-0.5 block">
+                        <CurrencyValue value={meta.acumulado} />
+                      </span>
                     </div>
                     <div>
-                      <span className="text-[9px] font-black text-slate-500 dark:text-slate-300 uppercase tracking-wider block">Objetivo Meta</span>
-                      <span className="text-xs font-black text-slate-900 dark:text-slate-200 mt-0.5 block">{brl(meta.objetivo)}</span>
+                      <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 block">Objetivo</span>
+                      <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tabular-nums tracking-[-0.02em] mt-0.5 block">
+                        <CurrencyValue value={meta.objetivo} />
+                      </span>
                     </div>
                   </div>
 
                   {/* Rodapé: Botões de Ação */}
-                  <div className="flex items-center gap-2 mt-3">
+                  <div className="flex items-center gap-2 pt-1">
                     {isCompleted ? (
                       <button 
                         onClick={() => handleToggleGoalStatus(meta.id.toString(), "ACTIVE")}
-                        className="flex-1 py-2.5 text-xs font-black rounded-xl bg-slate-100 dark:bg-zinc-800/80 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                        title="Reabrir Meta para continuar aportando"
+                        className="flex-1 py-2 text-xs font-medium rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        title="Reabrir meta para continuar aportando"
                       >
-                        <RotateCcw className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                        <span>REABRIR META</span>
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Reabrir meta</span>
                       </button>
                     ) : (
                       <button 
                         onClick={() => openAporteModal(meta)}
-                        className="flex-1 py-2.5 text-xs font-black rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-500 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg shadow-indigo-600/30 hover:scale-[1.02] border border-white/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="flex-1 py-2 text-xs font-medium rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <Coins className="w-3.5 h-3.5 text-white" />
-                        <span>FAZER APORTE</span>
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Fazer aporte</span>
                       </button>
                     )}
                     
                     <button 
                       onClick={() => openHistoryModal(meta)}
-                      className="p-2.5 bg-slate-100 dark:bg-zinc-800/80 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors rounded-xl cursor-pointer"
-                      title="Histórico de Aportes"
+                      className="p-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-600 dark:text-zinc-300 transition-colors rounded-md cursor-pointer"
+                      title="Histórico de aportes"
                     >
-                      <History className="w-4 h-4" />
+                      <History className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
