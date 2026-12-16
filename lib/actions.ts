@@ -5486,6 +5486,155 @@ export async function setExactBankAccountBalanceAction(input: {
   return { success: true, updatedBalance: target, diff };
 }
 
+export async function transferBetweenBankAccountsAction(input: {
+  fromWalletId: string;
+  toWalletId: string;
+  amount: number;
+  description?: string;
+}) {
+  const userId = await requireActiveUserId();
+  const currentUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, role: true },
+  });
+  const isMaster = currentUser?.role === "MASTER";
+
+  const amount = Math.round(Number(input.amount || 0) * 100) / 100;
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { success: false, error: "Informe um valor de transferência maior que zero." };
+  }
+  if (!input.fromWalletId || !input.toWalletId) {
+    return { success: false, error: "Selecione a conta de origem e a conta de destino." };
+  }
+  if (input.fromWalletId === input.toWalletId) {
+    return { success: false, error: "A conta de origem e a conta de destino precisam ser diferentes." };
+  }
+
+  const [fromWallet, toWallet] = await Promise.all([
+    prisma.wallet.findFirst({
+      where: isMaster ? { id: input.fromWalletId } : { id: input.fromWalletId, userId },
+    }),
+    prisma.wallet.findFirst({
+      where: isMaster ? { id: input.toWalletId } : { id: input.toWalletId, userId },
+    }),
+  ]);
+
+  if (!fromWallet || !toWallet) {
+    return { success: false, error: "Conta bancária não encontrada ou não autorizada." };
+  }
+
+  const now = new Date();
+  const [fromInfo, toInfo] = await Promise.all([
+    calculateAccountBalance(fromWallet.id, now.getUTCMonth() + 1, now.getUTCFullYear()),
+    calculateAccountBalance(toWallet.id, now.getUTCMonth() + 1, now.getUTCFullYear()),
+  ]);
+
+  const fromCurrent = Number(fromInfo.currentRealBalance ?? fromWallet.currentBalance ?? 0);
+  const toCurrent = Number(toInfo.currentRealBalance ?? toWallet.currentBalance ?? 0);
+
+  const fromNext = Math.round((fromCurrent - amount) * 100) / 100;
+  const toNext = Math.round((toCurrent + amount) * 100) / 100;
+
+  const fromName = fromWallet.bankName || fromWallet.title || "Conta de Origem";
+  const toName = toWallet.bankName || toWallet.title || "Conta de Destino";
+  const obsSuffix = input.description?.trim() ? ` — ${input.description.trim()}` : "";
+
+  const applyVisualBalance = async (
+    wallet: typeof fromWallet,
+    info: typeof fromInfo,
+    target: number,
+    prevVal: number,
+    diffVal: number,
+    motivo: string
+  ) => {
+    const netTxs = Number(info.totalEntradasHoje ?? 0) - Number(info.totalSaidasHoje ?? 0);
+    const newInitial = Math.round((target - netTxs) * 100) / 100;
+
+    const openingTx = await prisma.transaction.findFirst({
+      where: {
+        walletId: wallet.id,
+        type: "INCOME",
+        deletedAt: null,
+        OR: [
+          { description: { contains: "saldo inicial", mode: "insensitive" } },
+          { description: { contains: "abertura", mode: "insensitive" } },
+          { tags: { contains: "abertura", mode: "insensitive" } },
+        ],
+      },
+    });
+
+    if (openingTx) {
+      const otherIncomes = Number(info.totalEntradasHoje ?? 0) - Number(openingTx.amount || 0);
+      const adjustedOpening = Math.round((target + Number(info.totalSaidasHoje ?? 0) - otherIncomes) * 100) / 100;
+      await prisma.transaction.update({
+        where: { id: openingTx.id },
+        data: { amount: adjustedOpening },
+      });
+    }
+
+    await prisma.wallet.update({
+      where: { id: wallet.id },
+      data: {
+        currentBalance: target,
+        initialBalance: newInitial,
+      },
+    });
+
+    try {
+      await prisma.auditLog.create({
+        data: {
+          userId: wallet.userId || userId,
+          action: "BALANCE_ADJUSTMENT",
+          details: JSON.stringify({
+            walletId: wallet.id,
+            saldoAnterior: prevVal,
+            novoSaldo: target,
+            diff: diffVal,
+            motivo,
+            data: now.toISOString(),
+          }),
+        },
+      });
+    } catch (logErr) {
+      console.error("Erro ao registrar auditoria de transferência:", logErr);
+    }
+
+    await syncBankAccountBalance(wallet.id);
+  };
+
+  await applyVisualBalance(
+    fromWallet,
+    fromInfo,
+    fromNext,
+    fromCurrent,
+    -amount,
+    `Transferência enviada para ${toName}${obsSuffix}`
+  );
+  await applyVisualBalance(
+    toWallet,
+    toInfo,
+    toNext,
+    toCurrent,
+    amount,
+    `Transferência recebida de ${fromName}${obsSuffix}`
+  );
+
+  safeRevalidatePath("/contas");
+  safeRevalidatePath(`/contas/${fromWallet.id}`);
+  safeRevalidatePath(`/contas/${toWallet.id}`);
+  safeRevalidatePath("/dashboard");
+  safeRevalidatePath("/");
+
+  return {
+    success: true,
+    fromBalance: fromNext,
+    toBalance: toNext,
+    fromName,
+    toName,
+    amount,
+  };
+}
+
 export async function clearAccountAdjustmentsAction(walletId: string) {
   const userId = await getActiveUserId();
   const wallet = await prisma.wallet.findFirst({

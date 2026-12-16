@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Sidebar } from "@/components/sidebar";
 import { MobileNav } from "@/components/mobile-nav";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
+import { CommandPalette } from "@/components/command-palette";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -30,6 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </main>
       <MobileNav />
+      <CommandPalette />
     </>
   );
 }

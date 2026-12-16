@@ -39,6 +39,8 @@ import {
   HeartPulse,
   GraduationCap,
   SlidersHorizontal,
+  ArrowLeftRight,
+  ListChecks,
 } from "lucide-react";
 import { parseCurrencyInput } from "@/lib/constants";
 import { usePeriod } from "@/components/period-context";
@@ -56,6 +58,7 @@ import {
   undoCardInvoicePaymentAction,
   duplicateCommitmentToNextMonthAction,
   setExactBankAccountBalanceAction,
+  transferBetweenBankAccountsAction,
   deleteBankAccountAction,
 } from "@/lib/actions";
 
@@ -528,7 +531,16 @@ export default function GestaoCaixaContasPage() {
   const [statusFilter, setStatusFilter] = useState<"ALL" | "PENDING" | "PAID">("ALL");
   const [paidSectionExpanded, setPaidSectionExpanded] = useState<boolean>(true);
   const [selectedCommitmentIds, setSelectedCommitmentIds] = useState<string[]>([]);
+  const [batchSelectMode, setBatchSelectMode] = useState(false);
   const [activeActionMenuId, setActiveActionMenuId] = useState<string | null>(null);
+
+  // Modal: Transferência entre Contas Bancárias
+  const [transferModalOpen, setTransferModalOpen] = useState(false);
+  const [transferFromId, setTransferFromId] = useState("");
+  const [transferToId, setTransferToId] = useState("");
+  const [transferAmount, setTransferAmount] = useState("");
+  const [transferDesc, setTransferDesc] = useState("");
+  const [savingTransfer, setSavingTransfer] = useState(false);
 
   // Modais
   const [newCommitmentModalOpen, setNewCommitmentModalOpen] = useState(false);
@@ -1383,13 +1395,64 @@ export default function GestaoCaixaContasPage() {
       });
       setBatchModalOpen(false);
       setSelectedCommitmentIds([]);
-      await loadData();
+      setBatchSelectMode(false);
+      await loadData(false);
       showAlert(`${count} ${count === 1 ? "conta liquidada" : "contas liquidadas"} com sucesso!`, { variant: "success" });
     } catch (err: any) {
       console.error(err);
       showAlert(err?.message || "Erro ao liquidar contas em lote.", { variant: "error" });
     } finally {
       setPayingBatch(false);
+    }
+  };
+
+  // Handler: Transferência entre Contas Bancárias
+  const openTransferModal = () => {
+    if (contasCorrentes.length < 2) {
+      showAlert("Cadastre pelo menos 2 contas bancárias para transferir entre contas.", { variant: "info" });
+      return;
+    }
+    setTransferFromId(contasCorrentes[0].id);
+    setTransferToId(contasCorrentes[1].id);
+    setTransferAmount("");
+    setTransferDesc("");
+    setTransferModalOpen(true);
+  };
+
+  const handleConfirmTransfer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const val = parseCurrencyInput(transferAmount);
+    if (!Number.isFinite(val) || val <= 0) {
+      showAlert("Informe um valor válido maior que zero.", { variant: "warning" });
+      return;
+    }
+    if (!transferFromId || !transferToId || transferFromId === transferToId) {
+      showAlert("Selecione contas de origem e destino diferentes.", { variant: "warning" });
+      return;
+    }
+
+    setSavingTransfer(true);
+    try {
+      const res = await transferBetweenBankAccountsAction({
+        fromWalletId: transferFromId,
+        toWalletId: transferToId,
+        amount: val,
+        description: transferDesc.trim() || undefined,
+      });
+      if (!res?.success) {
+        throw new Error(res?.error || "Não foi possível realizar a transferência.");
+      }
+      setTransferModalOpen(false);
+      await loadData(false);
+      showAlert(
+        `Transferência de ${formatBRL(val)} concluída: ${res.fromName} → ${res.toName}!`,
+        { variant: "success" }
+      );
+    } catch (err: any) {
+      console.error("Erro na transferência entre contas:", err);
+      showAlert(err?.message || "Erro ao transferir entre contas.", { variant: "error" });
+    } finally {
+      setSavingTransfer(false);
     }
   };
 
@@ -1845,9 +1908,22 @@ export default function GestaoCaixaContasPage() {
               (Clique para gerenciar saldo e ver extrato)
             </span>
           </div>
-          <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/60 dark:border-emerald-500/20 px-2.5 py-1 rounded-full tabular-nums">
-            <CurrencyValue value={totalSaldoGeral} />
-          </span>
+          <div className="flex items-center gap-2">
+            {contasCorrentes.length >= 2 && (
+              <button
+                type="button"
+                onClick={openTransferModal}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200/90 hover:border-indigo-200 dark:bg-zinc-900 dark:hover:bg-indigo-500/15 dark:text-zinc-200 dark:hover:text-indigo-300 dark:border-white/[0.1] transition-colors cursor-pointer shadow-2xs"
+                title="Transferir valor entre suas contas bancárias"
+              >
+                <ArrowLeftRight size={13} className="text-indigo-500 dark:text-indigo-400" />
+                <span>Transferir</span>
+              </button>
+            )}
+            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/60 dark:border-emerald-500/20 px-2.5 py-1 rounded-full tabular-nums">
+              <CurrencyValue value={totalSaldoGeral} />
+            </span>
+          </div>
         </div>
 
         <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
@@ -2261,27 +2337,45 @@ export default function GestaoCaixaContasPage() {
                         isPaid ? "bg-emerald-50/15 dark:bg-emerald-500/[0.03]" : ""
                       }`}
                     >
-                      {/* 1. Status (Badge clicável em pílula para Liquidar ou Desfazer) */}
+              {/* 1. Status (Badge clicável ou Checkbox no modo Baixa em Lote) */}
                       <td className="w-28 px-3 py-3.5 text-center whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => toggleBillStatus(bill.id, activeMonth)}
-                          className={`inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-[11px] transition-all cursor-pointer whitespace-nowrap ${
-                            isPaid
-                              ? "font-bold tracking-wide bg-emerald-100 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30 dark:hover:bg-emerald-500/25"
-                              : "font-semibold bg-slate-100 text-slate-600 border border-dashed border-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 dark:bg-zinc-800/70 dark:text-zinc-300 dark:border-zinc-600 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-400 dark:hover:border-emerald-500/40"
-                          }`}
-                          title={isPaid ? "Clique para desfazer pagamento" : "Clique para registrar pagamento"}
-                        >
-                          {isPaid ? (
-                            <>
-                              <Check size={12} strokeWidth={3} className="shrink-0" />
-                              <span>PAGO</span>
-                            </>
-                          ) : (
-                            <span>Pagar</span>
-                          )}
-                        </button>
+                        {batchSelectMode && !isPaid ? (
+                          <label className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-500/30 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={selectedCommitmentIds.includes(bill.id)}
+                              onChange={() => {
+                                setSelectedCommitmentIds((prev) =>
+                                  prev.includes(bill.id)
+                                    ? prev.filter((id) => id !== bill.id)
+                                    : [...prev, bill.id]
+                                );
+                              }}
+                              className="w-3.5 h-3.5 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                            />
+                            <span>{selectedCommitmentIds.includes(bill.id) ? "Marcada" : "Marcar"}</span>
+                          </label>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => toggleBillStatus(bill.id, activeMonth)}
+                            className={`inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-[11px] transition-all cursor-pointer whitespace-nowrap ${
+                              isPaid
+                                ? "font-bold tracking-wide bg-emerald-100 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30 dark:hover:bg-emerald-500/25"
+                                : "font-semibold bg-slate-100 text-slate-600 border border-dashed border-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 dark:bg-zinc-800/70 dark:text-zinc-300 dark:border-zinc-600 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-400 dark:hover:border-emerald-500/40"
+                            }`}
+                            title={isPaid ? "Clique para desfazer pagamento" : "Clique para registrar pagamento"}
+                          >
+                            {isPaid ? (
+                              <>
+                                <Check size={12} strokeWidth={3} className="shrink-0" />
+                                <span>PAGO</span>
+                              </>
+                            ) : (
+                              <span>Pagar</span>
+                            )}
+                          </button>
+                        )}
                       </td>
 
                       {/* 2. Descrição com Ícone Contextual & Banco como subtítulo (sem riscado) */}
@@ -2479,8 +2573,8 @@ export default function GestaoCaixaContasPage() {
                       <>
                         <tr className="bg-amber-50/50 dark:bg-amber-500/[0.06]">
                           <td colSpan={5} className="px-4 py-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
                                   <Clock size={12} className="shrink-0" />
                                   <span>A Pagar</span>
@@ -2488,6 +2582,62 @@ export default function GestaoCaixaContasPage() {
                                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100/90 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 tabular-nums">
                                   {pendingBills.length} {pendingBills.length === 1 ? "conta" : "contas"}
                                 </span>
+                                {pendingBills.length >= 2 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (batchSelectMode) {
+                                        setBatchSelectMode(false);
+                                        setSelectedCommitmentIds([]);
+                                      } else {
+                                        setBatchSelectMode(true);
+                                      }
+                                    }}
+                                    className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
+                                      batchSelectMode
+                                        ? "bg-indigo-600 text-white border-indigo-600"
+                                        : "bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-white/[0.1] hover:border-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-400"
+                                    }`}
+                                  >
+                                    <ListChecks size={11} />
+                                    <span>{batchSelectMode ? "Sair da seleção" : "Pagar várias"}</span>
+                                  </button>
+                                )}
+                                {batchSelectMode && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (selectedCommitmentIds.length === pendingBills.length) {
+                                          setSelectedCommitmentIds([]);
+                                        } else {
+                                          setSelectedCommitmentIds(pendingBills.map((b) => b.id));
+                                        }
+                                      }}
+                                      className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                                    >
+                                      {selectedCommitmentIds.length === pendingBills.length ? "Desmarcar" : "Todas"}
+                                    </button>
+                                    {selectedCommitmentIds.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setBatchModalOpen(true)}
+                                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
+                                      >
+                                        <Check size={11} strokeWidth={3} />
+                                        <span>
+                                          Dar baixa em {selectedCommitmentIds.length} (
+                                          <CurrencyValue
+                                            value={pendingBills
+                                              .filter((b) => selectedCommitmentIds.includes(b.id))
+                                              .reduce((s, b) => s + Number(b.amount || 0), 0)}
+                                          />
+                                          )
+                                        </span>
+                                      </button>
+                                    )}
+                                  </>
+                                )}
                               </div>
                               <span className="text-xs font-bold text-amber-700 dark:text-amber-400 tabular-nums">
                                 <CurrencyValue value={pendingBillsTotal} />
@@ -2542,6 +2692,162 @@ export default function GestaoCaixaContasPage() {
           </table>
         </div>
       </div>
+
+      {/* ── MODAL: TRANSFERÊNCIA ENTRE CONTAS BANCÁRIAS ─────────────────── */}
+      {transferModalOpen && (() => {
+        const fromAcc = contasCorrentes.find((a) => a.id === transferFromId);
+        const toAcc = contasCorrentes.find((a) => a.id === transferToId);
+        const parsedVal = parseCurrencyInput(transferAmount);
+        const validVal = Number.isFinite(parsedVal) && parsedVal > 0 ? parsedVal : 0;
+        const fromBal = Number(fromAcc?.balance ?? fromAcc?.saldoAtual ?? 0);
+        const toBal = Number(toAcc?.balance ?? toAcc?.saldoAtual ?? 0);
+
+        return (
+          <div
+            onClick={() => !savingTransfer && setTransferModalOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-200/60 dark:border-indigo-500/25 shrink-0">
+                    <ArrowLeftRight className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100">
+                      Transferir entre Contas
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                      Move saldo sem alterar despesas ou receitas do mês
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={savingTransfer}
+                  onClick={() => setTransferModalOpen(false)}
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1 rounded-lg cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleConfirmTransfer} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400 block mb-1">
+                      De (Origem)
+                    </label>
+                    <select
+                      value={transferFromId}
+                      onChange={(e) => setTransferFromId(e.target.value)}
+                      className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
+                    >
+                      {contasCorrentes.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.bankName || c.title} ({formatBRL(Number(c.balance ?? c.saldoAtual ?? 0))})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400 block mb-1">
+                      Para (Destino)
+                    </label>
+                    <select
+                      value={transferToId}
+                      onChange={(e) => setTransferToId(e.target.value)}
+                      className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
+                    >
+                      {contasCorrentes.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.bankName || c.title} ({formatBRL(Number(c.balance ?? c.saldoAtual ?? 0))})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400 block mb-1">
+                    Valor da Transferência (R$)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
+                      R$
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="0,00"
+                      value={transferAmount}
+                      onChange={(e) => setTransferAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
+                      className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 pl-11 pr-3 py-2.5 rounded-xl text-base font-bold focus:outline-none focus:border-indigo-500"
+                      autoFocus
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400 block mb-1">
+                    Observação (Opcional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: Pix para pagamento de boletos"
+                    value={transferDesc}
+                    onChange={(e) => setTransferDesc(e.target.value)}
+                    className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-xl text-xs font-medium focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+
+                {validVal > 0 && fromAcc && toAcc && transferFromId !== transferToId && (
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-white/[0.08] space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500 dark:text-zinc-400 truncate">{fromAcc.bankName || fromAcc.title}:</span>
+                      <span className="font-bold text-slate-800 dark:text-zinc-200 tabular-nums">
+                        <CurrencyValue value={fromBal} /> →{" "}
+                        <span className={fromBal - validVal < 0 ? "text-rose-500" : "text-slate-900 dark:text-zinc-100"}>
+                          <CurrencyValue value={fromBal - validVal} />
+                        </span>
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500 dark:text-zinc-400 truncate">{toAcc.bankName || toAcc.title}:</span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        <CurrencyValue value={toBal} /> → <CurrencyValue value={toBal + validVal} />
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    disabled={savingTransfer}
+                    onClick={() => setTransferModalOpen(false)}
+                    className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] rounded-xl text-slate-700 dark:text-zinc-300 font-semibold hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors cursor-pointer text-xs"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingTransfer || validVal <= 0 || transferFromId === transferToId}
+                    className="w-1/2 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50 shadow-sm text-xs flex items-center justify-center gap-1.5"
+                  >
+                    <ArrowLeftRight size={14} />
+                    <span>{savingTransfer ? "Transferindo..." : "Confirmar"}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ── MODAL: COPIAR CONTAS FIXAS EM LOTE PARA OUTRO MÊS ───────────── */}
       {batchCopyModalOpen && (

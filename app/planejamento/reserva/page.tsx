@@ -91,12 +91,12 @@ export default function EmergencyFundPage() {
     <div className="p-6 md:p-10 max-w-5xl mx-auto flex flex-col gap-8 select-none font-sans text-slate-900 dark:text-white">
 
       {/* Header com Navegação e Botões Principais */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-[#131B2E] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-3xl p-6 shadow-sm">
         <div>
           <div className="flex items-center gap-3">
             <Link
               href="/planejamento"
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
@@ -135,7 +135,7 @@ export default function EmergencyFundPage() {
       ) : (
         <div className="space-y-6">
           {/* Card Principal Gauge de Cobertura */}
-          <div className="bg-white dark:bg-[#131B2E] border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-sm flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden">
+          <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-3xl p-8 shadow-sm flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden">
             <div className="space-y-3 max-w-md flex-1">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black uppercase tracking-widest text-slate-400">
@@ -180,13 +180,13 @@ export default function EmergencyFundPage() {
             </div>
 
             {/* Barra de Progresso da Meta (6 Meses) */}
-            <div className="w-full md:w-80 bg-slate-50 dark:bg-slate-900 p-6 rounded-2xl border border-slate-100 dark:border-slate-800 space-y-4 shrink-0">
+            <div className="w-full md:w-80 bg-slate-50 dark:bg-zinc-950/70 p-6 rounded-2xl border border-slate-100 dark:border-white/[0.08] space-y-4 shrink-0">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-slate-500">Progresso Meta (6 Meses):</span>
                 <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">{pctTarget6Months}%</span>
               </div>
 
-              <div className="w-full h-4 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-300 dark:border-slate-700">
+              <div className="w-full h-4 bg-slate-200 dark:bg-zinc-800 rounded-full overflow-hidden border border-slate-300 dark:border-slate-700">
                 <div
                   className="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-indigo-500 transition-all duration-500 rounded-full"
                   style={{ width: `${pctTarget6Months}%` }}
@@ -202,19 +202,19 @@ export default function EmergencyFundPage() {
 
           {/* Cards Secundários com Métricas */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-white dark:bg-[#131B2E] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm">
               <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Patrimônio de Liquidez</span>
               <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1 font-tnum">{brl(data.totalLiquidity)}</p>
               <span className="text-[10px] text-slate-400 font-medium block mt-0.5">Soma acumulada em contas de liquidez</span>
             </div>
 
-            <div className="bg-white dark:bg-[#131B2E] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm">
               <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Custo de Vida Médio/Mês</span>
               <p className="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1 font-tnum">{brl(data.monthlyAverageCost)}</p>
               <span className="text-[10px] text-slate-400 font-medium block mt-0.5">Média móvel de despesas (últimos 6 meses)</span>
             </div>
 
-            <div className="bg-white dark:bg-[#131B2E] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm">
               <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Falta para 6 Meses</span>
               <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 font-tnum">{brl(data.remainingFor6Months)}</p>
               <span className="text-[10px] text-slate-400 font-medium block mt-0.5">Valor necessário para a meta recomendada</span>
@@ -222,7 +222,7 @@ export default function EmergencyFundPage() {
           </div>
 
           {/* Simulador Interativo de Aportes Mensais */}
-          <div className="bg-white dark:bg-[#131B2E] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
+          <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-3xl p-6 shadow-sm space-y-4">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-indigo-500" />
               <h3 className="font-bold text-sm text-slate-900 dark:text-white">Simulador de Aportes para Meta de 6 Meses</h3>
@@ -241,7 +241,7 @@ export default function EmergencyFundPage() {
                 step="100"
                 value={simulatedAporte}
                 onChange={e => setSimulatedAporte(Number(e.target.value))}
-                className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+                className="w-full h-2 bg-slate-200 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-indigo-600"
               />
 
               <div className="p-4 bg-indigo-50/50 dark:bg-indigo-950/40 rounded-2xl border border-indigo-100 dark:border-indigo-800/60 text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -263,10 +263,10 @@ export default function EmergencyFundPage() {
       {/* ── MODAL 1: Explicação Transparente do Cálculo ─────────────────────── */}
       {helpModalOpen && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 rounded-[28px] border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-lg flex flex-col animate-in zoom-in-95 duration-200 overflow-hidden text-slate-900 dark:text-slate-100">
+          <div className="bg-white dark:bg-zinc-950 rounded-[28px] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl w-full max-w-lg flex flex-col animate-in zoom-in-95 duration-200 overflow-hidden text-slate-900 dark:text-slate-100">
             
             {/* Header */}
-            <div className="flex justify-between items-center px-6 pt-6 pb-4 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50">
+            <div className="flex justify-between items-center px-6 pt-6 pb-4 border-b border-slate-100 dark:border-white/[0.06]/80 bg-slate-50/50 dark:bg-slate-900/50">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-indigo-600/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20">
                   <Calculator className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
@@ -291,7 +291,7 @@ export default function EmergencyFundPage() {
             {/* Conteúdo com os 3 Pilares */}
             <div className="p-6 space-y-4 overflow-y-auto max-h-[70vh]">
               {/* Pilar 1 */}
-              <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-100 dark:border-slate-800/80 space-y-1.5">
+              <div className="p-4 bg-slate-50 dark:bg-zinc-900/80 rounded-2xl border border-slate-100 dark:border-white/[0.08]/80 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
                   <span className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-[10px]">1</span>
                   Custo de Vida Médio
@@ -305,7 +305,7 @@ export default function EmergencyFundPage() {
               </div>
 
               {/* Pilar 2 */}
-              <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-100 dark:border-slate-800/80 space-y-1.5">
+              <div className="p-4 bg-slate-50 dark:bg-zinc-900/80 rounded-2xl border border-slate-100 dark:border-white/[0.08]/80 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
                   <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-[10px]">2</span>
                   Meta Recomendada (6 Meses)
@@ -319,7 +319,7 @@ export default function EmergencyFundPage() {
               </div>
 
               {/* Pilar 3 */}
-              <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-100 dark:border-slate-800/80 space-y-1.5">
+              <div className="p-4 bg-slate-50 dark:bg-zinc-900/80 rounded-2xl border border-slate-100 dark:border-white/[0.08]/80 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-black text-purple-600 dark:text-purple-400 uppercase tracking-wider">
                   <span className="w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-900/60 text-purple-600 dark:text-purple-300 flex items-center justify-center text-[10px]">3</span>
                   Meses de Cobertura Atual
@@ -333,7 +333,7 @@ export default function EmergencyFundPage() {
               </div>
             </div>
 
-            <div className="p-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+            <div className="p-4 bg-slate-50 dark:bg-zinc-900/50 border-t border-slate-100 dark:border-white/[0.06] flex justify-end">
               <button
                 onClick={() => setHelpModalOpen(false)}
                 className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold text-xs hover:bg-indigo-500 cursor-pointer"
@@ -349,10 +349,10 @@ export default function EmergencyFundPage() {
       {/* ── MODAL 2: Registrar Aporte na Reserva ───────────────────────────── */}
       {aporteModalOpen && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 rounded-[28px] border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md flex flex-col animate-in zoom-in-95 duration-200 overflow-hidden text-slate-900 dark:text-slate-100">
+          <div className="bg-white dark:bg-zinc-950 rounded-[28px] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl w-full max-w-md flex flex-col animate-in zoom-in-95 duration-200 overflow-hidden text-slate-900 dark:text-slate-100">
             
             {/* Header */}
-            <div className="flex justify-between items-center px-6 pt-6 pb-4 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50">
+            <div className="flex justify-between items-center px-6 pt-6 pb-4 border-b border-slate-100 dark:border-white/[0.06]/80 bg-slate-50/50 dark:bg-slate-900/50">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-emerald-600/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20">
                   <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
@@ -391,7 +391,7 @@ export default function EmergencyFundPage() {
                   value={aporteAmount}
                   onChange={e => setAporteAmount(e.target.value === "" ? "" : Number(e.target.value))}
                   placeholder="Ex: 100,00"
-                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all shadow-sm"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all shadow-sm"
                 />
               </div>
 
@@ -405,7 +405,7 @@ export default function EmergencyFundPage() {
                   type="date"
                   value={aporteDate}
                   onChange={e => setAporteDate(e.target.value)}
-                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all shadow-sm [color-scheme:light] dark:[color-scheme:dark]"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all shadow-sm [color-scheme:light] dark:[color-scheme:dark]"
                 />
               </div>
 
@@ -418,7 +418,7 @@ export default function EmergencyFundPage() {
                   required
                   value={aporteWalletId}
                   onChange={e => setAporteWalletId(e.target.value)}
-                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                 >
                   {(data?.wallets || []).map((w: any) => (
                     <option key={w.id} value={w.id}>

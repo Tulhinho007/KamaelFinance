@@ -25,7 +25,9 @@ import {
   EyeOff,
   FileText,
   ChevronDown,
+  Search,
 } from "lucide-react";
+import { openCommandPalette } from "@/components/command-palette";
 import { useTheme } from "@/components/theme-context";
 import { usePrivacyMode } from "@/components/privacy-context";
 import { getUserProfile } from "@/lib/actions";
@@ -179,6 +181,25 @@ export function Sidebar() {
 
   const navigationContent = (
     <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+      {/* Atalho de Busca Rápida (Ctrl+K) */}
+      <button
+        type="button"
+        onClick={() => {
+          setIsMobileOpen(false);
+          openCommandPalette();
+        }}
+        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs text-slate-500 dark:text-zinc-400 bg-slate-50 hover:bg-slate-100 dark:bg-zinc-900/80 dark:hover:bg-zinc-800/80 border border-slate-200/80 dark:border-white/[0.08] transition-colors cursor-pointer"
+        title="Abrir busca rápida (Ctrl+K)"
+      >
+        <span className="flex items-center gap-2">
+          <Search className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
+          <span className="font-medium">Busca rápida...</span>
+        </span>
+        <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-semibold text-slate-400 dark:text-zinc-500 bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.08] rounded-md">
+          Ctrl K
+        </kbd>
+      </button>
+
       {sidebarNavigation.map((group) => {
         if (group.collapsible) {
           return (

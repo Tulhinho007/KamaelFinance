@@ -10,11 +10,12 @@ import {
   Plus, TrendingUp, TrendingDown, DollarSign, Target, CreditCard,
   Building2, Zap, ChevronRight, ChevronLeft, CheckCircle2, Clock, AlertCircle,
   Sparkles, ArrowUpRight, ArrowDownRight, X, History, Calendar, FileText, Filter, HelpCircle,
-  Wallet, ChevronDown, Check
+  Wallet, ChevronDown, Check, FileBarChart2
 } from "lucide-react";
 import { usePeriod } from "@/components/period-context";
 import { NewPurchaseModal } from "@/components/new-purchase-modal";
 import { OFXReconciliationModal } from "@/components/ofx-reconciliation-modal";
+import { MonthlyReportModal, MonthlyReportData } from "@/components/monthly-report-modal";
 import { MetricInfoModal, MetricKey } from "@/components/metric-info-modal";
 import { CurrencyValue } from "@/components/currency-value";
 import { CardContaFluxo } from "@/components/card-conta-fluxo";
@@ -163,6 +164,7 @@ export function DashboardOverview() {
   const [quickPayBill, setQuickPayBill] = useState<{ id: string; descricao: string; valor: number; categoria: string } | null>(null);
   const [quickPayWalletId, setQuickPayWalletId] = useState<string>("");
   const [quickPaying, setQuickPaying] = useState(false);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
 
   const handleConfirmQuickPay = async () => {
     if (!quickPayBill) return;
@@ -466,7 +468,18 @@ export function DashboardOverview() {
           </div>
 
           {/* Botões de Ação Rápida */}
-          <div className="flex items-center gap-2 w-full lg:w-auto mt-1 sm:mt-0 relative" ref={newEntryMenuRef}>
+          <div className="flex items-center gap-2 w-full lg:w-auto mt-1 sm:mt-0 relative flex-wrap" ref={newEntryMenuRef}>
+            {/* Botão Secundário Neutro: Resumo do Mês (PDF / CSV) */}
+            <button
+              type="button"
+              onClick={() => setReportModalOpen(true)}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl font-medium text-xs shadow-2xs cursor-pointer transition-all dark:bg-zinc-900/80 dark:hover:bg-zinc-800 dark:text-zinc-300 dark:border-white/[0.08]"
+              title="Visualizar e exportar fechamento mensal em PDF ou CSV"
+            >
+              <FileBarChart2 className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" strokeWidth={1.75} />
+              Resumo
+            </button>
+
             {/* Botão Secundário Neutro: Conciliação */}
             <button
               onClick={() => setOfxModalOpen(true)}
@@ -1587,6 +1600,75 @@ export function DashboardOverview() {
           </div>
         </div>
       )}
+
+      {/* Modal de Resumo / Fechamento do Mês (PDF e CSV) */}
+      {reportModalOpen && (() => {
+        const bankAccounts = (data?.cards || []).filter(
+          (c: any) => c.walletType === "CONTA_CORRENTE" || c.walletType === "CONTA" || c.walletType === "DEBITO"
+        );
+        const creditCards = (data?.cards || []).filter((c: any) => c.walletType === "CREDIT_CARD");
+        const contasBancarias = bankAccounts.map((c: any) => ({
+          nome: c.bankName || c.title || "Conta",
+          saldo: Number(c.balance ?? c.currentRealBalance ?? c.saldoAtual ?? c.finalBalance ?? c.limitTotal ?? 0),
+        }));
+        const saldoConsolidado = contasBancarias.reduce((s: number, c: any) => s + c.saldo, 0);
+
+        const hoje = new Date();
+        const targetYear = selectedDashboardYear || selectedYear || hoje.getFullYear();
+        const isCurrentYear = targetYear === hoje.getFullYear();
+        const currentMonthReal = hoje.getMonth() + 1;
+        const targetMonth = isCurrentYear
+          ? currentMonthReal
+          : (selectedMonth && selectedMonth >= 1 && selectedMonth <= 12 ? selectedMonth : currentMonthReal);
+        const monthLabel = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(
+          new Date(targetYear, targetMonth - 1, 1)
+        );
+
+        const despesasPendentes: any[] = data?.despesasPendentes || data?.pendingCommitments || [];
+        const consolidated = getConsolidatedMonthBills(targetMonth, targetYear, despesasPendentes);
+        const cardInvoices = creditCards
+          .filter((c: any) => Number(c.faturaAtual || 0) > 0 && !c.isPaid)
+          .reduce((s: number, c: any) => s + Number(c.faturaAtual || 0), 0);
+        const totalFaturasCartao = cardInvoices > 0 ? cardInvoices : consolidated.totalFaturasCartao;
+        const totalContasFixasPendentes = consolidated.totalContasFixasPendentes;
+        const totalAPagar = Math.round((totalFaturasCartao + totalContasFixasPendentes) * 100) / 100;
+        const receitasPrevistas = Number(
+          data?.receitasPendentesMes ?? data?.receitasPrevistasMes ?? monthlyRollForward?.receitasPendentes ?? 0
+        );
+        const saldoPrevistoFinal = saldoConsolidado + receitasPrevistas - totalAPagar;
+
+        const reportPayload: MonthlyReportData = {
+          monthLabel,
+          monthNumber: targetMonth,
+          year: targetYear,
+          saldoConsolidado,
+          receitasPrevistas,
+          totalFaturasCartao,
+          totalContasFixasPendentes,
+          totalAPagar,
+          saldoPrevistoFinal,
+          contasBancarias,
+          cartoesCredito: creditCards.map((c: any) => ({
+            nome: c.title || c.bankName || "Cartão",
+            faturaAtual: Number(c.faturaAtual || 0),
+            limiteTotal: Number(c.limitTotal || 0),
+            limiteDisponivel: Math.max(0, Number(c.limitTotal || 0) - Number(c.limitUsed || 0)),
+          })),
+          contasPendentes: consolidated.contasFixasPendentes.map((b) => ({
+            descricao: b.descricao,
+            categoria: b.categoria,
+            valor: b.valor,
+          })),
+        };
+
+        return (
+          <MonthlyReportModal
+            isOpen={reportModalOpen}
+            onClose={() => setReportModalOpen(false)}
+            report={reportPayload}
+          />
+        );
+      })()}
 
       {/* Modal de Conciliação Bancária OFX */}
       <OFXReconciliationModal

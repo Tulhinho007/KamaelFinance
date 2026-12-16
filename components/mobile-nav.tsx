@@ -8,7 +8,7 @@ import {
   CreditCard,
   Building2,
   TrendingUp,
-  FileText,
+  PieChart,
 } from "lucide-react";
 
 export function MobileNav() {
@@ -16,10 +16,10 @@ export function MobileNav() {
 
   const navItems = [
     { href: "/", label: "Início", icon: LayoutDashboard },
-    { href: "/cartoes", label: "Cartões", icon: CreditCard },
     { href: "/contas", label: "Contas", icon: Building2 },
+    { href: "/cartoes", label: "Cartões", icon: CreditCard },
     { href: "/receitas", label: "Receitas", icon: TrendingUp },
-    { href: "/anotacoes", label: "Anotações", icon: FileText },
+    { href: "/investimentos", label: "Invest.", icon: PieChart },
   ];
 
   return (
