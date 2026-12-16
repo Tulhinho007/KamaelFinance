@@ -132,7 +132,7 @@ export default function UsuariosPage() {
 
   // Registration Mode & Invite Codes State
   const [regMode, setRegMode] = useState<RegistrationModeSetting>("INVITE_ONLY");
-  const [dailySignupLimit, setDailySignupLimit] = useState<number>(20);
+  const [dailySignupLimit, setDailySignupLimit] = useState<string>("20");
   const [signupsLast24h, setSignupsLast24h] = useState<number>(0);
   const [savingMode, setSavingMode] = useState(false);
   const [modeFeedback, setModeFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -151,7 +151,7 @@ export default function UsuariosPage() {
   >([]);
   const [newCodeInput, setNewCodeInput] = useState("");
   const [newCodeLabel, setNewCodeLabel] = useState("");
-  const [newCodeMaxUses, setNewCodeMaxUses] = useState<number>(10);
+  const [newCodeMaxUses, setNewCodeMaxUses] = useState<string>("10");
   const [newCodeExpiresDays, setNewCodeExpiresDays] = useState<string>("7");
   const [creatingCode, setCreatingCode] = useState(false);
   const [codeFeedback, setCodeFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -165,7 +165,7 @@ export default function UsuariosPage() {
         getInviteCodesAction(),
       ]);
       setRegMode(settings.mode);
-      setDailySignupLimit(settings.dailySignupLimit);
+      setDailySignupLimit(String(settings.dailySignupLimit));
       setSignupsLast24h(settings.signupsLast24h);
       setInviteCodes(codes);
     } catch (err) {
@@ -173,16 +173,17 @@ export default function UsuariosPage() {
     }
   };
 
-  const handleSaveRegMode = async (nextMode: RegistrationModeSetting, nextLimit?: number) => {
+  const handleSaveRegMode = async (nextMode: RegistrationModeSetting, nextLimitRaw?: string) => {
     setSavingMode(true);
     setModeFeedback(null);
+    const parsedLimit = Math.max(1, Math.min(500, Number(nextLimitRaw ?? dailySignupLimit) || 20));
     const res = await updateRegistrationSettingsAction({
       mode: nextMode,
-      dailySignupLimit: nextLimit ?? dailySignupLimit,
+      dailySignupLimit: parsedLimit,
     });
     if (res.success) {
       setRegMode(nextMode);
-      if (nextLimit !== undefined) setDailySignupLimit(nextLimit);
+      setDailySignupLimit(String(parsedLimit));
       setModeFeedback({ type: "success", text: "Configuração de cadastro atualizada." });
       setTimeout(() => setModeFeedback(null), 3000);
     } else {
@@ -196,15 +197,17 @@ export default function UsuariosPage() {
     setCreatingCode(true);
     setCodeFeedback(null);
     const daysNum = newCodeExpiresDays ? Number(newCodeExpiresDays) : null;
+    const parsedMaxUses = Math.max(1, Math.min(1000, Number(newCodeMaxUses) || 1));
     const res = await createInviteCodeAction({
       code: newCodeInput,
       label: newCodeLabel,
-      maxUses: newCodeMaxUses,
+      maxUses: parsedMaxUses,
       expiresInDays: daysNum && daysNum > 0 ? daysNum : null,
     });
     if (res.success && res.invite) {
       setNewCodeInput("");
       setNewCodeLabel("");
+      setNewCodeMaxUses(String(parsedMaxUses));
       setCodeFeedback({ type: "success", text: `Código ${res.invite.code} criado! Clique em "Copiar link" para compartilhar.` });
       await loadRegistrationAccess();
     } else {
@@ -1142,12 +1145,15 @@ export default function UsuariosPage() {
             <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-zinc-300">
               <span>Teto diário de novos cadastros:</span>
               <input
-                type="number"
-                min={1}
-                max={500}
+                type="text"
+                inputMode="numeric"
                 value={dailySignupLimit}
                 disabled={!isMaster || savingMode}
-                onChange={(e) => setDailySignupLimit(Math.max(1, Number(e.target.value) || 1))}
+                onChange={(e) => setDailySignupLimit(e.target.value.replace(/\D/g, "").slice(0, 3))}
+                onBlur={() => {
+                  const clamped = Math.max(1, Math.min(500, Number(dailySignupLimit) || 20));
+                  setDailySignupLimit(String(clamped));
+                }}
                 className="w-20 px-2.5 py-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-xs font-medium text-slate-800 dark:text-zinc-100 tabular-nums focus:outline-none focus:border-slate-400"
               />
               {isMaster && (
@@ -1218,11 +1224,15 @@ export default function UsuariosPage() {
                   Máx. usos
                 </label>
                 <input
-                  type="number"
-                  min={1}
-                  max={1000}
+                  type="text"
+                  inputMode="numeric"
                   value={newCodeMaxUses}
-                  onChange={(e) => setNewCodeMaxUses(Math.max(1, Number(e.target.value) || 1))}
+                  onChange={(e) => setNewCodeMaxUses(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  onBlur={() => {
+                    const clamped = Math.max(1, Math.min(1000, Number(newCodeMaxUses) || 1));
+                    setNewCodeMaxUses(String(clamped));
+                  }}
+                  placeholder="10"
                   className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-xs text-slate-800 dark:text-zinc-100 tabular-nums focus:outline-none focus:border-slate-400"
                 />
               </div>
