@@ -7,6 +7,12 @@ import { Prisma } from "@prisma/client";
 import crypto from "crypto";
 import { sanitizeInputString, validateEmailHygiene } from "@/lib/security-hygiene";
 import { recordAuditLog } from "@/lib/auth-brute-force";
+import {
+  SESSION_COOKIE_NAME,
+  SESSION_COOKIE_OPTIONS,
+  signSessionToken,
+  verifySessionToken,
+} from "@/lib/session-crypto";
 
 function hashPassword(password: string): string {
   const salt = process.env.AUTH_SALT || "kamael_finance_salt_2026";
@@ -191,22 +197,14 @@ export async function updateUserAction(id: string, data: Partial<UserInput>) {
       data: updateData,
     });
 
-    // Se o usuário atualizado for o usuário autenticado da sessão atual, atualiza o tokenVersion no cookie
+    // Se o usuário atualizado for o usuário autenticado da sessão atual, atualiza o tokenVersion no cookie assinado
     try {
       const cookieStore = await cookies();
-      const sessionCookie = cookieStore.get("kamael_session")?.value;
-      if (sessionCookie) {
-        const parsed = JSON.parse(sessionCookie);
-        if (parsed?.id === user.id) {
-          parsed.tokenVersion = user.tokenVersion;
-          cookieStore.set("kamael_session", JSON.stringify(parsed), {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            maxAge: 60 * 60 * 24 * 30,
-            path: "/",
-          });
-        }
+      const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+      const parsed = verifySessionToken(sessionCookie);
+      if (parsed && parsed.id === user.id) {
+        parsed.tokenVersion = user.tokenVersion;
+        cookieStore.set(SESSION_COOKIE_NAME, signSessionToken(parsed), SESSION_COOKIE_OPTIONS);
       }
     } catch {}
 
@@ -323,5 +321,233 @@ export async function removeAllowedEmail(id: string) {
     return { success: true };
   } catch (error: any) {
     return { success: false, error: "Erro ao remover convite: " + error.message };
+  }
+}
+
+// ── CONTROLE DE MODO DE CADASTRO & CÓDIGOS DE CONVITE ───────────────────────
+
+async function requireMasterAdmin() {
+  const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const parsed = verifySessionToken(sessionCookie);
+  if (!parsed) {
+    throw new Error("Não autorizado: sessão inválida.");
+  }
+  const masterId = parsed.impersonatedBy?.id || parsed.id;
+  const user = await prisma.user.findUnique({
+    where: { id: masterId },
+    select: { id: true, role: true, status: true, name: true },
+  });
+  if (!user || user.role !== "MASTER" || user.status !== "ATIVO") {
+    throw new Error("Acesso negado: apenas administradores MASTER podem alterar configurações de acesso.");
+  }
+  return user;
+}
+
+export type RegistrationModeSetting = "INVITE_ONLY" | "APPROVAL" | "OPEN";
+
+export async function getRegistrationSettingsAction(): Promise<{
+  mode: RegistrationModeSetting;
+  dailySignupLimit: number;
+  signupsLast24h: number;
+}> {
+  try {
+    const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const [rows, signupsLast24h] = await Promise.all([
+      prisma.systemSetting.findMany({
+        where: { key: { in: ["registration_mode", "daily_signup_limit"] } },
+      }),
+      prisma.user.count({ where: { createdAt: { gte: last24h } } }),
+    ]);
+    const map = new Map(rows.map((r) => [r.key, r.value]));
+    const rawMode = map.get("registration_mode");
+    const mode: RegistrationModeSetting =
+      rawMode === "APPROVAL" || rawMode === "OPEN" || rawMode === "INVITE_ONLY"
+        ? rawMode
+        : "INVITE_ONLY";
+    const rawLimit = Number(map.get("daily_signup_limit"));
+    const dailySignupLimit = Number.isFinite(rawLimit) && rawLimit >= 1 ? rawLimit : 20;
+
+    return { mode, dailySignupLimit, signupsLast24h };
+  } catch {
+    return { mode: "INVITE_ONLY", dailySignupLimit: 20, signupsLast24h: 0 };
+  }
+}
+
+export async function updateRegistrationSettingsAction(input: {
+  mode: RegistrationModeSetting;
+  dailySignupLimit?: number;
+}) {
+  try {
+    const admin = await requireMasterAdmin();
+    const validMode: RegistrationModeSetting =
+      input.mode === "APPROVAL" || input.mode === "OPEN" || input.mode === "INVITE_ONLY"
+        ? input.mode
+        : "INVITE_ONLY";
+
+    await prisma.systemSetting.upsert({
+      where: { key: "registration_mode" },
+      update: { value: validMode },
+      create: { key: "registration_mode", value: validMode },
+    });
+
+    if (input.dailySignupLimit !== undefined) {
+      const clampedLimit = Math.max(1, Math.min(500, Math.round(Number(input.dailySignupLimit) || 20)));
+      await prisma.systemSetting.upsert({
+        where: { key: "daily_signup_limit" },
+        update: { value: String(clampedLimit) },
+        create: { key: "daily_signup_limit", value: String(clampedLimit) },
+      });
+    }
+
+    await recordAuditLog({
+      userId: admin.id,
+      action: "REGISTRATION_MODE_UPDATED",
+      details: `Modo de cadastro alterado para ${validMode}${input.dailySignupLimit ? ` (limite diário: ${input.dailySignupLimit})` : ""}.`,
+    });
+
+    revalidatePath("/usuarios");
+    revalidatePath("/cadastro");
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || "Erro ao atualizar modo de cadastro." };
+  }
+}
+
+export async function getInviteCodesAction() {
+  try {
+    const list = await prisma.inviteCode.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+    return list.map((item) => ({
+      id: item.id,
+      code: item.code,
+      label: item.label || "",
+      maxUses: item.maxUses,
+      usedCount: item.usedCount,
+      expiresAt: item.expiresAt ? item.expiresAt.toISOString() : null,
+      isActive: item.isActive,
+      createdAt: item.createdAt.toISOString(),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+function generateRandomInviteCode(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.randomBytes(6);
+  let suffix = "";
+  for (let i = 0; i < 6; i++) {
+    suffix += alphabet[bytes[i] % alphabet.length];
+  }
+  return `KML-${suffix}`;
+}
+
+export async function createInviteCodeAction(input: {
+  code?: string;
+  label?: string;
+  maxUses?: number;
+  expiresInDays?: number | null;
+}) {
+  try {
+    const admin = await requireMasterAdmin();
+
+    const rawCode = (input.code || "")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, "");
+    const finalCode = rawCode.length >= 4 ? rawCode.slice(0, 24) : generateRandomInviteCode();
+    const maxUses = Math.max(1, Math.min(1000, Math.round(Number(input.maxUses) || 10)));
+    const label = input.label ? sanitizeInputString(input.label).slice(0, 60) : null;
+
+    let expiresAt: Date | null = null;
+    if (input.expiresInDays && Number(input.expiresInDays) > 0) {
+      const days = Math.min(365, Math.round(Number(input.expiresInDays)));
+      expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    }
+
+    const exists = await prisma.inviteCode.findUnique({ where: { code: finalCode } });
+    if (exists) {
+      return { success: false, error: `O código "${finalCode}" já existe. Escolha outro ou deixe em branco para gerar automaticamente.` };
+    }
+
+    const created = await prisma.inviteCode.create({
+      data: {
+        code: finalCode,
+        label,
+        maxUses,
+        expiresAt,
+        isActive: true,
+        createdBy: admin.id,
+      },
+    });
+
+    await recordAuditLog({
+      userId: admin.id,
+      action: "INVITE_CODE_CREATED",
+      details: `Código de convite criado: ${created.code} (máx. ${maxUses} usos).`,
+    });
+
+    revalidatePath("/usuarios");
+    return {
+      success: true,
+      invite: {
+        id: created.id,
+        code: created.code,
+        label: created.label || "",
+        maxUses: created.maxUses,
+        usedCount: created.usedCount,
+        expiresAt: created.expiresAt ? created.expiresAt.toISOString() : null,
+        isActive: created.isActive,
+        createdAt: created.createdAt.toISOString(),
+      },
+    };
+  } catch (error: any) {
+    return { success: false, error: error?.message || "Erro ao criar código de convite." };
+  }
+}
+
+export async function toggleInviteCodeAction(id: string, isActive: boolean) {
+  try {
+    await requireMasterAdmin();
+    await prisma.inviteCode.update({
+      where: { id },
+      data: { isActive },
+    });
+    revalidatePath("/usuarios");
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || "Erro ao atualizar código de convite." };
+  }
+}
+
+export async function deleteInviteCodeAction(id: string) {
+  try {
+    await requireMasterAdmin();
+    await prisma.inviteCode.delete({ where: { id } });
+    revalidatePath("/usuarios");
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || "Erro ao excluir código de convite." };
+  }
+}
+
+export async function approvePendingUserAction(id: string) {
+  try {
+    const admin = await requireMasterAdmin();
+    const user = await prisma.user.update({
+      where: { id },
+      data: { status: "ATIVO" },
+    });
+    await recordAuditLog({
+      userId: admin.id,
+      action: "USER_APPROVED",
+      details: `Cadastro pendente aprovado para ${user.email || user.id}.`,
+    });
+    revalidatePath("/usuarios");
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || "Erro ao aprovar usuário." };
   }
 }

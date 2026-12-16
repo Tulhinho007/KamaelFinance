@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import crypto from "crypto";
 import {
@@ -32,11 +32,23 @@ export interface SessionUser {
   };
 }
 
-const COOKIE_NAME = "kamael_session";
+import {
+  SESSION_COOKIE_NAME,
+  SESSION_COOKIE_OPTIONS,
+  signSessionToken,
+  verifySessionToken,
+} from "@/lib/session-crypto";
+
+const COOKIE_NAME = SESSION_COOKIE_NAME;
 
 function hashPassword(password: string): string {
   const salt = process.env.AUTH_SALT || "kamael_finance_salt_2026";
   return crypto.pbkdf2Sync(password, salt, 10000, 64, "sha512").toString("hex");
+}
+
+async function writeSignedSessionCookie(sessionData: SessionUser) {
+  const cookieStore = await cookies();
+  cookieStore.set(COOKIE_NAME, signSessionToken(sessionData), SESSION_COOKIE_OPTIONS);
 }
 
 export async function getCurrentUserAction(): Promise<SessionUser | null> {
@@ -45,14 +57,11 @@ export async function getCurrentUserAction(): Promise<SessionUser | null> {
     const sessionCookie = cookieStore.get(COOKIE_NAME)?.value;
     if (!sessionCookie) return null;
 
-    let parsed: SessionUser;
-    try {
-      parsed = JSON.parse(sessionCookie) as SessionUser;
-    } catch {
+    const parsed = verifySessionToken(sessionCookie);
+    if (!parsed?.id) {
       try { cookieStore.delete(COOKIE_NAME); } catch {}
       return null;
     }
-    if (!parsed?.id) return null;
 
     try {
       if (parsed.impersonatedBy?.id) {
@@ -79,7 +88,7 @@ export async function getCurrentUserAction(): Promise<SessionUser | null> {
       });
 
       if (user) {
-        if (user.status === "INATIVO") {
+        if (user.status === "INATIVO" || user.status === "PENDENTE") {
           try { cookieStore.delete(COOKIE_NAME); } catch {}
           return null;
         }
@@ -159,6 +168,9 @@ export async function loginAction(data: {
     if (user.status === "INATIVO") {
       return { success: false, error: "Esta conta está inativa. Contate o administrador." };
     }
+    if (user.status === "PENDENTE") {
+      return { success: false, error: "Sua conta aguarda aprovação do administrador para liberar o acesso." };
+    }
 
     // 4. Verificação de Senha com Hash PBKDF2/Bcrypt
     let isPasswordValid = false;
@@ -199,14 +211,7 @@ export async function loginAction(data: {
       tokenVersion: user.tokenVersion || 1,
     };
 
-    const cookieStore = await cookies();
-    cookieStore.set(COOKIE_NAME, JSON.stringify(sessionData), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 30, // 30 dias
-      path: "/",
-    });
+    await writeSignedSessionCookie(sessionData);
 
     return { success: true, user: sessionData };
   } catch (error: any) {
@@ -215,29 +220,186 @@ export async function loginAction(data: {
   }
 }
 
+export type RegistrationMode = "INVITE_ONLY" | "APPROVAL" | "OPEN";
+
+async function getClientRequestMeta(): Promise<{ ipAddress: string; userAgent: string }> {
+  try {
+    const h = await headers();
+    const xff = h.get("x-forwarded-for") || "";
+    const ipAddress =
+      xff.split(",")[0]?.trim() ||
+      h.get("x-real-ip")?.trim() ||
+      "unknown";
+    const userAgent = h.get("user-agent") || "unknown";
+    return { ipAddress, userAgent };
+  } catch {
+    return { ipAddress: "unknown", userAgent: "unknown" };
+  }
+}
+
+async function getRegistrationSettingsInternal(): Promise<{
+  mode: RegistrationMode;
+  dailySignupLimit: number;
+}> {
+  try {
+    const rows = await prisma.systemSetting.findMany({
+      where: { key: { in: ["registration_mode", "daily_signup_limit"] } },
+    });
+    const map = new Map(rows.map((r) => [r.key, r.value]));
+    const rawMode = map.get("registration_mode");
+    const mode: RegistrationMode =
+      rawMode === "APPROVAL" || rawMode === "OPEN" || rawMode === "INVITE_ONLY"
+        ? rawMode
+        : "INVITE_ONLY";
+    const rawLimit = Number(map.get("daily_signup_limit"));
+    const dailySignupLimit = Number.isFinite(rawLimit) && rawLimit >= 1 ? Math.min(500, rawLimit) : 20;
+    return { mode, dailySignupLimit };
+  } catch {
+    return { mode: "INVITE_ONLY", dailySignupLimit: 20 };
+  }
+}
+
+export async function getPublicRegistrationConfigAction(inviteCode?: string): Promise<{
+  mode: RegistrationMode;
+  inviteValid: boolean;
+  inviteLabel: string | null;
+  inviteError: string | null;
+}> {
+  const { mode } = await getRegistrationSettingsInternal();
+  const normalizedCode = (inviteCode || "").trim().toUpperCase();
+
+  if (!normalizedCode) {
+    return { mode, inviteValid: false, inviteLabel: null, inviteError: null };
+  }
+
+  try {
+    const invite = await prisma.inviteCode.findUnique({
+      where: { code: normalizedCode },
+    });
+
+    if (!invite || !invite.isActive) {
+      return {
+        mode,
+        inviteValid: false,
+        inviteLabel: null,
+        inviteError: "Código de convite inválido ou desativado.",
+      };
+    }
+
+    if (invite.expiresAt && invite.expiresAt < new Date()) {
+      return {
+        mode,
+        inviteValid: false,
+        inviteLabel: null,
+        inviteError: "Este código de convite expirou.",
+      };
+    }
+
+    if (invite.usedCount >= invite.maxUses) {
+      return {
+        mode,
+        inviteValid: false,
+        inviteLabel: null,
+        inviteError: "Este código de convite atingiu o limite máximo de usos.",
+      };
+    }
+
+    return {
+      mode,
+      inviteValid: true,
+      inviteLabel: invite.label || null,
+      inviteError: null,
+    };
+  } catch {
+    return { mode, inviteValid: false, inviteLabel: null, inviteError: null };
+  }
+}
+
 export async function registerAction(data: {
   name?: string;
   email: string;
   password?: string;
   phone?: string;
+  inviteCode?: string;
+  formLoadedAt?: number;
   hp_website?: string;
   hp_confirm?: string;
-}) {
+}): Promise<{
+  success: boolean;
+  user?: SessionUser;
+  pendingApproval?: boolean;
+  message?: string;
+  error?: string;
+}> {
   try {
+    const { ipAddress, userAgent } = await getClientRequestMeta();
+    const isDevLocal =
+      process.env.NODE_ENV === "development" &&
+      (ipAddress === "127.0.0.1" || ipAddress === "::1" || ipAddress === "unknown");
+
     // 1. Controller Layer: Check Honeypot
     if (isHoneypotTriggered(data)) {
       await recordAuditLog({
         userId: null,
         action: "BOT_ATTACK_PREVENTED",
         details: `Honeypot ativado no cadastro para e-mail: ${data.email}`,
+        ipAddress,
+        userAgent,
       });
       return { success: false, error: "Registro indisponível." };
     }
 
-    // 2. Hygiene Controllers: Email (obrigatório), Nome (opcional)
+    // 1.1 Anti-bot: tempo mínimo de preenchimento (< 1.5s indica script automatizado)
+    if (typeof data.formLoadedAt === "number" && data.formLoadedAt > 0) {
+      const elapsedMs = Date.now() - data.formLoadedAt;
+      if (elapsedMs >= 0 && elapsedMs < 1500) {
+        await recordAuditLog({
+          userId: null,
+          action: "BOT_ATTACK_PREVENTED",
+          details: `Envio rápido demais (${elapsedMs}ms) no cadastro para: ${data.email}`,
+          ipAddress,
+          userAgent,
+        });
+        return { success: false, error: "Por favor, revise seus dados e tente novamente." };
+      }
+    }
+
+    // 1.2 Rate Limit por IP (persistido no banco via AuditLog — funciona em Serverless/Vercel)
+    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+    if (!isDevLocal && ipAddress !== "unknown") {
+      try {
+        const [recentSignupsFromIp, recentBlockedFromIp] = await Promise.all([
+          prisma.auditLog.count({
+            where: {
+              ipAddress,
+              action: { in: ["REGISTER_SUCCESS", "REGISTER_PENDING"] },
+              createdAt: { gte: oneHourAgo },
+            },
+          }),
+          prisma.auditLog.count({
+            where: {
+              ipAddress,
+              action: { in: ["REGISTER_BLOCKED", "BOT_ATTACK_PREVENTED"] },
+              createdAt: { gte: oneHourAgo },
+            },
+          }),
+        ]);
+
+        if (recentSignupsFromIp >= 3 || recentBlockedFromIp >= 12) {
+          return {
+            success: false,
+            error: "Muitas tentativas de cadastro a partir desta rede. Aguarde 1 hora para tentar novamente.",
+          };
+        }
+      } catch {
+        // Não bloqueia cadastro legítimo em caso de erro transitório na consulta de log
+      }
+    }
+
+    // 2. Hygiene Controllers: Email (obrigatório + bloqueio de e-mails descartáveis), Nome (opcional)
     const cleanName = data.name ? sanitizeInputString(data.name) : null;
 
-    const emailCheck = validateEmailHygiene(data.email);
+    const emailCheck = validateEmailHygiene(data.email, { blockDisposable: true });
     if (!emailCheck.valid) {
       return { success: false, error: emailCheck.error };
     }
@@ -259,37 +421,114 @@ export async function registerAction(data: {
       return { success: false, error: "Este e-mail já está cadastrado. Faça login." };
     }
 
-    // 3. ⛔ WHITELIST: Verifica se o e-mail está autorizado a se cadastrar
-    // O PRIMEIRO usuário do sistema (MASTER) sempre pode se cadastrar sem convite.
+    // 3. Controle de Acesso: Modo de Cadastro + Código de Convite + Whitelist + Teto Diário
     const countUsers = await prisma.user.count();
+    const { mode, dailySignupLimit } = await getRegistrationSettingsInternal();
+
+    let usedWhitelistEntry: { id: string } | null = null;
+    let validInviteRecord: { id: string; code: string; maxUses: number } | null = null;
+    let willRequireApproval = false;
+
     if (countUsers > 0) {
-      const allowedEntry = await (prisma as any).allowedEmail.findUnique({
-        where: { email: cleanEmail },
+      // 3.1 Teto global de cadastros nas últimas 24h (proteção contra cadastro massivo)
+      const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const signupsToday = await prisma.user.count({
+        where: { createdAt: { gte: last24h } },
       });
-      if (!allowedEntry) {
+      if (signupsToday >= dailySignupLimit) {
         await recordAuditLog({
           userId: null,
           action: "REGISTER_BLOCKED",
-          details: `E-mail não autorizado tentou se cadastrar: ${cleanEmail}`,
+          details: `Limite diário (${dailySignupLimit}) atingido ao tentar cadastrar: ${cleanEmail}`,
+          ipAddress,
+          userAgent,
         });
         return {
           success: false,
-          error: "Cadastro restrito. Solicite um convite ao administrador do sistema.",
+          error: "Limite diário de novos cadastros atingido. Tente novamente amanhã ou contate o administrador.",
         };
       }
-      if (allowedEntry.used) {
+
+      // 3.2 Verifica Whitelist por e-mail (sempre opcional e aceita em qualquer modo)
+      const allowedEntry = await prisma.allowedEmail.findUnique({
+        where: { email: cleanEmail },
+      });
+      if (allowedEntry && !allowedEntry.used) {
+        usedWhitelistEntry = { id: allowedEntry.id };
+      }
+
+      // 3.3 Verifica Código de Convite (se informado)
+      const normalizedCode = (data.inviteCode || "").trim().toUpperCase();
+      let inviteSpecificError: string | null = null;
+
+      if (normalizedCode) {
+        const invite = await prisma.inviteCode.findUnique({
+          where: { code: normalizedCode },
+        });
+        if (!invite || !invite.isActive) {
+          inviteSpecificError = "Código de convite inválido ou desativado.";
+        } else if (invite.expiresAt && invite.expiresAt < new Date()) {
+          inviteSpecificError = "Este código de convite expirou.";
+        } else if (invite.usedCount >= invite.maxUses) {
+          inviteSpecificError = "Este código de convite atingiu o limite máximo de usos.";
+        } else {
+          validInviteRecord = { id: invite.id, code: invite.code, maxUses: invite.maxUses };
+        }
+      }
+
+      const hasPreAuthorization = Boolean(usedWhitelistEntry || validInviteRecord);
+
+      if (mode === "INVITE_ONLY" && !hasPreAuthorization) {
+        await recordAuditLog({
+          userId: null,
+          action: "REGISTER_BLOCKED",
+          details: `Cadastro bloqueado (sem convite válido) para: ${cleanEmail}${normalizedCode ? ` | Código: ${normalizedCode}` : ""}`,
+          ipAddress,
+          userAgent,
+        });
         return {
           success: false,
-          error: "Este convite já foi utilizado. Solicite um novo convite.",
+          error:
+            inviteSpecificError ||
+            (allowedEntry?.used
+              ? "Este convite de e-mail já foi utilizado. Solicite um novo convite."
+              : "Cadastro restrito. Informe um código de convite válido ou solicite acesso ao administrador."),
         };
+      }
+
+      if (mode === "APPROVAL" && !hasPreAuthorization) {
+        // Se digitou um código inválido no modo APPROVAL, avisa antes de jogar na fila
+        if (normalizedCode && inviteSpecificError) {
+          return { success: false, error: inviteSpecificError };
+        }
+        willRequireApproval = true;
+      }
+
+      // 3.4 Reserva vaga do Código de Convite de forma atômica (evita race condition)
+      if (validInviteRecord) {
+        const updated = await prisma.inviteCode.updateMany({
+          where: {
+            id: validInviteRecord.id,
+            isActive: true,
+            usedCount: { lt: validInviteRecord.maxUses },
+          },
+          data: { usedCount: { increment: 1 } },
+        });
+        if (updated.count === 0) {
+          return {
+            success: false,
+            error: "Este código de convite acabou de atingir o limite máximo de usos.",
+          };
+        }
       }
     }
 
-    // Criptografa a senha com PBKDF2/Bcrypt Hash
+    // Criptografa a senha com PBKDF2
     const hashedPassword = data.password ? hashPassword(data.password) : null;
 
     // Primeiro usuário é MASTER, os demais são MEMBRO
     const role = countUsers === 0 ? "MASTER" : "MEMBRO";
+    const initialStatus = willRequireApproval ? "PENDENTE" : "ATIVO";
 
     // Nome: usa o fornecido ou deriva do email (parte antes do @)
     const finalName = cleanName && cleanName.length >= 2
@@ -302,16 +541,16 @@ export async function registerAction(data: {
         email: cleanEmail,
         password: hashedPassword,
         phone: data.phone ? sanitizeInputString(data.phone) : null,
-        status: "ATIVO",
+        status: initialStatus,
         role: role,
         tokenVersion: 1,
       },
     });
 
-    // Marca o convite como utilizado
-    if (countUsers > 0) {
-      await (prisma as any).allowedEmail.update({
-        where: { email: cleanEmail },
+    // Marca o convite de e-mail da whitelist como utilizado, se aplicável
+    if (usedWhitelistEntry) {
+      await prisma.allowedEmail.update({
+        where: { id: usedWhitelistEntry.id },
         data: { used: true },
       });
     }
@@ -326,13 +565,32 @@ export async function registerAction(data: {
       },
     });
 
+    const authVia = validInviteRecord
+      ? `Código ${validInviteRecord.code}`
+      : usedWhitelistEntry
+      ? "Whitelist de e-mail"
+      : mode === "APPROVAL"
+      ? "Fila de aprovação"
+      : "Cadastro aberto";
+
     await recordAuditLog({
       userId: newUser.id,
-      action: "REGISTER_SUCCESS",
-      details: `Novo usuário cadastrado com sucesso. Função: ${role}`,
+      action: willRequireApproval ? "REGISTER_PENDING" : "REGISTER_SUCCESS",
+      details: `Novo usuário cadastrado (${initialStatus}). Função: ${role} · Origem: ${authVia}`,
+      ipAddress,
+      userAgent,
     });
 
-    // Define a sessão de login imediatamente
+    // Se precisa de aprovação manual, não cria sessão ainda
+    if (willRequireApproval) {
+      return {
+        success: true,
+        pendingApproval: true,
+        message: "Cadastro enviado com sucesso! Sua conta aguarda aprovação do administrador para liberar o acesso.",
+      };
+    }
+
+    // Define a sessão assinada com HMAC-SHA256 imediatamente
     const sessionData: SessionUser = {
       id: newUser.id,
       name: newUser.name || finalName,
@@ -341,14 +599,7 @@ export async function registerAction(data: {
       tokenVersion: newUser.tokenVersion || 1,
     };
 
-    const cookieStore = await cookies();
-    cookieStore.set(COOKIE_NAME, JSON.stringify(sessionData), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 30, // 30 dias
-      path: "/",
-    });
+    await writeSignedSessionCookie(sessionData);
 
     return { success: true, user: sessionData };
   } catch (error: any) {
@@ -418,7 +669,6 @@ export async function changeCurrentUserPasswordAction(data: {
     });
 
     // Atualiza a sessão nos cookies para refletir a nova tokenVersion sem desconectar o usuário atual
-    const cookieStore = await cookies();
     const sessionData: SessionUser = {
       id: updatedUser.id,
       name: updatedUser.name || "Usuário",
@@ -426,13 +676,7 @@ export async function changeCurrentUserPasswordAction(data: {
       role: updatedUser.role || "MEMBRO",
       tokenVersion: updatedUser.tokenVersion,
     };
-    cookieStore.set(COOKIE_NAME, JSON.stringify(sessionData), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 30,
-      path: "/",
-    });
+    await writeSignedSessionCookie(sessionData);
 
     await recordAuditLog({
       userId: user.id,
@@ -594,14 +838,7 @@ export async function startImpersonationAction(targetUserId: string): Promise<Im
       },
     };
 
-    const cookieStore = await cookies();
-    cookieStore.set(COOKIE_NAME, JSON.stringify(sessionData), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 30, // 30 dias
-      path: "/",
-    });
+    await writeSignedSessionCookie(sessionData);
 
     await recordAuditLog({
       userId: masterUser.id,
@@ -646,14 +883,7 @@ export async function stopImpersonationAction(): Promise<ImpersonationResult> {
       tokenVersion: masterUser.tokenVersion || 1,
     };
 
-    const cookieStore = await cookies();
-    cookieStore.set(COOKIE_NAME, JSON.stringify(sessionData), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 30,
-      path: "/",
-    });
+    await writeSignedSessionCookie(sessionData);
 
     await recordAuditLog({
       userId: masterUser.id,

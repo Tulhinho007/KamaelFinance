@@ -7,6 +7,7 @@ import { prisma, PRISMA_TX_OPTIONS } from "./prisma";
 import { z } from "zod";
 import { PaymentMethod, type Goal, type GoalHistory, type Prisma } from "@prisma/client";
 import { cookies } from "next/headers";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "./session-crypto";
 import { getInvoiceDueDateInfo, getFaturaVencimento, getInvoiceCycleDates, isTransactionInInvoice, getTransactionInvoiceDueDate, getTransactionCompetence, isTransactionEstorno } from "./invoice-utils";
 import { getExpenseEmoji } from "./formatters";
 
@@ -129,17 +130,13 @@ function isSubscriptionPaymentTransaction(t: {
  * 3. Fallback: primeiro usuário cadastrado.
  */
 export async function getActiveUserId(): Promise<string> {
-  // 1. Resolução prioritária via Cookie kamael_session (0ms de latência, sem consumir pool de conexão do banco)
+  // 1. Resolução prioritária via Cookie kamael_session assinado (HMAC-SHA256)
   try {
     const cookieStore = await cookies();
-    const sessionVal = cookieStore.get("kamael_session")?.value;
-    if (sessionVal) {
-      try {
-        const parsed = JSON.parse(sessionVal);
-        if (parsed?.id && typeof parsed.id === "string" && parsed.id.trim().length > 0) {
-          return parsed.id.trim();
-        }
-      } catch {}
+    const sessionVal = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    const parsed = verifySessionToken(sessionVal);
+    if (parsed?.id && parsed.id.trim().length > 0) {
+      return parsed.id.trim();
     }
   } catch (e) {
     // Ignora erro de leitura de cookie em contexto estático/build
@@ -8833,14 +8830,10 @@ export async function getUserProfile() {
 
   try {
     const cookieStore = await cookies();
-    const sessionVal = cookieStore.get("kamael_session")?.value;
-    if (sessionVal) {
-      try {
-        const parsed = JSON.parse(sessionVal);
-        if (parsed?.impersonatedBy) {
-          impersonatedBy = parsed.impersonatedBy;
-        }
-      } catch {}
+    const sessionVal = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    const parsed = verifySessionToken(sessionVal);
+    if (parsed?.impersonatedBy) {
+      impersonatedBy = parsed.impersonatedBy;
     }
 
     const userId = await getActiveUserId();

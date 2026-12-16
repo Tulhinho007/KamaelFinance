@@ -480,3 +480,22 @@ model Anotacao {
   @@index([userId, anoReferencia])
 }
 
+model InviteCode {
+  id        String    @id @default(uuid())
+  code      String    @unique
+  label     String?
+  maxUses   Int       @default(10)
+  usedCount Int       @default(0)
+  expiresAt DateTime?
+  isActive  Boolean   @default(true)
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt @default(now())
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @default(now())
+}
+

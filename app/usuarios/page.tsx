@@ -17,7 +17,15 @@ import {
   User,
   ShieldAlert,
   Send,
-  LogIn
+  LogIn,
+  Ticket,
+  Copy,
+  Check,
+  Plus,
+  Power,
+  Globe,
+  UserCheck,
+  Lock
 } from "lucide-react";
 import { startImpersonationAction } from "@/lib/auth-actions";
 import {
@@ -28,6 +36,14 @@ import {
   getAllowedEmails,
   addAllowedEmail,
   removeAllowedEmail,
+  getRegistrationSettingsAction,
+  updateRegistrationSettingsAction,
+  getInviteCodesAction,
+  createInviteCodeAction,
+  toggleInviteCodeAction,
+  deleteInviteCodeAction,
+  approvePendingUserAction,
+  RegistrationModeSetting,
   UserInput
 } from "@/lib/user-actions";
 import { getUserProfile } from "@/lib/actions";
@@ -114,6 +130,110 @@ export default function UsuariosPage() {
   const [inviteLoading, setInviteLoading] = useState(false);
   const inviteInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Registration Mode & Invite Codes State
+  const [regMode, setRegMode] = useState<RegistrationModeSetting>("INVITE_ONLY");
+  const [dailySignupLimit, setDailySignupLimit] = useState<number>(20);
+  const [signupsLast24h, setSignupsLast24h] = useState<number>(0);
+  const [savingMode, setSavingMode] = useState(false);
+  const [modeFeedback, setModeFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const [inviteCodes, setInviteCodes] = useState<
+    Array<{
+      id: string;
+      code: string;
+      label: string;
+      maxUses: number;
+      usedCount: number;
+      expiresAt: string | null;
+      isActive: boolean;
+      createdAt: string;
+    }>
+  >([]);
+  const [newCodeInput, setNewCodeInput] = useState("");
+  const [newCodeLabel, setNewCodeLabel] = useState("");
+  const [newCodeMaxUses, setNewCodeMaxUses] = useState<number>(10);
+  const [newCodeExpiresDays, setNewCodeExpiresDays] = useState<string>("7");
+  const [creatingCode, setCreatingCode] = useState(false);
+  const [codeFeedback, setCodeFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
+  const [approvingUserId, setApprovingUserId] = useState<string | null>(null);
+
+  const loadRegistrationAccess = async () => {
+    try {
+      const [settings, codes] = await Promise.all([
+        getRegistrationSettingsAction(),
+        getInviteCodesAction(),
+      ]);
+      setRegMode(settings.mode);
+      setDailySignupLimit(settings.dailySignupLimit);
+      setSignupsLast24h(settings.signupsLast24h);
+      setInviteCodes(codes);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleSaveRegMode = async (nextMode: RegistrationModeSetting, nextLimit?: number) => {
+    setSavingMode(true);
+    setModeFeedback(null);
+    const res = await updateRegistrationSettingsAction({
+      mode: nextMode,
+      dailySignupLimit: nextLimit ?? dailySignupLimit,
+    });
+    if (res.success) {
+      setRegMode(nextMode);
+      if (nextLimit !== undefined) setDailySignupLimit(nextLimit);
+      setModeFeedback({ type: "success", text: "Configuração de cadastro atualizada." });
+      setTimeout(() => setModeFeedback(null), 3000);
+    } else {
+      setModeFeedback({ type: "error", text: res.error || "Erro ao atualizar configuração." });
+    }
+    setSavingMode(false);
+  };
+
+  const handleCreateInviteCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreatingCode(true);
+    setCodeFeedback(null);
+    const daysNum = newCodeExpiresDays ? Number(newCodeExpiresDays) : null;
+    const res = await createInviteCodeAction({
+      code: newCodeInput,
+      label: newCodeLabel,
+      maxUses: newCodeMaxUses,
+      expiresInDays: daysNum && daysNum > 0 ? daysNum : null,
+    });
+    if (res.success && res.invite) {
+      setNewCodeInput("");
+      setNewCodeLabel("");
+      setCodeFeedback({ type: "success", text: `Código ${res.invite.code} criado! Clique em "Copiar link" para compartilhar.` });
+      await loadRegistrationAccess();
+    } else {
+      setCodeFeedback({ type: "error", text: res.error || "Erro ao criar código de convite." });
+    }
+    setCreatingCode(false);
+  };
+
+  const handleCopyInviteLink = async (code: string, id: string) => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const url = `${origin}/cadastro?convite=${encodeURIComponent(code)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedCodeId(id);
+      setTimeout(() => setCopiedCodeId((prev) => (prev === id ? null : prev)), 2500);
+    } catch {
+      setCodeFeedback({ type: "success", text: `Link: ${url}` });
+    }
+  };
+
+  const handleApproveUser = async (userId: string) => {
+    setApprovingUserId(userId);
+    const res = await approvePendingUserAction(userId);
+    if (res.success) {
+      await loadUsers();
+    }
+    setApprovingUserId(null);
+  };
+
   const loadUsers = async () => {
     setLoading(true);
     try {
@@ -170,6 +290,7 @@ export default function UsuariosPage() {
       loadUsers();
     }, 200);
     loadInvites();
+    loadRegistrationAccess();
     return () => clearTimeout(timer);
   }, [search, statusFilter]);
 
@@ -340,6 +461,7 @@ export default function UsuariosPage() {
             >
               <option value="TODOS">TODOS</option>
               <option value="ATIVO">ATIVO</option>
+              <option value="PENDENTE">PENDENTE</option>
               <option value="INATIVO">INATIVO</option>
             </select>
           </div>
@@ -425,12 +547,19 @@ export default function UsuariosPage() {
                       {/* STATUS */}
                       <td className="py-4 px-4">
                         {user.status === "ATIVO" ? (
-                          <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-600 border border-emerald-200/80 uppercase tracking-wide">
-                            ATIVO
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-zinc-200">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            Ativo
+                          </span>
+                        ) : user.status === "PENDENTE" ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                            Pendente
                           </span>
                         ) : (
-                          <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-600 border border-rose-200/80 uppercase tracking-wide">
-                            INATIVO
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                            Inativo
                           </span>
                         )}
                       </td>
@@ -458,8 +587,21 @@ export default function UsuariosPage() {
                       {/* AÇÕES COM PROTEÇÃO MASTER */}
                       <td className="py-4 px-6">
                         <div className="flex items-center justify-center gap-2">
+                          {/* Botão de Aprovar cadastro pendente */}
+                          {isMaster && user.status === "PENDENTE" && (
+                            <button
+                              onClick={() => handleApproveUser(user.id)}
+                              disabled={approvingUserId === user.id}
+                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-[11px] transition-colors cursor-pointer disabled:opacity-50"
+                              title="Aprovar acesso deste usuário"
+                            >
+                              <UserCheck className="w-3.5 h-3.5" />
+                              <span>{approvingUserId === user.id ? "Aprovando..." : "Aprovar"}</span>
+                            </button>
+                          )}
+
                           {/* Botão de Gerenciar (Exclusivo MASTER, exceto na própria conta) */}
-                          {isMaster && user.id !== currentUserId && (
+                          {isMaster && user.id !== currentUserId && user.status === "ATIVO" && (
                             <button
                               onClick={() => {
                                 setImpersonatingTarget(user);
@@ -555,12 +697,19 @@ export default function UsuariosPage() {
                   </div>
 
                   {user.status === "ATIVO" ? (
-                    <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-600 border border-emerald-200/80 uppercase tracking-wide">
-                      ATIVO
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-zinc-200">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      Ativo
+                    </span>
+                  ) : user.status === "PENDENTE" ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                      Pendente
                     </span>
                   ) : (
-                    <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-600 border border-rose-200/80 uppercase tracking-wide">
-                      INATIVO
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                      Inativo
                     </span>
                   )}
                 </div>
@@ -594,7 +743,18 @@ export default function UsuariosPage() {
                   </span>
 
                   <div className="flex items-center gap-2">
-                    {isMaster && user.id !== currentUserId && (
+                    {isMaster && user.status === "PENDENTE" && (
+                      <button
+                        onClick={() => handleApproveUser(user.id)}
+                        disabled={approvingUserId === user.id}
+                        className="min-h-[36px] px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <UserCheck className="w-3.5 h-3.5" />
+                        <span>{approvingUserId === user.id ? "Aprovando..." : "Aprovar"}</span>
+                      </button>
+                    )}
+
+                    {isMaster && user.id !== currentUserId && user.status === "ATIVO" && (
                       <button
                         onClick={() => {
                           setImpersonatingTarget(user);
@@ -901,143 +1061,434 @@ export default function UsuariosPage() {
         </div>
       )}
 
-      {/* ── SEÇÃO DE CONVITES / WHITELIST ─────────────────────────────── */}
-      <div
-        id="secao-convites"
-        className="bg-white dark:bg-zinc-900/70 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] shadow-sm p-6 space-y-5 transition-all duration-300"
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+      {/* ── CONTROLE DE CADASTRO, CÓDIGOS DE CONVITE & WHITELIST ─────────── */}
+      <div id="secao-convites" className="space-y-5">
+        {/* 1. MODO DE CADASTRO & PROTEÇÃO ANTI-BOT */}
+        <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                Modo de cadastro e proteção contra bots
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                Escolha como novos usuários podem criar conta. Rate limit por IP, honeypot e bloqueio de e-mails temporários ficam sempre ativos.
+              </p>
+            </div>
+            <div className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums shrink-0">
+              Últimas 24h:{" "}
+              <strong className="font-semibold text-slate-900 dark:text-zinc-100">
+                {signupsLast24h}/{dailySignupLimit}
+              </strong>{" "}
+              cadastros
+            </div>
           </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {[
+              {
+                id: "INVITE_ONLY" as RegistrationModeSetting,
+                title: "Restrito por convite",
+                desc: "Aceita código/link de convite válido ou e-mail na whitelist.",
+                icon: Lock,
+              },
+              {
+                id: "APPROVAL" as RegistrationModeSetting,
+                title: "Aprovação manual",
+                desc: "Qualquer pessoa se cadastra e entra como Pendente até você aprovar. Convites liberam na hora.",
+                icon: UserCheck,
+              },
+              {
+                id: "OPEN" as RegistrationModeSetting,
+                title: "Cadastro aberto",
+                desc: "Qualquer pessoa cria conta imediatamente (com rate limit por IP e teto diário).",
+                icon: Globe,
+              },
+            ].map((opt) => {
+              const Icon = opt.icon;
+              const isSelected = regMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={!isMaster || savingMode}
+                  onClick={() => handleSaveRegMode(opt.id)}
+                  className={`text-left p-4 rounded-lg border transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex flex-col gap-1.5 ${
+                    isSelected
+                      ? "border-zinc-900 dark:border-zinc-100 bg-slate-50 dark:bg-zinc-800/70"
+                      : "border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] bg-white dark:bg-zinc-950/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-zinc-100">
+                      <Icon className="w-3.5 h-3.5 text-slate-500 dark:text-zinc-400" />
+                      {opt.title}
+                    </span>
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        isSelected ? "bg-emerald-500" : "bg-slate-200 dark:bg-zinc-700"
+                      }`}
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400 leading-relaxed">
+                    {opt.desc}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Teto diário global */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-zinc-300">
+              <span>Teto diário de novos cadastros:</span>
+              <input
+                type="number"
+                min={1}
+                max={500}
+                value={dailySignupLimit}
+                disabled={!isMaster || savingMode}
+                onChange={(e) => setDailySignupLimit(Math.max(1, Number(e.target.value) || 1))}
+                className="w-20 px-2.5 py-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-xs font-medium text-slate-800 dark:text-zinc-100 tabular-nums focus:outline-none focus:border-slate-400"
+              />
+              {isMaster && (
+                <button
+                  type="button"
+                  disabled={savingMode}
+                  onClick={() => handleSaveRegMode(regMode, dailySignupLimit)}
+                  className="px-2.5 py-1 text-xs font-medium bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200 dark:border-white/[0.1] text-slate-700 dark:text-zinc-200 rounded-md transition-colors cursor-pointer"
+                >
+                  Salvar limite
+                </button>
+              )}
+            </div>
+
+            {modeFeedback && (
+              <span
+                className={`text-xs font-medium ${
+                  modeFeedback.type === "success" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                }`}
+              >
+                {modeFeedback.text}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* 2. CÓDIGOS E LINKS DE CONVITE COMPARTILHÁVEIS */}
+        <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-5">
           <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Convites de Acesso (Whitelist)
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+              Códigos e links de convite
             </h2>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Apenas e-mails autorizados aqui podem criar conta no sistema.
+            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+              Gere um código ou link com limite de usos e validade para compartilhar com quem vai testar — sem precisar cadastrar o e-mail antes.
             </p>
           </div>
+
+          {isMaster && (
+            <form onSubmit={handleCreateInviteCode} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div className="sm:col-span-3">
+                <label className="block text-[11px] font-medium text-slate-500 dark:text-zinc-400 mb-1">
+                  Código (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={newCodeInput}
+                  onChange={(e) => setNewCodeInput(e.target.value.toUpperCase())}
+                  placeholder="Auto (ex: KML-...)"
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-xs text-slate-800 dark:text-zinc-100 placeholder:text-slate-400 uppercase font-mono focus:outline-none focus:border-slate-400"
+                />
+              </div>
+
+              <div className="sm:col-span-4">
+                <label className="block text-[11px] font-medium text-slate-500 dark:text-zinc-400 mb-1">
+                  Descrição / Grupo
+                </label>
+                <input
+                  type="text"
+                  value={newCodeLabel}
+                  onChange={(e) => setNewCodeLabel(e.target.value)}
+                  placeholder="Ex: Turma Beta WhatsApp"
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-xs text-slate-800 dark:text-zinc-100 placeholder:text-slate-400 focus:outline-none focus:border-slate-400"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-medium text-slate-500 dark:text-zinc-400 mb-1">
+                  Máx. usos
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={1000}
+                  value={newCodeMaxUses}
+                  onChange={(e) => setNewCodeMaxUses(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-xs text-slate-800 dark:text-zinc-100 tabular-nums focus:outline-none focus:border-slate-400"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-medium text-slate-500 dark:text-zinc-400 mb-1">
+                  Validade (dias)
+                </label>
+                <select
+                  value={newCodeExpiresDays}
+                  onChange={(e) => setNewCodeExpiresDays(e.target.value)}
+                  className="w-full px-2.5 py-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-xs text-slate-800 dark:text-zinc-100 cursor-pointer focus:outline-none focus:border-slate-400"
+                >
+                  <option value="1">1 dia</option>
+                  <option value="7">7 dias</option>
+                  <option value="15">15 dias</option>
+                  <option value="30">30 dias</option>
+                  <option value="">Sem validade</option>
+                </select>
+              </div>
+
+              <div className="sm:col-span-1 flex items-end">
+                <button
+                  type="submit"
+                  disabled={creatingCode}
+                  className="w-full py-2 px-3 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                  title="Gerar código de convite"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span className="sm:hidden">Gerar convite</span>
+                </button>
+              </div>
+            </form>
+          )}
+
+          {codeFeedback && (
+            <p
+              className={`text-xs font-medium ${
+                codeFeedback.type === "success" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+              }`}
+            >
+              {codeFeedback.text}
+            </p>
+          )}
+
+          <div className="space-y-2">
+            {inviteCodes.length === 0 ? (
+              <p className="text-xs text-slate-400 dark:text-zinc-500 text-center py-4 border border-dashed border-slate-200 dark:border-white/[0.08] rounded-md">
+                Nenhum código de convite criado ainda. Crie um acima para compartilhar o link de cadastro.
+              </p>
+            ) : (
+              inviteCodes.map((ic) => {
+                const isExpired = Boolean(ic.expiresAt && new Date(ic.expiresAt) < new Date());
+                const isExhausted = ic.usedCount >= ic.maxUses;
+                const usable = ic.isActive && !isExpired && !isExhausted;
+
+                return (
+                  <div
+                    key={ic.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-md border border-slate-200 dark:border-white/[0.08] bg-slate-50/50 dark:bg-zinc-950/40"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <Ticket className="w-4 h-4 text-slate-400 dark:text-zinc-500 mt-0.5 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-xs font-semibold text-slate-900 dark:text-zinc-100">
+                            {ic.code}
+                          </span>
+                          {ic.label && (
+                            <span className="text-xs text-slate-500 dark:text-zinc-400 truncate">
+                              · {ic.label}
+                            </span>
+                          )}
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-zinc-300">
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                usable ? "bg-emerald-500" : "bg-slate-400 dark:bg-zinc-600"
+                              }`}
+                            />
+                            {!ic.isActive
+                              ? "Pausado"
+                              : isExpired
+                              ? "Expirado"
+                              : isExhausted
+                              ? "Esgotado"
+                              : "Ativo"}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5 tabular-nums">
+                          {ic.usedCount} de {ic.maxUses} {ic.maxUses === 1 ? "uso" : "usos"}
+                          {ic.expiresAt ? ` · Válido até ${formatDate(ic.expiresAt)}` : " · Sem expiração"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyInviteLink(ic.code, ic.id)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-medium text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer"
+                      >
+                        {copiedCodeId === ic.id ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-500" />
+                            <span>Copiado</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5 text-slate-400" />
+                            <span>Copiar link</span>
+                          </>
+                        )}
+                      </button>
+
+                      {isMaster && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await toggleInviteCodeAction(ic.id, !ic.isActive);
+                              await loadRegistrationAccess();
+                            }}
+                            className="p-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-500 dark:text-zinc-400 transition-colors cursor-pointer"
+                            title={ic.isActive ? "Pausar código" : "Reativar código"}
+                          >
+                            <Power className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await deleteInviteCodeAction(ic.id);
+                              await loadRegistrationAccess();
+                            }}
+                            className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                            title="Excluir código de convite"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
 
-        {/* Formulário de Adicionar Convite */}
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-            <input
-              ref={inviteInputRef}
-              type="email"
-              value={inviteEmail}
-              onChange={(e) => {
-                setInviteEmail(e.target.value);
+        {/* 3. WHITELIST POR E-MAIL (OPCIONAL) */}
+        <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+              Whitelist por e-mail (opcional)
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+              E-mails cadastrados aqui podem criar conta diretamente sem precisar digitar código de convite.
+            </p>
+          </div>
+
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                ref={inviteInputRef}
+                type="email"
+                value={inviteEmail}
+                onChange={(e) => {
+                  setInviteEmail(e.target.value);
+                  setInviteError("");
+                  setInviteSuccess("");
+                }}
+                placeholder="email@dominio.com"
+                className="w-full pl-9 pr-4 py-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-xs text-slate-700 dark:text-zinc-200 placeholder:text-slate-400 focus:outline-none focus:border-slate-400"
+              />
+            </div>
+            <button
+              onClick={async () => {
+                if (!inviteEmail.trim()) return;
+                setInviteLoading(true);
                 setInviteError("");
                 setInviteSuccess("");
+                const res = await addAllowedEmail(inviteEmail.trim());
+                if (res.success) {
+                  setInviteSuccess(`E-mail autorizado: ${inviteEmail}`);
+                  setInviteEmail("");
+                  await loadInvites();
+                } else {
+                  setInviteError(res.error || "Erro ao adicionar e-mail.");
+                }
+                setInviteLoading(false);
               }}
-              placeholder="email@dominio.com"
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
+              disabled={inviteLoading || !inviteEmail.trim()}
+              className="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 disabled:opacity-50 text-xs font-medium rounded-md transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>Autorizar</span>
+            </button>
           </div>
-          <button
-            onClick={async () => {
-              if (!inviteEmail.trim()) return;
-              setInviteLoading(true);
-              setInviteError("");
-              setInviteSuccess("");
-              const res = await addAllowedEmail(inviteEmail.trim());
-              if (res.success) {
-                setInviteSuccess(`Convite registrado para ${inviteEmail}!`);
-                setInviteEmail("");
-                await loadInvites();
-              } else {
-                setInviteError(res.error || "Erro ao adicionar convite.");
-              }
-              setInviteLoading(false);
-            }}
-            disabled={inviteLoading || !inviteEmail.trim()}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-2 shrink-0 cursor-pointer"
-          >
-            <Send className="w-3.5 h-3.5" />
-            <span>Convidar</span>
-          </button>
-        </div>
 
-        {inviteError && <p className="text-xs text-rose-500 font-semibold">{inviteError}</p>}
-        {inviteSuccess && (
-          <p className="text-xs text-emerald-500 font-semibold flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            {inviteSuccess}
-          </p>
-        )}
+          {inviteError && <p className="text-xs text-rose-500 font-medium">{inviteError}</p>}
+          {inviteSuccess && (
+            <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              {inviteSuccess}
+            </p>
+          )}
 
-        {/* Lista de Convites com Opções de Reenviar e Limpar/Arquivar */}
-        <div className="space-y-2">
-          {invites.length === 0 ? (
-            <p className="text-[11px] text-slate-400 text-center py-4">Nenhum convite cadastrado.</p>
-          ) : (
-            invites.map((inv) => (
-              <div
-                key={inv.id}
-                className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-300 transition-all"
-              >
-                <div className="flex items-center gap-2.5">
-                  {inv.used ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                  ) : (
-                    <Clock className="w-4 h-4 text-amber-500 shrink-0" />
-                  )}
-                  <div>
-                    <p className="text-xs font-bold text-slate-700 dark:text-slate-300">{inv.email}</p>
-                    <p className="text-[10px] text-slate-400 dark:text-slate-400">
-                      {inv.used ? "✅ Convite utilizado (Conta criada)" : "⏳ Aguardando cadastro do usuário"}
-                    </p>
+          <div className="space-y-2">
+            {invites.length === 0 ? (
+              <p className="text-xs text-slate-400 dark:text-zinc-500 text-center py-3">
+                Nenhum e-mail na whitelist individual.
+              </p>
+            ) : (
+              invites.map((inv) => (
+                <div
+                  key={inv.id}
+                  className="flex items-center justify-between p-3 rounded-md border border-slate-200 dark:border-white/[0.08] bg-slate-50/50 dark:bg-zinc-950/40"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        inv.used ? "bg-emerald-500" : "bg-amber-500"
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-slate-800 dark:text-zinc-200 truncate">{inv.email}</p>
+                      <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                        {inv.used ? "Convite utilizado (conta criada)" : "Aguardando cadastro"}
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-1.5">
-                  {/* Reenviar Convite (apenas pendentes) */}
-                  {!inv.used && (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {!inv.used && (
+                      <button
+                        onClick={async () => {
+                          const res = await addAllowedEmail(inv.email);
+                          if (res.success) {
+                            setInviteSuccess(`Autorização renovada para ${inv.email}`);
+                            setTimeout(() => setInviteSuccess(""), 3000);
+                          }
+                        }}
+                        className="px-2 py-1 text-xs font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors flex items-center gap-1 cursor-pointer"
+                        title="Renovar autorização"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Renovar</span>
+                      </button>
+                    )}
+
                     <button
                       onClick={async () => {
-                        const res = await addAllowedEmail(inv.email);
-                        if (res.success) {
-                          setInviteSuccess(`Convite reenviado para ${inv.email}!`);
-                          setTimeout(() => setInviteSuccess(""), 3000);
-                        }
+                        await removeAllowedEmail(inv.id);
+                        await loadInvites();
                       }}
-                      className="px-2.5 py-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
-                      title="Reenviar autorização de convite"
+                      className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                      title={inv.used ? "Arquivar registro" : "Remover autorização"}
                     >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>Reenviar</span>
+                      {inv.used ? <Archive className="w-3.5 h-3.5" /> : <X className="w-3.5 h-3.5" />}
                     </button>
-                  )}
-
-                  {/* Arquivar / Limpar (utilizados) ou Cancelar (pendentes) */}
-                  <button
-                    onClick={async () => {
-                      await removeAllowedEmail(inv.id);
-                      await loadInvites();
-                    }}
-                    className={`p-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1 text-[11px] font-bold ${
-                      inv.used
-                        ? "text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 dark:hover:bg-slate-800"
-                        : "text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                    }`}
-                    title={inv.used ? "Arquivar/Limpar registro de convite" : "Cancelar convite"}
-                  >
-                    {inv.used ? (
-                      <>
-                        <Archive className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline text-[10px]">Arquivar</span>
-                      </>
-                    ) : (
-                      <X className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+                  </div>
                 </div>
-              </div>
-            ))
-          )}
+              ))
+            )}
+          </div>
         </div>
       </div>
     </div>

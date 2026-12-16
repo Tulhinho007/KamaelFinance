@@ -37,7 +37,64 @@ function containsMaliciousPayload(urlStr: string): boolean {
   return MALICIOUS_PATTERNS.some((pattern) => pattern.test(urlStr));
 }
 
-export function middleware(request: NextRequest) {
+const SESSION_COOKIE_NAME = "kamael_session";
+
+function getEdgeSessionSecret(): string {
+  return (
+    process.env.SESSION_SECRET ||
+    process.env.AUTH_SECRET ||
+    process.env.AUTH_SALT ||
+    "kamael_finance_session_hmac_secret_2026_v1"
+  );
+}
+
+function base64UrlToUint8Array(b64url: string): Uint8Array | null {
+  try {
+    const base64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
+    const pad = base64.length % 4 === 0 ? "" : "=".repeat(4 - (base64.length % 4));
+    const binary = atob(base64 + pad);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+async function isValidSignedSessionEdge(token: string | undefined): Promise<boolean> {
+  if (!token) return false;
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  const [version, payloadB64, sigB64] = parts;
+  if (version !== "v1" || !payloadB64 || !sigB64) return false;
+
+  const sigBytes = base64UrlToUint8Array(sigB64);
+  if (!sigBytes) return false;
+
+  try {
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      encoder.encode(getEdgeSessionSecret()),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+    const valid = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      sigBytes.buffer as ArrayBuffer,
+      encoder.encode(`${version}.${payloadB64}`)
+    );
+    return valid;
+  } catch {
+    return false;
+  }
+}
+
+export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const ip = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "127.0.0.1";
 
@@ -61,7 +118,7 @@ export function middleware(request: NextRequest) {
     });
   }
 
-  const sessionCookie = request.cookies.get("kamael_session")?.value;
+  const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const isPublicRoute =
     pathname === "/login" ||
     pathname === "/cadastro" ||
@@ -70,13 +127,24 @@ export function middleware(request: NextRequest) {
     pathname === "/icon.svg" ||
     pathname.startsWith("/icon");
 
-  // Se o usuário NÃO estiver logado e tentar acessar uma rota protegida -> redireciona para /login
-  if (!sessionCookie && !isPublicRoute) {
+  // Verifica assinatura criptográfica HMAC-SHA256 do cookie de sessão
+  const hasValidSession = await isValidSignedSessionEdge(sessionCookie);
+
+  // Se o usuário NÃO tiver sessão assinada válida e tentar acessar uma rota protegida -> redireciona para /login
+  if (!hasValidSession && !isPublicRoute) {
     const loginUrl = new URL("/login", request.url);
-    return NextResponse.redirect(loginUrl);
+    const redirectResponse = NextResponse.redirect(loginUrl);
+    if (sessionCookie) {
+      // Limpa cookies antigos sem assinatura ou adulterados
+      redirectResponse.cookies.delete(SESSION_COOKIE_NAME);
+    }
+    return redirectResponse;
   }
 
   const response = NextResponse.next();
+  if (sessionCookie && !hasValidSession) {
+    response.cookies.delete(SESSION_COOKIE_NAME);
+  }
 
   // 3. Security Hardening Headers (CSP principal configurado de forma oficial e unificada no next.config.ts)
   response.headers.set("X-Frame-Options", "DENY");

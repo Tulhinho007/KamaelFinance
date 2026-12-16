@@ -69,10 +69,40 @@ export function sanitizePayload<T extends Record<string, any>>(data: T): T {
   return cleaned as T;
 }
 
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  "10minutemail.com",
+  "10minutemail.net",
+  "guerrillamail.com",
+  "guerrillamail.net",
+  "guerrillamail.org",
+  "sharklasers.com",
+  "mailinator.com",
+  "tempmail.com",
+  "temp-mail.org",
+  "temp-mail.io",
+  "yopmail.com",
+  "yopmail.fr",
+  "trashmail.com",
+  "getnada.com",
+  "dispostable.com",
+  "maildrop.cc",
+  "fakeinbox.com",
+  "throwawaymail.com",
+  "mohmal.com",
+  "emailondeck.com",
+  "minutemail.com",
+  "tempail.com",
+  "mytemp.email",
+  "burnermail.io",
+]);
+
 /**
- * Valida a higiene de e-mail (formato básico, caracteres aceitos)
+ * Valida a higiene de e-mail (formato básico e bloqueio de domínios descartáveis)
  */
-export function validateEmailHygiene(email: string): { valid: boolean; error?: string } {
+export function validateEmailHygiene(
+  email: string,
+  options?: { blockDisposable?: boolean }
+): { valid: boolean; error?: string } {
   if (!email) return { valid: false, error: "E-mail é obrigatório." };
 
   const cleaned = email.toLowerCase().trim();
@@ -80,6 +110,16 @@ export function validateEmailHygiene(email: string): { valid: boolean; error?: s
 
   if (!emailRegex.test(cleaned)) {
     return { valid: false, error: "Formato de e-mail inválido." };
+  }
+
+  if (options?.blockDisposable) {
+    const domain = cleaned.split("@")[1] || "";
+    if (DISPOSABLE_EMAIL_DOMAINS.has(domain)) {
+      return {
+        valid: false,
+        error: "E-mails temporários ou descartáveis não são permitidos. Use seu e-mail pessoal ou profissional.",
+      };
+    }
   }
 
   return { valid: true };
