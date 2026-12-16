@@ -13,6 +13,7 @@ import {
   signSessionToken,
   verifySessionToken,
 } from "@/lib/session-crypto";
+import { ensureAccessControlTables } from "@/lib/ensure-access-tables";
 
 function hashPassword(password: string): string {
   const salt = process.env.AUTH_SALT || "kamael_finance_salt_2026";
@@ -352,6 +353,7 @@ export async function getRegistrationSettingsAction(): Promise<{
   signupsLast24h: number;
 }> {
   try {
+    await ensureAccessControlTables();
     const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const [rows, signupsLast24h] = await Promise.all([
       prisma.systemSetting.findMany({
@@ -380,6 +382,7 @@ export async function updateRegistrationSettingsAction(input: {
 }) {
   try {
     const admin = await requireMasterAdmin();
+    await ensureAccessControlTables();
     const validMode: RegistrationModeSetting =
       input.mode === "APPROVAL" || input.mode === "OPEN" || input.mode === "INVITE_ONLY"
         ? input.mode
@@ -416,6 +419,7 @@ export async function updateRegistrationSettingsAction(input: {
 
 export async function getInviteCodesAction() {
   try {
+    await ensureAccessControlTables();
     const list = await prisma.inviteCode.findMany({
       orderBy: { createdAt: "desc" },
     });
@@ -452,6 +456,7 @@ export async function createInviteCodeAction(input: {
 }) {
   try {
     const admin = await requireMasterAdmin();
+    await ensureAccessControlTables();
 
     const rawCode = (input.code || "")
       .trim()
@@ -511,6 +516,7 @@ export async function createInviteCodeAction(input: {
 export async function toggleInviteCodeAction(id: string, isActive: boolean) {
   try {
     await requireMasterAdmin();
+    await ensureAccessControlTables();
     await prisma.inviteCode.update({
       where: { id },
       data: { isActive },
@@ -525,6 +531,7 @@ export async function toggleInviteCodeAction(id: string, isActive: boolean) {
 export async function deleteInviteCodeAction(id: string) {
   try {
     await requireMasterAdmin();
+    await ensureAccessControlTables();
     await prisma.inviteCode.delete({ where: { id } });
     revalidatePath("/usuarios");
     return { success: true };

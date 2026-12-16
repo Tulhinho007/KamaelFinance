@@ -38,6 +38,7 @@ import {
   signSessionToken,
   verifySessionToken,
 } from "@/lib/session-crypto";
+import { ensureAccessControlTables } from "@/lib/ensure-access-tables";
 
 const COOKIE_NAME = SESSION_COOKIE_NAME;
 
@@ -242,6 +243,7 @@ async function getRegistrationSettingsInternal(): Promise<{
   dailySignupLimit: number;
 }> {
   try {
+    await ensureAccessControlTables();
     const rows = await prisma.systemSetting.findMany({
       where: { key: { in: ["registration_mode", "daily_signup_limit"] } },
     });
