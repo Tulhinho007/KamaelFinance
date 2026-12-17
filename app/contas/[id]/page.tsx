@@ -20,6 +20,7 @@ import {
   setExactBankAccountBalanceAction,
   updateBankAccountAdjustmentAction,
   deleteBankAccountAdjustmentAction,
+  deleteBatchBankAccountAdjustmentsAction,
 } from "@/lib/actions";
 
 const formatBRL = (v: number) =>
@@ -162,6 +163,11 @@ export default function ContaSimplesPage() {
   const [deletingAjuste, setDeletingAjuste] = useState<AjusteRecord | null>(null);
   const [deletingSaving, setDeletingSaving] = useState(false);
 
+  // Seleção e Exclusão em Lote
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
+  const [batchDeleting, setBatchDeleting] = useState(false);
+
   // Carregar dados
   const loadData = useCallback(async () => {
     if (!accountId) return;
@@ -198,6 +204,68 @@ export default function ContaSimplesPage() {
     if (!data?.todosAjustes) return [];
     return data.todosAjustes.filter((a) => a.ano === selectedYear);
   }, [data?.todosAjustes, selectedYear]);
+
+  // Limpa seleção ao trocar de ano
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [selectedYear]);
+
+  const selectedAjustes = useMemo(
+    () => ajustesDoAno.filter((a) => selectedIds.includes(a.id)),
+    [ajustesDoAno, selectedIds]
+  );
+
+  const allSelected =
+    ajustesDoAno.length > 0 && selectedIds.length === ajustesDoAno.length;
+
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(ajustesDoAno.map((a) => a.id));
+    }
+  };
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleConfirmBatchDelete = async (revertBalance: boolean) => {
+    if (!data || selectedAjustes.length === 0) return;
+    setBatchDeleting(true);
+    try {
+      const payload = selectedAjustes.map((a) => ({
+        id: a.id,
+        diff: Number(a.novoSaldo) - Number(a.saldoAnterior),
+      }));
+      const res = await deleteBatchBankAccountAdjustmentsAction(
+        data.wallet.id,
+        payload,
+        { revertBalance }
+      );
+      if (res && res.success) {
+        const count = res.deletedCount ?? selectedAjustes.length;
+        showAlert(
+          revertBalance
+            ? `${count} ${count === 1 ? "registro excluído" : "registros excluídos"} e saldo revertido!`
+            : `${count} ${count === 1 ? "registro removido" : "registros removidos"} do extrato! O saldo atual foi mantido.`,
+          { variant: "success" }
+        );
+        setSelectedIds([]);
+        setBatchDeleteOpen(false);
+        await loadData();
+      } else {
+        showAlert(res?.error || "Erro ao excluir registros em lote.", { variant: "danger" });
+      }
+    } catch (err) {
+      console.error("Erro ao excluir ajustes em lote:", err);
+      showAlert("Falha ao excluir registros em lote.", { variant: "danger" });
+    } finally {
+      setBatchDeleting(false);
+    }
+  };
 
   // Abertura do modal
   const handleOpenModal = () => {
@@ -442,64 +510,125 @@ export default function ContaSimplesPage() {
       </div>
 
       {/* ── TABELA SIMPLIFICADA: APENAS HISTÓRICO DE AJUSTES ─────────────── */}
-      <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-2xl overflow-hidden shadow-sm shadow-slate-200/40 dark:shadow-lg dark:shadow-black/20">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-white/[0.06]">
-          <h2 className="text-sm font-bold text-slate-800 dark:text-zinc-100">
-            Histórico de Ajustes ({ajustesDoAno.length})
-          </h2>
+      <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+              Histórico de ajustes ({ajustesDoAno.length})
+            </h2>
+            {ajustesDoAno.length > 0 && (
+              <button
+                type="button"
+                onClick={toggleSelectAll}
+                className="md:hidden text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 underline cursor-pointer"
+              >
+                {allSelected ? "Desmarcar todos" : "Selecionar todos"}
+              </button>
+            )}
+          </div>
+
+          {selectedIds.length > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-slate-600 dark:text-zinc-300 tabular-nums">
+                {selectedIds.length} {selectedIds.length === 1 ? "selecionado" : "selecionados"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              >
+                Limpar
+              </button>
+              <button
+                type="button"
+                onClick={() => setBatchDeleteOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Excluir selecionados</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* VISÃO DESKTOP: Tabela tradicional */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50/70 dark:bg-zinc-950/50 text-slate-500 dark:text-zinc-400 text-xs uppercase border-b border-slate-100 dark:border-white/[0.06]">
+            <thead className="bg-slate-50/70 dark:bg-zinc-950/50 text-slate-400 dark:text-zinc-500 text-[11px] font-medium uppercase tracking-wider border-b border-slate-100 dark:border-white/[0.06]">
               <tr>
-                <th className="py-3 px-6">Data</th>
-                <th className="py-3 px-6">Saldo Anterior</th>
-                <th className="py-3 px-6">Novo Saldo Definido</th>
-                <th className="py-3 px-6">Diferença</th>
-                <th className="py-3 px-6">Motivo / Observação</th>
-                <th className="py-3 px-6 text-right">Ações</th>
+                <th className="py-3 pl-5 pr-2 w-10">
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={toggleSelectAll}
+                    disabled={ajustesDoAno.length === 0}
+                    aria-label="Selecionar todos os registros"
+                    className="w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer disabled:opacity-40"
+                  />
+                </th>
+                <th className="py-3 px-4">Data</th>
+                <th className="py-3 px-4">Saldo anterior</th>
+                <th className="py-3 px-4">Novo saldo definido</th>
+                <th className="py-3 px-4">Diferença</th>
+                <th className="py-3 px-4">Motivo / Observação</th>
+                <th className="py-3 px-5 text-right">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-slate-700 dark:text-zinc-300">
               {ajustesDoAno.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400 dark:text-zinc-500">
+                  <td colSpan={7} className="py-8 text-center text-slate-400 dark:text-zinc-500 text-xs">
                     Nenhum ajuste manual realizado em {selectedYear}.
                   </td>
                 </tr>
               ) : (
                 ajustesDoAno.map((ajuste) => {
                   const diff = Number(ajuste.novoSaldo) - Number(ajuste.saldoAnterior);
+                  const isSelected = selectedIds.includes(ajuste.id);
                   return (
-                    <tr key={ajuste.id} className="hover:bg-slate-50/80 dark:hover:bg-zinc-800/40 transition-colors">
-                      <td className="py-3.5 px-6 font-medium text-slate-600 dark:text-zinc-400 whitespace-nowrap">
+                    <tr
+                      key={ajuste.id}
+                      className={`transition-colors ${
+                        isSelected
+                          ? "bg-slate-50 dark:bg-zinc-800/60"
+                          : "hover:bg-slate-50/80 dark:hover:bg-zinc-800/40"
+                      }`}
+                    >
+                      <td className="py-3.5 pl-5 pr-2 w-10">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectOne(ajuste.id)}
+                          aria-label={`Selecionar ajuste de ${formatDateBR(ajuste.data)}`}
+                          className="w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
+                        />
+                      </td>
+                      <td className="py-3.5 px-4 font-medium text-slate-600 dark:text-zinc-400 whitespace-nowrap">
                         {formatDateBR(ajuste.data)}
                       </td>
-                      <td className="py-3.5 px-6 text-slate-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-slate-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
                         <CurrencyValue value={Number(ajuste.saldoAnterior)} />
                       </td>
-                      <td className="py-3.5 px-6 font-bold text-slate-900 dark:text-zinc-100 tabular-nums whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-semibold text-slate-900 dark:text-zinc-100 tabular-nums whitespace-nowrap">
                         <CurrencyValue value={Number(ajuste.novoSaldo)} />
                       </td>
                       <td
-                        className={`py-3.5 px-6 font-semibold tabular-nums whitespace-nowrap ${
+                        className={`py-3.5 px-4 font-semibold tabular-nums whitespace-nowrap ${
                           diff >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                         }`}
                       >
                         <CurrencyValue value={diff} showSign />
                       </td>
-                      <td className="py-3.5 px-6 text-slate-500 dark:text-zinc-400 text-xs">
+                      <td className="py-3.5 px-4 text-slate-500 dark:text-zinc-400 text-xs">
                         {ajuste.motivo || "Ajuste manual"}
                       </td>
-                      <td className="py-3.5 px-6 text-right whitespace-nowrap">
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5 justify-end">
                           <button
                             type="button"
                             onClick={() => handleOpenEditModal(ajuste)}
                             title="Editar lançamento"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                            className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition cursor-pointer"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
@@ -507,7 +636,7 @@ export default function ContaSimplesPage() {
                             type="button"
                             onClick={() => handleDeleteAjuste(ajuste)}
                             title="Excluir lançamento"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition cursor-pointer"
+                            className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -530,26 +659,43 @@ export default function ContaSimplesPage() {
           ) : (
             ajustesDoAno.map((ajuste) => {
               const diff = Number(ajuste.novoSaldo) - Number(ajuste.saldoAnterior);
+              const isSelected = selectedIds.includes(ajuste.id);
               return (
-                <div key={ajuste.id} className="p-4 flex flex-col gap-3 hover:bg-slate-50/80 dark:hover:bg-zinc-800/40 transition-colors">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <p className="font-bold text-slate-900 dark:text-zinc-100 text-sm leading-tight">
-                        {ajuste.motivo || "Ajuste manual de saldo"}
-                      </p>
-                      <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-zinc-500">
-                        <span className="font-medium text-slate-600 dark:text-zinc-400">{formatDateBR(ajuste.data)}</span>
-                        <span>•</span>
-                        <span>Anterior: <CurrencyValue value={Number(ajuste.saldoAnterior)} /></span>
+                <div
+                  key={ajuste.id}
+                  className={`p-4 flex flex-col gap-3 transition-colors ${
+                    isSelected
+                      ? "bg-slate-50 dark:bg-zinc-800/60"
+                      : "hover:bg-slate-50/80 dark:hover:bg-zinc-800/40"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelectOne(ajuste.id)}
+                        aria-label={`Selecionar ajuste de ${formatDateBR(ajuste.data)}`}
+                        className="mt-1 w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer shrink-0"
+                      />
+                      <div className="space-y-1 min-w-0">
+                        <p className="font-semibold text-slate-900 dark:text-zinc-100 text-sm leading-tight">
+                          {ajuste.motivo || "Ajuste manual de saldo"}
+                        </p>
+                        <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-zinc-500">
+                          <span className="font-medium text-slate-600 dark:text-zinc-400">{formatDateBR(ajuste.data)}</span>
+                          <span>•</span>
+                          <span>Anterior: <CurrencyValue value={Number(ajuste.saldoAnterior)} /></span>
+                        </div>
                       </div>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <span className="text-sm font-bold text-slate-900 dark:text-zinc-100 tabular-nums block">
+                      <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tabular-nums block">
                         <CurrencyValue value={Number(ajuste.novoSaldo)} />
                       </span>
                       <span
-                        className={`text-xs font-bold tabular-nums inline-block mt-0.5 ${
+                        className={`text-xs font-semibold tabular-nums inline-block mt-0.5 ${
                           diff >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                         }`}
                       >
@@ -558,28 +704,23 @@ export default function ContaSimplesPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100/80 dark:border-white/[0.06] text-xs">
-                    <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
-                      Lançamento
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditModal(ajuste)}
-                        className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition cursor-pointer flex items-center justify-center gap-1.5"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                        <span>Editar</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteAjuste(ajuste)}
-                        className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 transition cursor-pointer flex items-center justify-center gap-1.5"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Excluir</span>
-                      </button>
-                    </div>
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100/80 dark:border-white/[0.06] text-xs">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditModal(ajuste)}
+                      className="min-h-[38px] px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-zinc-200 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 transition cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Editar</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAjuste(ajuste)}
+                      className="min-h-[38px] px-3 py-1.5 rounded-md text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 transition cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Excluir</span>
+                    </button>
                   </div>
                 </div>
               );
@@ -891,12 +1032,18 @@ export default function ContaSimplesPage() {
                 type="button"
                 disabled={deletingSaving}
                 onClick={() => handleConfirmDeleteAjuste(false)}
-                className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-left transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+                className="w-full py-3 px-4 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-left transition-colors cursor-pointer disabled:opacity-50"
               >
-                <span className="block text-xs font-bold">
-                  {deletingSaving ? "Excluindo..." : `Não alterar saldo (manter $<CurrencyValue value={saldoAtual} />)`}
+                <span className="block text-xs font-semibold">
+                  {deletingSaving ? (
+                    "Excluindo..."
+                  ) : (
+                    <>
+                      Não alterar saldo (manter <CurrencyValue value={saldoAtual} />)
+                    </>
+                  )}
                 </span>
-                <span className="block text-[11px] text-indigo-100/90 mt-0.5">
+                <span className="block text-[11px] opacity-80 mt-0.5">
                   Apaga apenas esta linha do extrato/histórico e preserva o saldo atual.
                 </span>
               </button>
@@ -905,10 +1052,16 @@ export default function ContaSimplesPage() {
                 type="button"
                 disabled={deletingSaving}
                 onClick={() => handleConfirmDeleteAjuste(true)}
-                className="w-full py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-left transition-all cursor-pointer disabled:opacity-50"
+                className="w-full py-3 px-4 rounded-md bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-left transition-colors cursor-pointer disabled:opacity-50"
               >
-                <span className="block text-xs font-bold">
-                  {deletingSaving ? "Revertendo..." : `Sim, voltar saldo para ${formatBRL(Number(deletingAjuste.saldoAnterior))}`}
+                <span className="block text-xs font-semibold">
+                  {deletingSaving ? (
+                    "Revertendo..."
+                  ) : (
+                    <>
+                      Sim, voltar saldo para <CurrencyValue value={Number(deletingAjuste.saldoAnterior)} />
+                    </>
+                  )}
                 </span>
                 <span className="block text-[11px] text-rose-600/80 dark:text-rose-300/80 mt-0.5">
                   Apaga o registro e reverte o saldo da conta para o valor anterior.
@@ -919,7 +1072,7 @@ export default function ContaSimplesPage() {
                 type="button"
                 disabled={deletingSaving}
                 onClick={() => setDeletingAjuste(null)}
-                className="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 mt-1"
+                className="w-full py-2.5 px-4 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 mt-1"
               >
                 Cancelar
               </button>
@@ -927,6 +1080,141 @@ export default function ContaSimplesPage() {
           </div>
         </div>
       )}
+
+      {/* ── MODAL EXCLUIR EM LOTE DO EXTRATO (ESCOLHER SE ALTERA SALDO) ── */}
+      {batchDeleteOpen && selectedAjustes.length > 0 && (() => {
+        const totalSelectedDiff = selectedAjustes.reduce(
+          (acc, a) => acc + (Number(a.novoSaldo) - Number(a.saldoAnterior)),
+          0
+        );
+        const projectedRevertedBalance = Math.round((saldoAtual - totalSelectedDiff) * 100) / 100;
+
+        return (
+          <div
+            onClick={() => !batchDeleting && setBatchDeleteOpen(false)}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full sm:max-w-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 max-h-[90vh] overflow-y-auto shadow-2xl"
+            >
+              <div className="w-12 h-1.5 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden shrink-0" />
+
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.08] mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-500/25 shrink-0">
+                    <Trash2 className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
+                      Excluir {selectedAjustes.length} {selectedAjustes.length === 1 ? "registro" : "registros"}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400">
+                      Escolha se deseja manter ou reverter o saldo da conta
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={batchDeleting}
+                  onClick={() => setBatchDeleteOpen(false)}
+                  className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-md cursor-pointer disabled:opacity-50"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-4 rounded-lg bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] mb-4 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 dark:text-zinc-400">Itens selecionados:</span>
+                  <span className="font-semibold text-slate-800 dark:text-zinc-200 tabular-nums">
+                    {selectedAjustes.length} {selectedAjustes.length === 1 ? "lançamento" : "lançamentos"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 dark:text-zinc-400">Impacto acumulado:</span>
+                  <span
+                    className={`font-semibold tabular-nums ${
+                      totalSelectedDiff >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                    }`}
+                  >
+                    <CurrencyValue value={totalSelectedDiff} showSign />
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] grid grid-cols-2 gap-3">
+                  <div>
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 block">
+                      Saldo atual
+                    </span>
+                    <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      <CurrencyValue value={saldoAtual} />
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 block">
+                      Se reverter
+                    </span>
+                    <span className="text-sm font-semibold text-slate-800 dark:text-zinc-200 tabular-nums">
+                      <CurrencyValue value={projectedRevertedBalance} />
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  disabled={batchDeleting}
+                  onClick={() => handleConfirmBatchDelete(false)}
+                  className="w-full py-3 px-4 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-left transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <span className="block text-xs font-semibold">
+                    {batchDeleting ? (
+                      "Excluindo..."
+                    ) : (
+                      <>
+                        Não alterar saldo (manter <CurrencyValue value={saldoAtual} />)
+                      </>
+                    )}
+                  </span>
+                  <span className="block text-[11px] opacity-80 mt-0.5">
+                    Apaga apenas os registros selecionados do extrato e preserva o saldo atual.
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={batchDeleting}
+                  onClick={() => handleConfirmBatchDelete(true)}
+                  className="w-full py-3 px-4 rounded-md bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-left transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <span className="block text-xs font-semibold">
+                    {batchDeleting ? (
+                      "Revertendo..."
+                    ) : (
+                      <>
+                        Sim, reverter saldo para <CurrencyValue value={projectedRevertedBalance} />
+                      </>
+                    )}
+                  </span>
+                  <span className="block text-[11px] text-rose-600/80 dark:text-rose-300/80 mt-0.5">
+                    Apaga os registros selecionados e desfaz o impacto acumulado no saldo.
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={batchDeleting}
+                  onClick={() => setBatchDeleteOpen(false)}
+                  className="w-full py-2.5 px-4 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 mt-1"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

@@ -3188,6 +3188,124 @@ export async function deleteBankAccountAdjustmentAction(
   }
 }
 
+export async function deleteBatchBankAccountAdjustmentsAction(
+  walletId: string,
+  items: Array<{ id: string; diff?: number }>,
+  options: { revertBalance: boolean }
+) {
+  try {
+    const userId = await requireActiveUserId();
+    if (!walletId || !Array.isArray(items) || items.length === 0) {
+      return { success: false, error: "Nenhum lançamento selecionado." };
+    }
+
+    const wallet = await prisma.wallet.findFirst({
+      where: { id: walletId, userId },
+      select: { id: true },
+    });
+    if (!wallet) {
+      return { success: false, error: "Conta não encontrada ou não autorizada." };
+    }
+
+    const shouldRevertBalance = Boolean(options?.revertBalance);
+    const balanceBefore = await syncBankAccountBalance(walletId);
+
+    const uniqueIds = Array.from(new Set(items.map((i) => i.id).filter(Boolean)));
+    const diffById = new Map(items.map((i) => [i.id, Number(i.diff || 0)]));
+
+    let deletedCount = 0;
+    let auditOnlyDiffSum = 0;
+    let resetOpeningBalance = false;
+
+    const matchingLogsCache = await prisma.auditLog.findMany({
+      where: {
+        action: "BALANCE_ADJUSTMENT",
+        details: { contains: walletId },
+      },
+    });
+    const deletedLogIds = new Set<string>();
+
+    for (const id of uniqueIds) {
+      const tx = await prisma.transaction.findFirst({
+        where: { id, walletId },
+      });
+
+      if (tx) {
+        const desc = (tx.description || "").toLowerCase();
+        if (desc.includes("saldo inicial") || desc.includes("abertura")) {
+          resetOpeningBalance = true;
+        }
+
+        await prisma.transaction.update({
+          where: { id: tx.id },
+          data: { deletedAt: new Date() },
+        });
+        deletedCount += 1;
+
+        // Remove também eventual AuditLog espelhado para não reaparecer na lista
+        try {
+          const txDateStr = new Date(tx.date).toISOString().split("T")[0];
+          for (const log of matchingLogsCache) {
+            if (deletedLogIds.has(log.id)) continue;
+            try {
+              const parsed = JSON.parse(log.details || "{}");
+              const logDateStr = new Date(parsed.data || log.createdAt).toISOString().split("T")[0];
+              if (logDateStr === txDateStr && Math.abs(Number(parsed.diff || 0)) === Math.abs(Number(tx.amount || 0))) {
+                await prisma.auditLog.delete({ where: { id: log.id } });
+                deletedLogIds.add(log.id);
+              }
+            } catch {}
+          }
+        } catch {}
+        continue;
+      }
+
+      // Caso contrário, tenta excluir como AuditLog
+      const auditLog = await prisma.auditLog.findUnique({ where: { id } });
+      if (auditLog && !deletedLogIds.has(auditLog.id)) {
+        let details: any = {};
+        try {
+          details = JSON.parse(auditLog.details || "{}");
+        } catch {}
+        if (!details.walletId || details.walletId === walletId) {
+          await prisma.auditLog.delete({ where: { id: auditLog.id } });
+          deletedLogIds.add(auditLog.id);
+          deletedCount += 1;
+          const itemDiff = Number.isFinite(diffById.get(id))
+            ? Number(diffById.get(id))
+            : Number(details.diff || 0);
+          auditOnlyDiffSum += itemDiff;
+        }
+      }
+    }
+
+    if (shouldRevertBalance) {
+      if (resetOpeningBalance) {
+        await prisma.wallet.update({
+          where: { id: walletId },
+          data: { initialBalance: 0 },
+        });
+      }
+      const syncedAfterTx = await syncBankAccountBalance(walletId);
+      if (Math.abs(auditOnlyDiffSum) > 0.001) {
+        const target = Math.round((syncedAfterTx - auditOnlyDiffSum) * 100) / 100;
+        await applyExactWalletBalanceSilently(walletId, target);
+      }
+    } else {
+      await applyExactWalletBalanceSilently(walletId, balanceBefore);
+    }
+
+    revalidatePath(`/contas/${walletId}`);
+    revalidatePath("/contas");
+    revalidatePath("/dashboard");
+
+    return { success: true, deletedCount, revertedBalance: shouldRevertBalance };
+  } catch (error: any) {
+    console.error("Erro ao excluir ajustes em lote:", error);
+    return { success: false, error: error?.message || "Erro interno ao excluir lançamentos em lote." };
+  }
+}
+
 export async function getAllWalletsSimple() {
   const userId = await getActiveUserId();
 
