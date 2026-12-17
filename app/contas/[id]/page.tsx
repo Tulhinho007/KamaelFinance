@@ -11,6 +11,7 @@ import {
   Calendar,
   Pencil,
   Trash2,
+  ListChecks,
 } from "lucide-react";
 import { parseCurrencyInput } from "@/lib/constants";
 import { useModal } from "@/components/ui/custom-dialog-provider";
@@ -163,7 +164,8 @@ export default function ContaSimplesPage() {
   const [deletingAjuste, setDeletingAjuste] = useState<AjusteRecord | null>(null);
   const [deletingSaving, setDeletingSaving] = useState(false);
 
-  // Seleção e Exclusão em Lote
+  // Seleção e Exclusão em Lote (ativada sob demanda via botão "Apagar várias")
+  const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
   const [batchDeleting, setBatchDeleting] = useState(false);
@@ -207,6 +209,7 @@ export default function ContaSimplesPage() {
 
   // Limpa seleção ao trocar de ano
   useEffect(() => {
+    setSelectionMode(false);
     setSelectedIds([]);
   }, [selectedYear]);
 
@@ -254,6 +257,7 @@ export default function ContaSimplesPage() {
           { variant: "success" }
         );
         setSelectedIds([]);
+        setSelectionMode(false);
         setBatchDeleteOpen(false);
         await loadData();
       } else {
@@ -512,40 +516,56 @@ export default function ContaSimplesPage() {
       {/* ── TABELA SIMPLIFICADA: APENAS HISTÓRICO DE AJUSTES ─────────────── */}
       <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
               Histórico de ajustes ({ajustesDoAno.length})
             </h2>
+
             {ajustesDoAno.length > 0 && (
               <button
                 type="button"
-                onClick={toggleSelectAll}
-                className="md:hidden text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 underline cursor-pointer"
+                onClick={() => {
+                  if (selectionMode) {
+                    setSelectionMode(false);
+                    setSelectedIds([]);
+                  } else {
+                    setSelectionMode(true);
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
+                  selectionMode
+                    ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+                    : "bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 border-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-300 dark:border-white/[0.1]"
+                }`}
               >
-                {allSelected ? "Desmarcar todos" : "Selecionar todos"}
+                <ListChecks className="w-3.5 h-3.5" />
+                <span>{selectionMode ? "Sair da seleção" : "Apagar várias"}</span>
+              </button>
+            )}
+
+            {selectionMode && ajustesDoAno.length > 0 && (
+              <button
+                type="button"
+                onClick={toggleSelectAll}
+                className="text-xs font-medium text-slate-600 hover:text-slate-950 dark:text-zinc-300 dark:hover:text-white underline underline-offset-2 cursor-pointer"
+              >
+                {allSelected ? "Desmarcar todas" : "Todas"}
               </button>
             )}
           </div>
 
-          {selectedIds.length > 0 && (
+          {selectionMode && selectedIds.length > 0 && (
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-300 tabular-nums">
+              <span className="text-xs font-medium text-slate-500 dark:text-zinc-400 tabular-nums">
                 {selectedIds.length} {selectedIds.length === 1 ? "selecionado" : "selecionados"}
               </span>
-              <button
-                type="button"
-                onClick={() => setSelectedIds([])}
-                className="px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-              >
-                Limpar
-              </button>
               <button
                 type="button"
                 onClick={() => setBatchDeleteOpen(true)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Excluir selecionados</span>
+                <span>Excluir ({selectedIds.length})</span>
               </button>
             </div>
           )}
@@ -556,17 +576,19 @@ export default function ContaSimplesPage() {
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50/70 dark:bg-zinc-950/50 text-slate-400 dark:text-zinc-500 text-[11px] font-medium uppercase tracking-wider border-b border-slate-100 dark:border-white/[0.06]">
               <tr>
-                <th className="py-3 pl-5 pr-2 w-10">
-                  <input
-                    type="checkbox"
-                    checked={allSelected}
-                    onChange={toggleSelectAll}
-                    disabled={ajustesDoAno.length === 0}
-                    aria-label="Selecionar todos os registros"
-                    className="w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer disabled:opacity-40"
-                  />
-                </th>
-                <th className="py-3 px-4">Data</th>
+                {selectionMode && (
+                  <th className="py-3 pl-5 pr-2 w-10">
+                    <input
+                      type="checkbox"
+                      checked={allSelected}
+                      onChange={toggleSelectAll}
+                      disabled={ajustesDoAno.length === 0}
+                      aria-label="Selecionar todos os registros"
+                      className="w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer disabled:opacity-40"
+                    />
+                  </th>
+                )}
+                <th className={`py-3 ${selectionMode ? "px-4" : "px-5"}`}>Data</th>
                 <th className="py-3 px-4">Saldo anterior</th>
                 <th className="py-3 px-4">Novo saldo definido</th>
                 <th className="py-3 px-4">Diferença</th>
@@ -577,33 +599,38 @@ export default function ContaSimplesPage() {
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-slate-700 dark:text-zinc-300">
               {ajustesDoAno.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400 dark:text-zinc-500 text-xs">
+                  <td colSpan={selectionMode ? 7 : 6} className="py-8 text-center text-slate-400 dark:text-zinc-500 text-xs">
                     Nenhum ajuste manual realizado em {selectedYear}.
                   </td>
                 </tr>
               ) : (
                 ajustesDoAno.map((ajuste) => {
                   const diff = Number(ajuste.novoSaldo) - Number(ajuste.saldoAnterior);
-                  const isSelected = selectedIds.includes(ajuste.id);
+                  const isSelected = selectionMode && selectedIds.includes(ajuste.id);
                   return (
                     <tr
                       key={ajuste.id}
+                      onClick={selectionMode ? () => toggleSelectOne(ajuste.id) : undefined}
                       className={`transition-colors ${
+                        selectionMode ? "cursor-pointer" : ""
+                      } ${
                         isSelected
                           ? "bg-slate-50 dark:bg-zinc-800/60"
                           : "hover:bg-slate-50/80 dark:hover:bg-zinc-800/40"
                       }`}
                     >
-                      <td className="py-3.5 pl-5 pr-2 w-10">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleSelectOne(ajuste.id)}
-                          aria-label={`Selecionar ajuste de ${formatDateBR(ajuste.data)}`}
-                          className="w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
-                        />
-                      </td>
-                      <td className="py-3.5 px-4 font-medium text-slate-600 dark:text-zinc-400 whitespace-nowrap">
+                      {selectionMode && (
+                        <td className="py-3.5 pl-5 pr-2 w-10" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelectOne(ajuste.id)}
+                            aria-label={`Selecionar ajuste de ${formatDateBR(ajuste.data)}`}
+                            className="w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
+                          />
+                        </td>
+                      )}
+                      <td className={`py-3.5 ${selectionMode ? "px-4" : "px-5"} font-medium text-slate-600 dark:text-zinc-400 whitespace-nowrap`}>
                         {formatDateBR(ajuste.data)}
                       </td>
                       <td className="py-3.5 px-4 text-slate-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
@@ -622,7 +649,7 @@ export default function ContaSimplesPage() {
                       <td className="py-3.5 px-4 text-slate-500 dark:text-zinc-400 text-xs">
                         {ajuste.motivo || "Ajuste manual"}
                       </td>
-                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="inline-flex items-center gap-1.5 justify-end">
                           <button
                             type="button"
@@ -659,11 +686,14 @@ export default function ContaSimplesPage() {
           ) : (
             ajustesDoAno.map((ajuste) => {
               const diff = Number(ajuste.novoSaldo) - Number(ajuste.saldoAnterior);
-              const isSelected = selectedIds.includes(ajuste.id);
+              const isSelected = selectionMode && selectedIds.includes(ajuste.id);
               return (
                 <div
                   key={ajuste.id}
+                  onClick={selectionMode ? () => toggleSelectOne(ajuste.id) : undefined}
                   className={`p-4 flex flex-col gap-3 transition-colors ${
+                    selectionMode ? "cursor-pointer" : ""
+                  } ${
                     isSelected
                       ? "bg-slate-50 dark:bg-zinc-800/60"
                       : "hover:bg-slate-50/80 dark:hover:bg-zinc-800/40"
@@ -671,13 +701,16 @@ export default function ContaSimplesPage() {
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-start gap-2.5 min-w-0">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => toggleSelectOne(ajuste.id)}
-                        aria-label={`Selecionar ajuste de ${formatDateBR(ajuste.data)}`}
-                        className="mt-1 w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer shrink-0"
-                      />
+                      {selectionMode && (
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={() => toggleSelectOne(ajuste.id)}
+                          aria-label={`Selecionar ajuste de ${formatDateBR(ajuste.data)}`}
+                          className="mt-1 w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer shrink-0"
+                        />
+                      )}
                       <div className="space-y-1 min-w-0">
                         <p className="font-semibold text-slate-900 dark:text-zinc-100 text-sm leading-tight">
                           {ajuste.motivo || "Ajuste manual de saldo"}
@@ -704,24 +737,26 @@ export default function ContaSimplesPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100/80 dark:border-white/[0.06] text-xs">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEditModal(ajuste)}
-                      className="min-h-[38px] px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-zinc-200 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 transition cursor-pointer flex items-center justify-center gap-1.5"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                      <span>Editar</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteAjuste(ajuste)}
-                      className="min-h-[38px] px-3 py-1.5 rounded-md text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 transition cursor-pointer flex items-center justify-center gap-1.5"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Excluir</span>
-                    </button>
-                  </div>
+                  {!selectionMode && (
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100/80 dark:border-white/[0.06] text-xs">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditModal(ajuste)}
+                        className="min-h-[38px] px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-zinc-200 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 transition cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Editar</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAjuste(ajuste)}
+                        className="min-h-[38px] px-3 py-1.5 rounded-md text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 transition cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Excluir</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })
