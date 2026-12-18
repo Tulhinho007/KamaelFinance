@@ -1186,16 +1186,16 @@ export default function InvestimentosPage() {
           )}
 
           {/* ── 2. SEÇÃO DE GRÁFICOS: ALOCAÇÃO DE ATIVOS & EVOLUÇÃO PATRIMONIAL ── */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             
-            {/* Gráfico 1: Alocação de Ativos (Donut / Pizza) com Centro e Legenda Corrigida */}
-            <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-3xl p-6 shadow-sm dark:shadow-lg dark:shadow-black/20 flex flex-col justify-between">
-              <div className="flex justify-between items-center mb-4">
+            {/* Gráfico 1: Alocação de Ativos (Donut / Pizza) */}
+            <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 flex flex-col justify-between">
+              <div className="flex justify-between items-center pb-3 mb-4 border-b border-slate-100 dark:border-white/[0.06]">
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                    <PieChart className="w-4 h-4 text-indigo-500" /> Alocação da Carteira (% Ativos)
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em]">
+                    Alocação da carteira
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
                     Divisão proporcional do patrimônio bruto investido por classe.
                   </p>
                 </div>
@@ -1203,7 +1203,6 @@ export default function InvestimentosPage() {
 
               {overview?.allocationDonutData && overview.allocationDonutData.length > 0 ? (
                 <div className="flex flex-col sm:flex-row items-center gap-4 h-64">
-                  {/* Container Donut com Centro Preenchido e Ângulo Mínimo */}
                   <div className="w-full sm:w-5/12 h-full relative flex items-center justify-center">
                     <ResponsiveContainer width="100%" height="100%">
                       <RechartsPieChart>
@@ -1211,8 +1210,8 @@ export default function InvestimentosPage() {
                           data={overview.allocationDonutData}
                           cx="50%"
                           cy="50%"
-                          innerRadius={55}
-                          outerRadius={82}
+                          innerRadius={56}
+                          outerRadius={80}
                           paddingAngle={overview.allocationDonutData.length > 1 ? 3 : 0}
                           minAngle={8}
                           dataKey="value"
@@ -1225,26 +1224,25 @@ export default function InvestimentosPage() {
                       </RechartsPieChart>
                     </ResponsiveContainer>
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total</span>
-                      <span className="text-sm font-black text-slate-900 dark:text-white">
+                      <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500">Total</span>
+                      <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-zinc-100">
                         {isPrivate ? "•••••" : (overview?.patrimonioBruto >= 1000 ? `R$ ${(overview.patrimonioBruto / 1000).toFixed(1)}k` : brl(overview.patrimonioBruto))}
                       </span>
                     </div>
                   </div>
 
-                  {/* Legenda Dinâmica com Espaçamento Amplo para Caber Nomes Completos */}
                   <div className="w-full sm:w-7/12 flex flex-col gap-2 pl-0 sm:pl-2">
                     {overview.allocationDonutData.map((item: any) => (
-                      <div key={item.name} className="flex justify-between items-center text-xs gap-2">
+                      <div key={item.name} className="flex justify-between items-center text-xs gap-2 py-1">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                          <span className="font-bold text-slate-700 dark:text-slate-300 text-xs truncate" title={item.name}>
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                          <span className="font-medium text-slate-700 dark:text-zinc-300 truncate" title={item.name}>
                             {item.name}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 font-tnum tabular-nums shrink-0 ml-auto">
-                          <span className="font-semibold text-slate-500 dark:text-slate-400 text-xs">{brl(item.value)}</span>
-                          <span className="font-extrabold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded-full text-[10px]">
+                        <div className="flex items-center gap-2 font-tnum tabular-nums shrink-0 ml-auto">
+                          <span className="font-semibold text-slate-900 dark:text-zinc-100">{brl(item.value)}</span>
+                          <span className="text-slate-400 dark:text-zinc-500 text-[11px] w-10 text-right">
                             {item.pct}%
                           </span>
                         </div>
@@ -1253,13 +1251,13 @@ export default function InvestimentosPage() {
                   </div>
                 </div>
               ) : (
-                <div className="h-64 flex items-center justify-center text-xs font-bold text-slate-400">
+                <div className="h-64 flex items-center justify-center text-xs text-slate-400 dark:text-zinc-500">
                   Nenhum ativo cadastrado para exibir alocação.
                 </div>
               )}
             </div>
 
-            {/* Gráfico 2: Evolução Patrimonial Mensal com Marcador de Mês Selecionado */}
+            {/* Gráfico 2: Evolução Patrimonial Mensal */}
             {(() => {
               const hasInvestmentsHistory = Boolean(
                 ((overview?.patrimonioBruto || 0) > 0) ||
@@ -1269,26 +1267,23 @@ export default function InvestimentosPage() {
               );
 
               return (
-                <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-3xl p-6 shadow-sm dark:shadow-lg dark:shadow-black/20 flex flex-col justify-between">
-                  <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
+                <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 flex flex-col justify-between">
+                  <div className="flex justify-between items-start pb-3 mb-4 border-b border-slate-100 dark:border-white/[0.06] flex-wrap gap-2">
                     <div>
-                      <h3 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                        <LineChart className="w-4 h-4 text-emerald-500" /> Evolução Patrimonial ({selectedYear})
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em]">
+                        Evolução patrimonial ({selectedYear})
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                        Curva contínua com histórico consolidado e projeção futura.
+                      <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                        Histórico consolidado e projeção futura.
                       </p>
                     </div>
                     {hasInvestmentsHistory && (
-                      <div className="flex items-center gap-3 text-[10px] font-bold">
-                        <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" /> Realizado
+                      <div className="flex items-center gap-3 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" /> Realizado
                         </span>
-                        <span className="flex items-center gap-1.5 text-indigo-500 dark:text-indigo-400">
-                          <span className="w-3.5 border-t-2 border-dashed border-indigo-500 inline-block" /> Projeção
-                        </span>
-                        <span className="hidden sm:inline-flex items-center text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded-full border border-indigo-200/50 dark:border-indigo-800/40">
-                          Período: {["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"][selectedMonth - 1]}/{selectedYear}
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-3 border-t-2 border-dashed border-slate-400 dark:border-zinc-400 inline-block" /> Projeção
                         </span>
                       </div>
                     )}
@@ -1296,7 +1291,7 @@ export default function InvestimentosPage() {
 
                   <div className="w-full h-64">
                     {loading ? (
-                      <div className="h-full flex items-center justify-center text-xs font-bold text-slate-400 animate-pulse">
+                      <div className="h-full flex items-center justify-center text-xs text-slate-400 dark:text-zinc-500 animate-pulse">
                         Carregando evolução patrimonial...
                       </div>
                     ) : hasInvestmentsHistory ? (
@@ -1304,14 +1299,14 @@ export default function InvestimentosPage() {
                         <AreaChart data={netWorthEvolution} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                           <defs>
                             <linearGradient id="colorRealizado" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
-                              <stop offset="95%" stopColor="#10b981" stopOpacity={0.02} />
+                              <stop offset="5%" stopColor="#10b981" stopOpacity={0.22} />
+                              <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
                             </linearGradient>
                           </defs>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" strokeOpacity={0.15} vertical={false} />
-                          <XAxis dataKey="monthLabel" tick={{ fontSize: 10, fill: "#64748b", fontWeight: 600 }} axisLine={false} tickLine={false} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" strokeOpacity={0.18} vertical={false} />
+                          <XAxis dataKey="monthLabel" tick={{ fontSize: 11, fill: "#71717a", fontWeight: 500 }} axisLine={false} tickLine={false} />
                           <YAxis
-                            tick={{ fontSize: 10, fill: "#64748b", fontWeight: 600 }}
+                            tick={{ fontSize: 11, fill: "#71717a", fontWeight: 500 }}
                             axisLine={false}
                             tickLine={false}
                             tickFormatter={(v) => isPrivate ? "••••" : (Math.abs(v) >= 1000 ? `R$ ${(v / 1000).toFixed(0)}k` : `R$ ${v}`)}
@@ -1322,18 +1317,17 @@ export default function InvestimentosPage() {
                               name === "realizado" ? "Patrimônio Consolidado" : "Projeção Futura (CDI)"
                             ]}
                           />
-                          {/* Linha vertical que demarca o Mês Selecionado */}
                           <ReferenceLine
                             x={["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"][selectedMonth - 1]}
-                            stroke="#6366f1"
+                            stroke="#71717a"
                             strokeDasharray="3 3"
-                            strokeWidth={1.5}
+                            strokeWidth={1.25}
                             label={{
                               value: selectedMonth === (new Date().getMonth() + 1) && selectedYear === new Date().getFullYear() ? "Hoje" : `${["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"][selectedMonth - 1]}/${selectedYear}`,
                               position: "top",
-                              fill: "#6366f1",
+                              fill: "#71717a",
                               fontSize: 10,
-                              fontWeight: 800,
+                              fontWeight: 600,
                             }}
                           />
                           <Area
@@ -1341,7 +1335,7 @@ export default function InvestimentosPage() {
                             dataKey="realizado"
                             name="realizado"
                             stroke="#10b981"
-                            strokeWidth={2.5}
+                            strokeWidth={2}
                             fillOpacity={1}
                             fill="url(#colorRealizado)"
                             connectNulls={false}
@@ -1350,16 +1344,16 @@ export default function InvestimentosPage() {
                             type="monotone"
                             dataKey="projetado"
                             name="projetado"
-                            stroke="#6366f1"
-                            strokeWidth={2}
+                            stroke="#71717a"
+                            strokeWidth={1.75}
                             strokeDasharray="4 4"
-                            dot={{ r: 3, fill: "#6366f1" }}
+                            dot={{ r: 2.5, fill: "#71717a" }}
                             connectNulls={false}
                           />
                         </AreaChart>
                       </ResponsiveContainer>
                     ) : (
-                      <div className="h-full flex items-center justify-center text-xs font-bold text-slate-400">
+                      <div className="h-full flex items-center justify-center text-xs text-slate-400 dark:text-zinc-500">
                         Nenhum histórico registrado para exibir a evolução patrimonial.
                       </div>
                     )}
@@ -1376,11 +1370,11 @@ export default function InvestimentosPage() {
 
       {/* ── ABA 2: RENDA FIXA ─────────────────────────────────────────────────── */}
       {currentTab === "renda-fixa" && (
-        <section className="space-y-6 animate-in fade-in">
-          <div className="flex justify-between items-center">
+        <section className="space-y-4 animate-in fade-in">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-slate-900 tracking-tight">Carteira de Renda Fixa</h3>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">CDBs, Tesouro Direto, LCIs e LCAs com projeção de imposto e taxas.</p>
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Carteira de renda fixa</h3>
+              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">CDBs, Tesouro Direto, LCIs e LCAs com projeção de imposto e taxas.</p>
             </div>
             <button 
               onClick={() => {
@@ -1390,31 +1384,31 @@ export default function InvestimentosPage() {
                 setSelectedRf(null);
                 setActiveModal("rf-create");
               }}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-4 py-2.5 rounded-xl font-extrabold transition flex items-center gap-2 shadow-sm"
+              className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs px-3.5 py-2 rounded-md font-medium transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
             >
-              <Plus className="w-4 h-4" /> Novo Investimento
+              <Plus className="w-3.5 h-3.5" /> Novo investimento
             </button>
           </div>
 
-          <div className="bg-white border border-slate-200/80 rounded-[28px] overflow-hidden shadow-sm">
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[10px] font-extrabold text-slate-400 uppercase bg-slate-50/50">
-                    <th className="p-4">Título & Tipo</th>
-                    <th className="p-4 text-center">Data Inicial</th>
-                    <th className="p-4 text-right">Investido</th>
-                    <th className="p-4 text-right">Bruto Atual</th>
-                    <th className="p-4 text-right">Lucro / Rendimento</th>
-                    <th className="p-4 text-right">Impostos / Taxas</th>
-                    <th className="p-4 text-right">Valor Líquido</th>
-                    <th className="p-4 text-center whitespace-nowrap min-w-[120px]">Ações</th>
+                  <tr className="border-b border-slate-100 dark:border-white/[0.06] text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider bg-slate-50/70 dark:bg-zinc-950/50">
+                    <th className="px-4 py-3">Título e tipo</th>
+                    <th className="px-4 py-3 text-center">Data inicial</th>
+                    <th className="px-4 py-3 text-right">Investido</th>
+                    <th className="px-4 py-3 text-right">Bruto atual</th>
+                    <th className="px-4 py-3 text-right">Rendimento</th>
+                    <th className="px-4 py-3 text-right">Impostos / Taxas</th>
+                    <th className="px-4 py-3 text-right">Valor líquido</th>
+                    <th className="px-4 py-3 text-center whitespace-nowrap min-w-[100px]">Ações</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs font-semibold text-slate-700">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-xs text-slate-700 dark:text-zinc-300">
                   {rendaFixaData?.investimentos.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-8 text-center text-slate-400">Nenhum investimento de Renda Fixa cadastrado.</td>
+                      <td colSpan={8} className="p-8 text-center text-slate-400 dark:text-zinc-500">Nenhum investimento de renda fixa cadastrado.</td>
                     </tr>
                   ) : (
                     rendaFixaData?.investimentos.map(inv => {
@@ -1423,34 +1417,34 @@ export default function InvestimentosPage() {
                       const liquido = inv.valor_atual_bruto - inv.imposto_estimado - inv.taxas_acumuladas;
 
                       return (
-                        <tr key={inv.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="p-4">
-                            <p className="font-extrabold text-slate-900">{inv.titulo}</p>
-                            <span className="inline-block text-[9px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 mt-1">
+                        <tr key={inv.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors">
+                          <td className="px-4 py-3.5">
+                            <p className="font-semibold text-slate-900 dark:text-zinc-100">{inv.titulo}</p>
+                            <span className="text-[11px] text-slate-400 dark:text-zinc-500 block mt-0.5">
                               {inv.categoria}
                             </span>
                           </td>
-                          <td className="p-4 text-center text-slate-500 font-medium">
+                          <td className="px-4 py-3.5 text-center text-slate-500 dark:text-zinc-400 tabular-nums">
                             {formatDateDisplay(inv.data_inicial)}
                           </td>
-                          <td className="p-4 text-right font-bold text-slate-800">{brl(inv.valor_investido)}</td>
-                          <td className="p-4 text-right font-black text-slate-900">{brl(inv.valor_atual_bruto)}</td>
-                          <td className="p-4 text-right whitespace-nowrap">
-                            <p className={`font-black whitespace-nowrap ${lucro >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                          <td className="px-4 py-3.5 text-right font-medium text-slate-700 dark:text-zinc-300 tabular-nums">{brl(inv.valor_investido)}</td>
+                          <td className="px-4 py-3.5 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl(inv.valor_atual_bruto)}</td>
+                          <td className="px-4 py-3.5 text-right whitespace-nowrap tabular-nums">
+                            <p className={`font-semibold whitespace-nowrap ${lucro >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                               {lucro >= 0 ? "+" : ""}{brl(lucro)}
                             </p>
-                            <p className={`text-[10px] font-bold whitespace-nowrap ${rent >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-                              ({rent >= 0 ? "+" : ""}{rent.toFixed(2)}%)
+                            <p className={`text-[11px] whitespace-nowrap ${rent >= 0 ? "text-emerald-600/80 dark:text-emerald-400/80" : "text-rose-600/80 dark:text-rose-400/80"}`}>
+                              {rent >= 0 ? "+" : ""}{rent.toFixed(2)}%
                             </p>
                           </td>
-                          <td className="p-4 text-right text-slate-500 font-medium">
+                          <td className="px-4 py-3.5 text-right text-slate-500 dark:text-zinc-400 tabular-nums">
                             {brl(inv.imposto_estimado + inv.taxas_acumuladas)}
                           </td>
-                          <td className="p-4 text-right">
-                            <strong className="text-slate-900 font-black text-sm">{brl(liquido)}</strong>
+                          <td className="px-4 py-3.5 text-right">
+                            <strong className="text-slate-900 dark:text-zinc-100 font-semibold text-sm tabular-nums">{brl(liquido)}</strong>
                           </td>
-                          <td className="p-4 text-center whitespace-nowrap min-w-[120px]">
-                            <div className="flex items-center justify-center gap-[10px] flex-nowrap whitespace-nowrap">
+                          <td className="px-4 py-3.5 text-center whitespace-nowrap min-w-[100px]">
+                            <div className="flex items-center justify-center gap-1 flex-nowrap whitespace-nowrap">
                               <button
                                 onClick={() => {
                                   setSelectedRf(inv);
@@ -1459,17 +1453,18 @@ export default function InvestimentosPage() {
                                   setRfValorBruto(inv.valor_atual_bruto); setRfTaxas(inv.taxas_acumuladas); setRfImposto(inv.imposto_estimado);
                                   setActiveModal("rf-edit");
                                 }}
-                                className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"
+                                title="Editar investimento"
                               >
-                                <Pencil className="w-4 h-4" />
+                                <Pencil className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => { setSelectedRf(inv); setActiveModal("rf-delete"); }}
-                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                                title="Excluir Investimento"
+                                className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md transition-colors cursor-pointer"
+                                title="Excluir investimento"
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </td>
@@ -1486,26 +1481,26 @@ export default function InvestimentosPage() {
 
       {/* ── ABA 3: RENDA VARIÁVEL (AÇÕES & FIIs) ── */}
       {currentTab === "renda-variavel" && (
-        <section className="space-y-6 animate-in fade-in">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="space-y-4 animate-in fade-in">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-slate-900 tracking-tight">Ações e Fundos Imobiliários (Ciclos de Operação)</h3>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">Expanda o ciclo para visualizar a árvore de lotes e suas vendas aninhadas logo abaixo.</p>
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Ações e FIIs (ciclos de operação)</h3>
+              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Expanda o ciclo para visualizar os lotes de compra e suas vendas abatidas.</p>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1 text-xs font-bold text-slate-600">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center bg-slate-100 dark:bg-zinc-900 p-0.5 rounded-md border border-slate-200 dark:border-white/[0.08] gap-0.5 text-xs font-medium">
                 {(["ABERTO", "ENCERRADO", "TODOS"] as const).map(st => (
                   <button
                     key={st}
                     onClick={() => setFilterRvStatus(st)}
-                    className={`px-3 py-1.5 rounded-lg transition-all ${
+                    className={`px-2.5 py-1 rounded-sm transition-colors cursor-pointer ${
                       filterRvStatus === st
-                        ? "bg-white text-slate-900 shadow-sm"
-                        : "hover:text-slate-900 text-slate-500"
+                        ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 shadow-2xs"
+                        : "hover:text-slate-900 dark:hover:text-zinc-200 text-slate-500 dark:text-zinc-400"
                     }`}
                   >
-                    {st === "ABERTO" ? "Ciclos Abertos" : st === "ENCERRADO" ? "Encerrados" : "Todos"}
+                    {st === "ABERTO" ? "Abertos" : st === "ENCERRADO" ? "Encerrados" : "Todos"}
                   </button>
                 ))}
               </div>
@@ -1516,35 +1511,35 @@ export default function InvestimentosPage() {
                   setRvQtdInicial(""); setRvPrecoInicial(""); setRvDestinoMode("NOVO_CICLO");
                   setActiveModal("rv-create");
                 }}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-4 py-2.5 rounded-xl font-extrabold transition flex items-center gap-2 shadow-sm"
+                className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs px-3.5 py-2 rounded-md font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                <Plus className="w-4 h-4" /> Novo Ativo / Novo Ciclo
+                <Plus className="w-3.5 h-3.5" /> Novo ativo / ciclo
               </button>
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200/80 rounded-[28px] overflow-hidden shadow-sm">
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[10px] font-extrabold text-slate-400 uppercase bg-slate-50/50">
-                    <th className="p-4">Ativo & Categoria</th>
-                    <th className="p-4 text-center">Qtd. Cotas</th>
-                    <th className="p-4 text-right">Preço Médio</th>
-                    <th className="p-4 text-right">Cotação Atual</th>
-                    <th className="p-4 text-right">Valor Investido</th>
-                    <th className="p-4 text-right">Valor Bruto</th>
-                    <th className="p-4 text-right">Proventos / Dividendos</th>
-                    <th className="p-4 text-right">Lucro Total</th>
-                    <th className="p-4 text-center">Status</th>
-                    <th className="p-4 text-center">Ações & Histórico</th>
+                  <tr className="border-b border-slate-100 dark:border-white/[0.06] text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider bg-slate-50/70 dark:bg-zinc-950/50">
+                    <th className="px-4 py-3">Ativo e categoria</th>
+                    <th className="px-4 py-3 text-center">Cotas</th>
+                    <th className="px-4 py-3 text-right">Preço médio</th>
+                    <th className="px-4 py-3 text-right">Cotação</th>
+                    <th className="px-4 py-3 text-right">Investido</th>
+                    <th className="px-4 py-3 text-right">Bruto</th>
+                    <th className="px-4 py-3 text-right">Dividendos</th>
+                    <th className="px-4 py-3 text-right">Lucro total</th>
+                    <th className="px-4 py-3 text-center">Status</th>
+                    <th className="px-4 py-3 text-center">Ações</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs font-semibold text-slate-700">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-xs text-slate-700 dark:text-zinc-300">
                   {filteredRendaVariavel.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="p-8 text-center text-slate-400">
-                        Nenhum ciclo de Renda Variável encontrado neste filtro.
+                      <td colSpan={10} className="p-8 text-center text-slate-400 dark:text-zinc-500">
+                        Nenhum ciclo de renda variável encontrado neste filtro.
                       </td>
                     </tr>
                   ) : (
@@ -1567,44 +1562,47 @@ export default function InvestimentosPage() {
                       return (
                         <React.Fragment key={asset.id}>
                           <tr 
-                            className={`hover:bg-slate-50/80 transition-colors cursor-pointer ${
-                              asset.status === "ENCERRADO" ? "opacity-75 bg-slate-50/30" : ""
-                            } ${isExpanded ? "bg-blue-50/20" : ""}`}
+                            className={`hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer ${
+                              asset.status === "ENCERRADO" ? "opacity-75" : ""
+                            } ${isExpanded ? "bg-slate-50/80 dark:bg-zinc-800/50" : ""}`}
                             onClick={() => toggleAssetExpand(asset.id)}
                           >
-                            <td className="p-4">
+                            <td className="px-4 py-3.5">
                               <div className="flex items-center gap-2">
-                                <button type="button" onClick={(e) => { e.stopPropagation(); toggleAssetExpand(asset.id); }} className="p-1 text-slate-400 hover:text-blue-600 rounded-lg">
-                                  {isExpanded ? <ChevronDown className="w-4 h-4 text-blue-600" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
+                                <button type="button" onClick={(e) => { e.stopPropagation(); toggleAssetExpand(asset.id); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer">
+                                  {isExpanded ? <ChevronDown className="w-4 h-4 text-slate-700 dark:text-zinc-200" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
                                 </button>
                                 <div>
-                                  <p className="font-extrabold text-slate-900">{asset.titulo}</p>
-                                  <span className="inline-block text-[9px] font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 mt-0.5">{asset.categoria}</span>
+                                  <p className="font-semibold text-slate-900 dark:text-zinc-100">{asset.titulo}</p>
+                                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 block">{asset.categoria}</span>
                                 </div>
                               </div>
                             </td>
-                            <td className="p-4 text-center font-bold text-slate-800">{asset.quantidadeCotas}</td>
-                            <td className="p-4 text-right font-medium text-slate-700">{brl(asset.precoMedio)}</td>
-                            <td className="p-4 text-right font-bold text-slate-900">{brl(asset.cotacaoAtual)}</td>
-                            <td className="p-4 text-right font-bold text-slate-800">{brl(asset.valorInvestidoLiquido)}</td>
-                            <td className="p-4 text-right font-black text-slate-900">{brl(asset.valorAtualBruto)}</td>
-                            <td className="p-4 text-right text-emerald-600 font-bold">+{brl(asset.dividendosRecebidos)}</td>
-                            <td className="p-4 text-right whitespace-nowrap">
-                              <p className={`font-black whitespace-nowrap ${asset.lucroBruto >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{asset.lucroBruto >= 0 ? "+" : ""}{brl(asset.lucroBruto)}</p>
-                              <p className={`text-[10px] font-bold whitespace-nowrap ${asset.rentabilidade >= 0 ? "text-emerald-600" : "text-rose-600"}`}>({asset.rentabilidade >= 0 ? "+" : ""}{asset.rentabilidade.toFixed(2)}%)</p>
+                            <td className="px-4 py-3.5 text-center font-medium text-slate-800 dark:text-zinc-200 tabular-nums">{asset.quantidadeCotas}</td>
+                            <td className="px-4 py-3.5 text-right text-slate-600 dark:text-zinc-400 tabular-nums">{brl(asset.precoMedio)}</td>
+                            <td className="px-4 py-3.5 text-right font-medium text-slate-900 dark:text-zinc-100 tabular-nums">{brl(asset.cotacaoAtual)}</td>
+                            <td className="px-4 py-3.5 text-right font-medium text-slate-700 dark:text-zinc-300 tabular-nums">{brl(asset.valorInvestidoLiquido)}</td>
+                            <td className="px-4 py-3.5 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl(asset.valorAtualBruto)}</td>
+                            <td className="px-4 py-3.5 text-right text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">+{brl(asset.dividendosRecebidos)}</td>
+                            <td className="px-4 py-3.5 text-right whitespace-nowrap tabular-nums">
+                              <p className={`font-semibold whitespace-nowrap ${asset.lucroBruto >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>{asset.lucroBruto >= 0 ? "+" : ""}{brl(asset.lucroBruto)}</p>
+                              <p className={`text-[11px] whitespace-nowrap ${asset.rentabilidade >= 0 ? "text-emerald-600/80 dark:text-emerald-400/80" : "text-rose-600/80 dark:text-rose-400/80"}`}>{asset.rentabilidade >= 0 ? "+" : ""}{asset.rentabilidade.toFixed(2)}%</p>
                             </td>
-                            <td className="p-4 text-center">
-                              <span className={`inline-block text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider ${asset.status === "ABERTO" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-500 border border-slate-200"}`}>{asset.status}</span>
+                            <td className="px-4 py-3.5 text-center">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-zinc-300">
+                                <span className={`w-1.5 h-1.5 rounded-full ${asset.status === "ABERTO" ? "bg-emerald-500" : "bg-slate-400 dark:bg-zinc-600"}`} />
+                                {asset.status === "ABERTO" ? "Aberto" : "Encerrado"}
+                              </span>
                             </td>
-                            <td className="p-4 text-center whitespace-nowrap min-w-[160px]" onClick={e => e.stopPropagation()}>
-                              <div className="flex items-center justify-center gap-[10px] flex-nowrap whitespace-nowrap">
-                                <button onClick={() => toggleAssetExpand(asset.id)} title="Expandir Histórico" className={`p-1.5 rounded-lg flex items-center gap-1 ${isExpanded ? "bg-blue-100 text-blue-700 font-bold" : "text-slate-400 hover:text-blue-600"}`}>
-                                  <History className="w-4 h-4" /><span className="text-[10px] font-extrabold">{asset.transacoes.length}</span>
+                            <td className="px-4 py-3.5 text-center whitespace-nowrap min-w-[150px]" onClick={e => e.stopPropagation()}>
+                              <div className="flex items-center justify-center gap-1 flex-nowrap whitespace-nowrap">
+                                <button onClick={() => toggleAssetExpand(asset.id)} title="Expandir histórico" className={`p-1.5 rounded-md flex items-center gap-1 transition-colors cursor-pointer ${isExpanded ? "bg-slate-200/80 dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 font-medium" : "text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800"}`}>
+                                  <History className="w-3.5 h-3.5" /><span className="text-[11px] tabular-nums">{asset.transacoes.length}</span>
                                 </button>
-                                <button onClick={() => { setSelectedRv(asset); setRvTxTipo("COMPRA"); setRvTxData(new Date().toISOString().split("T")[0]); setRvTxQtd(""); setRvTxPreco(asset.cotacaoAtual); setRvTxTaxas(""); setRvTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("rv-tx"); }} title="Lançar Ordem" className="p-1.5 text-slate-400 hover:text-emerald-600 rounded-lg"><ArrowRightLeft className="w-4 h-4" /></button>
-                                <button onClick={() => { setSelectedRv(asset); setRvTitulo(asset.titulo); setRvCategoria(asset.categoria); setRvCotacaoAtual(asset.cotacaoAtual); setRvDividendos(asset.dividendosRecebidos); setRvStatus(asset.status); setActiveModal("rv-edit-asset"); }} title="Editar Ciclo" className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg"><Pencil className="w-4 h-4" /></button>
-                                <button onClick={() => handleToggleRvStatus(asset)} title="Alternar Status" className="p-1.5 text-slate-400 hover:text-amber-600 rounded-lg"><CheckCircle2 className="w-4 h-4" /></button>
-                                <button onClick={() => { setSelectedRv(asset); setActiveModal("rv-delete"); }} title="Excluir Ciclo" className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"><Trash2 className="w-4 h-4" /></button>
+                                <button onClick={() => { setSelectedRv(asset); setRvTxTipo("COMPRA"); setRvTxData(new Date().toISOString().split("T")[0]); setRvTxQtd(""); setRvTxPreco(asset.cotacaoAtual); setRvTxTaxas(""); setRvTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("rv-tx"); }} title="Lançar ordem" className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"><ArrowRightLeft className="w-3.5 h-3.5" /></button>
+                                <button onClick={() => { setSelectedRv(asset); setRvTitulo(asset.titulo); setRvCategoria(asset.categoria); setRvCotacaoAtual(asset.cotacaoAtual); setRvDividendos(asset.dividendosRecebidos); setRvStatus(asset.status); setActiveModal("rv-edit-asset"); }} title="Editar ciclo" className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>
+                                <button onClick={() => handleToggleRvStatus(asset)} title="Alternar status" className="p-1.5 text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"><CheckCircle2 className="w-3.5 h-3.5" /></button>
+                                <button onClick={() => { setSelectedRv(asset); setActiveModal("rv-delete"); }} title="Excluir ciclo" className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md transition-colors cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
                               </div>
                             </td>
                           </tr>
@@ -1612,64 +1610,66 @@ export default function InvestimentosPage() {
                           {/* Submenu Árvore Ações */}
                           {isExpanded && (
                             <tr>
-                              <td colSpan={10} className="p-0 bg-slate-50/80 border-b border-slate-200/60">
-                                <div className="p-5 flex flex-col gap-4 bg-slate-50/90 border-l-4 border-l-blue-500 rounded-b-2xl shadow-inner my-1 mx-2">
-                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <td colSpan={10} className="p-0 bg-slate-50/70 dark:bg-zinc-950/60 border-b border-slate-200/80 dark:border-white/[0.06]">
+                                <div className="p-4 flex flex-col gap-3">
+                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <div>
-                                      <h4 className="text-xs font-black text-slate-900 flex items-center gap-2"><History className="w-4 h-4 text-blue-600" />Árvore Hierárquica de Lotes ({asset.titulo})</h4>
-                                      <p className="text-[10px] text-slate-500 font-medium mt-0.5">Vendas aninhadas debaixo do Lote de Compra de origem.</p>
+                                      <h4 className="text-xs font-semibold text-slate-900 dark:text-zinc-100">Lotes e vendas ({asset.titulo})</h4>
+                                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">Vendas aninhadas abaixo do lote de compra de origem.</p>
                                     </div>
-                                    <button onClick={() => { setSelectedRv(asset); setRvTxTipo("COMPRA"); setRvTxData(new Date().toISOString().split("T")[0]); setRvTxQtd(""); setRvTxPreco(asset.cotacaoAtual); setRvTxTaxas(""); setRvTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("rv-tx"); }} className="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm"><Plus className="w-3.5 h-3.5" /> Nova Ordem / Aporte</button>
+                                    <button onClick={() => { setSelectedRv(asset); setRvTxTipo("COMPRA"); setRvTxData(new Date().toISOString().split("T")[0]); setRvTxQtd(""); setRvTxPreco(asset.cotacaoAtual); setRvTxTaxas(""); setRvTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("rv-tx"); }} className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"><Plus className="w-3.5 h-3.5" /> Nova ordem</button>
                                   </div>
 
-                                  <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm">
-                                    <table className="w-full text-left border-collapse text-xs">
-                                      <thead>
-                                        <tr className="bg-slate-100/70 border-b border-slate-200/80 text-[10px] font-black text-slate-500 uppercase">
-                                          <th className="p-3">Estrutura do Lote / Vendas</th><th className="p-3 text-center">Tipo</th><th className="p-3 text-center">Qtd. Cotas</th><th className="p-3 text-right">Preço Unit.</th><th className="p-3 text-right">Taxas</th><th className="p-3 text-right">Total Ordem</th><th className="p-3 text-right">Lucro Realizado (Direcionado)</th><th className="p-3 text-center">Ações</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
-                                        {compras.map(buyTx => (
-                                          <React.Fragment key={buyTx.id}>
-                                            <tr className="bg-slate-50/70 hover:bg-slate-100/70 font-bold border-t border-slate-200/60">
-                                              <td className="p-3"><div className="flex items-center gap-2"><span className="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-lg bg-blue-600 text-white shadow-sm"><Tag className="w-3 h-3" />Lote #{buyTx.loteNumero}</span><span className="text-slate-900 font-extrabold text-xs">{formatDateDisplay(buyTx.data)}</span></div></td>
-                                              <td className="p-3 text-center"><span className="text-[9px] font-extrabold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase">COMPRA</span></td>
-                                              <td className="p-3 text-center font-black text-slate-900">{buyTx.quantidade} cotas</td>
-                                              <td className="p-3 text-right text-slate-800 font-bold">{brl(buyTx.precoUnitario)}</td>
-                                              <td className="p-3 text-right text-slate-500 font-medium">{brl(buyTx.taxas)}</td>
-                                              <td className="p-3 text-right font-black text-slate-900">{brl((buyTx.quantidade * buyTx.precoUnitario) + buyTx.taxas)}</td>
-                                              <td className="p-3 text-right"><span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-bold border border-emerald-200 inline-flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-500" /> Aporte do Lote</span></td>
-                                              <td className="p-3 text-center whitespace-nowrap min-w-[100px]"><div className="flex items-center justify-center gap-[10px] flex-nowrap whitespace-nowrap"><button onClick={() => { setSelectedRv(asset); setSelectedTx(buyTx); setRvTxTipo(buyTx.tipo); setRvTxData(buyTx.data); setRvTxQtd(buyTx.quantidade); setRvTxPreco(buyTx.precoUnitario); setRvTxTaxas(buyTx.taxas); setRvTxLoteOrigemId(""); setActiveModal("rv-tx-edit"); }} className="p-1 text-slate-400 hover:text-indigo-600 rounded"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteRvTx(buyTx.id)} className="p-1 text-slate-400 hover:text-rose-600 rounded"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
-                                            </tr>
-                                            {getVendasDoLote(buyTx).map(saleTx => (
-                                              <tr key={saleTx.id} className="bg-rose-50/20 hover:bg-rose-50/50 transition-colors border-l-4 border-l-rose-400">
-                                                <td className="p-3 pl-8"><div className="flex items-center gap-2"><CornerDownRight className="w-3.5 h-3.5 text-rose-500 font-bold shrink-0" /><span className="text-slate-800 font-bold text-xs">Venda Abatida</span><span className="text-[10px] text-slate-400 font-medium">({formatDateDisplay(saleTx.data)})</span></div></td>
-                                                <td className="p-3 text-center"><span className="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-200 uppercase">VENDA</span></td>
-                                                <td className="p-3 text-center font-extrabold text-rose-900">-{saleTx.quantidade} cotas</td>
-                                                <td className="p-3 text-right text-slate-800">{brl(saleTx.precoUnitario)}</td>
-                                                <td className="p-3 text-right text-slate-500 font-medium">{brl(saleTx.taxas)}</td>
-                                                <td className="p-3 text-right font-black text-slate-900">{brl((saleTx.quantidade * saleTx.precoUnitario) + saleTx.taxas)}</td>
-                                                <td className="p-3 text-right"><p className={`font-black ${(saleTx.lucroRealizadoVenda || 0) >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{(saleTx.lucroRealizadoVenda || 0) >= 0 ? "+" : ""}{brl(saleTx.lucroRealizadoVenda || 0)}</p><p className="text-[9px] font-bold text-rose-600/80 truncate max-w-[200px]" title={saleTx.lotesOrigemInfo}>Abatido do Lote #{buyTx.loteNumero}</p></td>
-                                                <td className="p-3 text-center whitespace-nowrap min-w-[100px]"><div className="flex items-center justify-center gap-[10px] flex-nowrap whitespace-nowrap"><button onClick={() => { setSelectedRv(asset); setSelectedTx(saleTx); setRvTxTipo(saleTx.tipo); setRvTxData(saleTx.data); setRvTxQtd(saleTx.quantidade); setRvTxPreco(saleTx.precoUnitario); setRvTxTaxas(saleTx.taxas); setRvTxLoteOrigemId(saleTx.loteOrigemId || buyTx.id); setActiveModal("rv-tx-edit"); }} className="p-1 text-slate-400 hover:text-indigo-600 rounded"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteRvTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 rounded"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
-                                              </tr>
-                                            ))}
-                                          </React.Fragment>
-                                        ))}
-                                        {vendasAvulsas.map(saleTx => (
-                                          <tr key={saleTx.id} className="bg-amber-50/30 hover:bg-amber-50/60 border-l-4 border-l-amber-400">
-                                            <td className="p-3"><div className="flex items-center gap-2"><span className="text-slate-800 font-bold text-xs">{formatDateDisplay(saleTx.data)}</span><span className="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">FIFO Geral</span></div></td>
-                                            <td className="p-3 text-center"><span className="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 uppercase">VENDA</span></td>
-                                            <td className="p-3 text-center font-black text-rose-900">-{saleTx.quantidade} cotas</td>
-                                            <td className="p-3 text-right text-slate-800">{brl(saleTx.precoUnitario)}</td>
-                                            <td className="p-3 text-right text-slate-500 font-medium">{brl(saleTx.taxas)}</td>
-                                            <td className="p-3 text-right font-black text-slate-900">{brl((saleTx.quantidade * saleTx.precoUnitario) + saleTx.taxas)}</td>
-                                            <td className="p-3 text-right"><p className={`font-black ${(saleTx.lucroRealizadoVenda || 0) >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{(saleTx.lucroRealizadoVenda || 0) >= 0 ? "+" : ""}{brl(saleTx.lucroRealizadoVenda || 0)}</p></td>
-                                            <td className="p-3 text-center whitespace-nowrap min-w-[100px]"><div className="flex items-center justify-center gap-[10px] flex-nowrap whitespace-nowrap"><button onClick={() => { setSelectedRv(asset); setSelectedTx(saleTx); setRvTxTipo(saleTx.tipo); setRvTxData(saleTx.data); setRvTxQtd(saleTx.quantidade); setRvTxPreco(saleTx.precoUnitario); setRvTxTaxas(saleTx.taxas); setRvTxLoteOrigemId(""); setActiveModal("rv-tx-edit"); }} className="p-1 text-slate-400 hover:text-indigo-600 rounded"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteRvTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 rounded"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                  <div className="bg-white dark:bg-zinc-900 rounded-lg border border-slate-200 dark:border-white/[0.08] overflow-hidden">
+                                    <div className="overflow-x-auto">
+                                      <table className="w-full text-left border-collapse text-xs">
+                                        <thead>
+                                          <tr className="bg-slate-50/70 dark:bg-zinc-950/50 border-b border-slate-200/80 dark:border-white/[0.06] text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
+                                            <th className="p-3">Lote / Venda</th><th className="p-3 text-center">Tipo</th><th className="p-3 text-center">Cotas</th><th className="p-3 text-right">Preço unit.</th><th className="p-3 text-right">Taxas</th><th className="p-3 text-right">Total ordem</th><th className="p-3 text-right">Lucro realizado</th><th className="p-3 text-center">Ações</th>
                                           </tr>
-                                        ))}
-                                      </tbody>
-                                    </table>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-slate-700 dark:text-zinc-300">
+                                          {compras.map(buyTx => (
+                                            <React.Fragment key={buyTx.id}>
+                                              <tr className="bg-slate-50/50 dark:bg-zinc-950/30 hover:bg-slate-100/60 dark:hover:bg-zinc-800/40 transition-colors">
+                                                <td className="p-3"><div className="flex items-center gap-2"><span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-200/80 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 tabular-nums">Lote #{buyTx.loteNumero}</span><span className="text-slate-700 dark:text-zinc-300 font-medium tabular-nums">{formatDateDisplay(buyTx.data)}</span></div></td>
+                                                <td className="p-3 text-center"><span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />Compra</span></td>
+                                                <td className="p-3 text-center font-medium text-slate-900 dark:text-zinc-100 tabular-nums">{buyTx.quantidade}</td>
+                                                <td className="p-3 text-right tabular-nums">{brl(buyTx.precoUnitario)}</td>
+                                                <td className="p-3 text-right text-slate-500 dark:text-zinc-400 tabular-nums">{brl(buyTx.taxas)}</td>
+                                                <td className="p-3 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl((buyTx.quantidade * buyTx.precoUnitario) + buyTx.taxas)}</td>
+                                                <td className="p-3 text-right text-[11px] text-slate-500 dark:text-zinc-400">Aporte do lote</td>
+                                                <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedRv(asset); setSelectedTx(buyTx); setRvTxTipo(buyTx.tipo); setRvTxData(buyTx.data); setRvTxQtd(buyTx.quantidade); setRvTxPreco(buyTx.precoUnitario); setRvTxTaxas(buyTx.taxas); setRvTxLoteOrigemId(""); setActiveModal("rv-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteRvTx(buyTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                              </tr>
+                                              {getVendasDoLote(buyTx).map(saleTx => (
+                                                <tr key={saleTx.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors">
+                                                  <td className="p-3 pl-8"><div className="flex items-center gap-2"><CornerDownRight className="w-3.5 h-3.5 text-slate-400 shrink-0" /><span className="text-slate-700 dark:text-zinc-300 font-medium">Venda abatida</span><span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">({formatDateDisplay(saleTx.data)})</span></div></td>
+                                                  <td className="p-3 text-center"><span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" />Venda</span></td>
+                                                  <td className="p-3 text-center font-medium text-rose-600 dark:text-rose-400 tabular-nums">-{saleTx.quantidade}</td>
+                                                  <td className="p-3 text-right tabular-nums">{brl(saleTx.precoUnitario)}</td>
+                                                  <td className="p-3 text-right text-slate-500 dark:text-zinc-400 tabular-nums">{brl(saleTx.taxas)}</td>
+                                                  <td className="p-3 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl((saleTx.quantidade * saleTx.precoUnitario) + saleTx.taxas)}</td>
+                                                  <td className="p-3 text-right tabular-nums"><p className={`font-semibold ${(saleTx.lucroRealizadoVenda || 0) >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>{(saleTx.lucroRealizadoVenda || 0) >= 0 ? "+" : ""}{brl(saleTx.lucroRealizadoVenda || 0)}</p><p className="text-[10px] text-slate-400 dark:text-zinc-500 truncate max-w-[180px]" title={saleTx.lotesOrigemInfo}>Lote #{buyTx.loteNumero}</p></td>
+                                                  <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedRv(asset); setSelectedTx(saleTx); setRvTxTipo(saleTx.tipo); setRvTxData(saleTx.data); setRvTxQtd(saleTx.quantidade); setRvTxPreco(saleTx.precoUnitario); setRvTxTaxas(saleTx.taxas); setRvTxLoteOrigemId(saleTx.loteOrigemId || buyTx.id); setActiveModal("rv-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteRvTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                                </tr>
+                                              ))}
+                                            </React.Fragment>
+                                          ))}
+                                          {vendasAvulsas.map(saleTx => (
+                                            <tr key={saleTx.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors">
+                                              <td className="p-3"><div className="flex items-center gap-2"><span className="text-slate-700 dark:text-zinc-300 font-medium tabular-nums">{formatDateDisplay(saleTx.data)}</span><span className="text-[11px] text-slate-400 dark:text-zinc-500">FIFO geral</span></div></td>
+                                              <td className="p-3 text-center"><span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" />Venda</span></td>
+                                              <td className="p-3 text-center font-medium text-rose-600 dark:text-rose-400 tabular-nums">-{saleTx.quantidade}</td>
+                                              <td className="p-3 text-right tabular-nums">{brl(saleTx.precoUnitario)}</td>
+                                              <td className="p-3 text-right text-slate-500 dark:text-zinc-400 tabular-nums">{brl(saleTx.taxas)}</td>
+                                              <td className="p-3 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl((saleTx.quantidade * saleTx.precoUnitario) + saleTx.taxas)}</td>
+                                              <td className="p-3 text-right tabular-nums"><p className={`font-semibold ${(saleTx.lucroRealizadoVenda || 0) >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>{(saleTx.lucroRealizadoVenda || 0) >= 0 ? "+" : ""}{brl(saleTx.lucroRealizadoVenda || 0)}</p></td>
+                                              <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedRv(asset); setSelectedTx(saleTx); setRvTxTipo(saleTx.tipo); setRvTxData(saleTx.data); setRvTxQtd(saleTx.quantidade); setRvTxPreco(saleTx.precoUnitario); setRvTxTaxas(saleTx.taxas); setRvTxLoteOrigemId(""); setActiveModal("rv-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteRvTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
                                   </div>
                                 </div>
                               </td>
@@ -1688,27 +1688,26 @@ export default function InvestimentosPage() {
 
       {/* ── ABA 4: CRIPTOMOEDAS (REPLICANDO CICLOS, SUBMENU DE LOTES E PREÇO MÉDIO) ── */}
       {currentTab === "cripto" && (
-        <section className="space-y-6 animate-in fade-in">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="space-y-4 animate-in fade-in">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-slate-900 tracking-tight">Carteira de Criptomoedas & Staking (Ciclos de Operação)</h3>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">Controle por ciclos independentes, Preço Médio e árvore de lotes com vendas aninhadas.</p>
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Criptomoedas e staking</h3>
+              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Controle por ciclos independentes, preço médio e lotes com vendas abatidas.</p>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* Filtro Status Cripto */}
-              <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1 text-xs font-bold text-slate-600">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center bg-slate-100 dark:bg-zinc-900 p-0.5 rounded-md border border-slate-200 dark:border-white/[0.08] gap-0.5 text-xs font-medium">
                 {(["ABERTO", "ENCERRADO", "TODOS"] as const).map(st => (
                   <button
                     key={st}
                     onClick={() => setFilterCryptoStatus(st)}
-                    className={`px-3 py-1.5 rounded-lg transition-all ${
+                    className={`px-2.5 py-1 rounded-sm transition-colors cursor-pointer ${
                       filterCryptoStatus === st
-                        ? "bg-white text-slate-900 shadow-sm"
-                        : "hover:text-slate-900 text-slate-500"
+                        ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 shadow-2xs"
+                        : "hover:text-slate-900 dark:hover:text-zinc-200 text-slate-500 dark:text-zinc-400"
                     }`}
                   >
-                    {st === "ABERTO" ? "Ciclos Abertos" : st === "ENCERRADO" ? "Encerrados" : "Todos"}
+                    {st === "ABERTO" ? "Abertos" : st === "ENCERRADO" ? "Encerrados" : "Todos"}
                   </button>
                 ))}
               </div>
@@ -1719,34 +1718,34 @@ export default function InvestimentosPage() {
                   setCryptoQtdInicial(""); setCryptoPrecoInicial(""); setCryptoDestinoMode("NOVO_CICLO");
                   setActiveModal("crypto-create");
                 }}
-                className="bg-amber-600 hover:bg-amber-700 text-white text-xs px-4 py-2.5 rounded-xl font-extrabold transition flex items-center gap-2 shadow-sm"
+                className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs px-3.5 py-2 rounded-md font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                <Plus className="w-4 h-4" /> Novo Ativo / Novo Ciclo Cripto
+                <Plus className="w-3.5 h-3.5" /> Novo ativo cripto
               </button>
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200/80 rounded-[28px] overflow-hidden shadow-sm">
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[10px] font-extrabold text-slate-400 uppercase bg-slate-50/50">
-                    <th className="p-4">Token &amp; Nome</th>
-                    <th className="p-4 text-center">Qtd. Moedas</th>
-                    <th className="p-4 text-right">Preço Médio</th>
-                    <th className="p-4 text-right">Cotação Atual</th>
-                    <th className="p-4 text-right">Investido</th>
-                    <th className="p-4 text-right">Valor Bruto</th>
-                    <th className="p-4 text-right">Lucro Total</th>
-                    <th className="p-4 text-center">Status</th>
-                    <th className="p-4 text-center whitespace-nowrap min-w-[160px]">Ações</th>
+                  <tr className="border-b border-slate-100 dark:border-white/[0.06] text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider bg-slate-50/70 dark:bg-zinc-950/50">
+                    <th className="px-4 py-3">Token e nome</th>
+                    <th className="px-4 py-3 text-center">Moedas</th>
+                    <th className="px-4 py-3 text-right">Preço médio</th>
+                    <th className="px-4 py-3 text-right">Cotação</th>
+                    <th className="px-4 py-3 text-right">Investido</th>
+                    <th className="px-4 py-3 text-right">Bruto</th>
+                    <th className="px-4 py-3 text-right">Lucro total</th>
+                    <th className="px-4 py-3 text-center">Status</th>
+                    <th className="px-4 py-3 text-center whitespace-nowrap min-w-[150px]">Ações</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs font-semibold text-slate-700">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-xs text-slate-700 dark:text-zinc-300">
 
                   {filteredCripto.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="p-8 text-center text-slate-400">Nenhum ciclo cripto encontrado neste filtro.</td>
+                      <td colSpan={9} className="p-8 text-center text-slate-400 dark:text-zinc-500">Nenhum ciclo cripto encontrado neste filtro.</td>
                     </tr>
                   ) : (
                     filteredCripto.map(crypto => {
@@ -1769,62 +1768,61 @@ export default function InvestimentosPage() {
                         <React.Fragment key={crypto.id}>
                           {/* LINHA PRINCIPAL DO CICLO CRIPTO */}
                           <tr 
-                            className={`hover:bg-slate-50/80 transition-colors cursor-pointer ${
-                              crypto.status === "ENCERRADO" ? "opacity-75 bg-slate-50/30" : ""
-                            } ${isExpanded ? "bg-amber-50/20" : ""}`}
+                            className={`hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer ${
+                              crypto.status === "ENCERRADO" ? "opacity-75" : ""
+                            } ${isExpanded ? "bg-slate-50/80 dark:bg-zinc-800/50" : ""}`}
                             onClick={() => toggleCryptoExpand(crypto.id)}
                           >
-                            <td className="p-4">
+                            <td className="px-4 py-3.5">
                               <div className="flex items-center gap-2">
-                                <button type="button" onClick={(e) => { e.stopPropagation(); toggleCryptoExpand(crypto.id); }} className="p-1 text-slate-400 hover:text-amber-600 rounded-lg">
-                                  {isExpanded ? <ChevronDown className="w-4 h-4 text-amber-600" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
+                                <button type="button" onClick={(e) => { e.stopPropagation(); toggleCryptoExpand(crypto.id); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer">
+                                  {isExpanded ? <ChevronDown className="w-4 h-4 text-slate-700 dark:text-zinc-200" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
                                 </button>
                                 <div>
-                                  <p className="font-extrabold text-slate-900">{crypto.token}</p>
-                                  <span className="text-[10px] text-slate-500 font-medium">{crypto.nome}</span>
+                                  <p className="font-semibold text-slate-900 dark:text-zinc-100">{crypto.token}</p>
+                                  <span className="text-[11px] text-slate-400 dark:text-zinc-500">{crypto.nome}</span>
                                 </div>
                               </div>
                             </td>
 
-                            <td className="p-4 text-center font-bold text-slate-800 truncate">{formatCryptoQty(crypto.quantidadeMoedas)}</td>
-                            <td className="p-4 text-right font-medium text-slate-700 truncate">{brl(crypto.precoMedio)}</td>
-                            <td className="p-4 text-right font-bold text-slate-900 truncate">{brl(crypto.cotacaoAtual)}</td>
-                            <td className="p-4 text-right font-bold text-slate-800 truncate">{brl(crypto.custoTotalInvestido)}</td>
-                            <td className="p-4 text-right font-black text-slate-900 truncate">{brl(crypto.valorAtualBruto)}</td>
+                            <td className="px-4 py-3.5 text-center font-medium text-slate-800 dark:text-zinc-200 tabular-nums truncate">{formatCryptoQty(crypto.quantidadeMoedas)}</td>
+                            <td className="px-4 py-3.5 text-right text-slate-600 dark:text-zinc-400 tabular-nums truncate">{brl(crypto.precoMedio)}</td>
+                            <td className="px-4 py-3.5 text-right font-medium text-slate-900 dark:text-zinc-100 tabular-nums truncate">{brl(crypto.cotacaoAtual)}</td>
+                            <td className="px-4 py-3.5 text-right font-medium text-slate-700 dark:text-zinc-300 tabular-nums truncate">{brl(crypto.custoTotalInvestido)}</td>
+                            <td className="px-4 py-3.5 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums truncate">{brl(crypto.valorAtualBruto)}</td>
 
-                            <td className="p-4 text-right whitespace-nowrap">
-                              <p className={`font-black whitespace-nowrap ${crypto.lucroReal >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                            <td className="px-4 py-3.5 text-right whitespace-nowrap tabular-nums">
+                              <p className={`font-semibold whitespace-nowrap ${crypto.lucroReal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                                 {crypto.lucroReal >= 0 ? "+" : ""}{brl(crypto.lucroReal)}
                               </p>
-                              <p className={`text-[10px] font-bold whitespace-nowrap ${crypto.rentabilidade >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-                                ({crypto.rentabilidade >= 0 ? "+" : ""}{crypto.rentabilidade.toFixed(2)}%)
+                              <p className={`text-[11px] whitespace-nowrap ${crypto.rentabilidade >= 0 ? "text-emerald-600/80 dark:text-emerald-400/80" : "text-rose-600/80 dark:text-rose-400/80"}`}>
+                                {crypto.rentabilidade >= 0 ? "+" : ""}{crypto.rentabilidade.toFixed(2)}%
                               </p>
                             </td>
 
-                            <td className="p-4 text-center">
-                              <span className={`inline-block text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
-                                crypto.status === "ABERTO" ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-slate-100 text-slate-500 border border-slate-200"
-                              }`}>
-                                {crypto.status}
+                            <td className="px-4 py-3.5 text-center">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-zinc-300">
+                                <span className={`w-1.5 h-1.5 rounded-full ${crypto.status === "ABERTO" ? "bg-emerald-500" : "bg-slate-400 dark:bg-zinc-600"}`} />
+                                {crypto.status === "ABERTO" ? "Aberto" : "Encerrado"}
                               </span>
                             </td>
 
-                            <td className="p-4 text-center whitespace-nowrap min-w-[160px]" onClick={e => e.stopPropagation()}>
-                              <div className="flex items-center justify-center gap-[10px] flex-nowrap whitespace-nowrap">
-                                <button onClick={() => toggleCryptoExpand(crypto.id)} title="Expandir Árvore de Lotes" className={`p-1.5 rounded-lg flex items-center gap-1 ${isExpanded ? "bg-amber-100 text-amber-800 font-bold" : "text-slate-400 hover:text-amber-600"}`}>
-                                  <History className="w-4 h-4" /><span className="text-[10px] font-extrabold">{crypto.transacoes.length}</span>
+                            <td className="px-4 py-3.5 text-center whitespace-nowrap min-w-[150px]" onClick={e => e.stopPropagation()}>
+                              <div className="flex items-center justify-center gap-1 flex-nowrap whitespace-nowrap">
+                                <button onClick={() => toggleCryptoExpand(crypto.id)} title="Expandir lotes" className={`p-1.5 rounded-md flex items-center gap-1 transition-colors cursor-pointer ${isExpanded ? "bg-slate-200/80 dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 font-medium" : "text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800"}`}>
+                                  <History className="w-3.5 h-3.5" /><span className="text-[11px] tabular-nums">{crypto.transacoes.length}</span>
                                 </button>
 
-                                <button onClick={() => { setSelectedCrypto(crypto); setCryptoTxTipo("COMPRA"); setCryptoTxData(new Date().toISOString().split("T")[0]); setCryptoTxQtd(""); setCryptoTxPreco(crypto.cotacaoAtual); setCryptoTxTaxas(""); setCryptoTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("crypto-tx"); }} title="Lançar Ordem Cripto" className="p-1.5 text-slate-400 hover:text-emerald-600 rounded-lg">
-                                  <ArrowRightLeft className="w-4 h-4" />
+                                <button onClick={() => { setSelectedCrypto(crypto); setCryptoTxTipo("COMPRA"); setCryptoTxData(new Date().toISOString().split("T")[0]); setCryptoTxQtd(""); setCryptoTxPreco(crypto.cotacaoAtual); setCryptoTxTaxas(""); setCryptoTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("crypto-tx"); }} title="Lançar ordem cripto" className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">
+                                  <ArrowRightLeft className="w-3.5 h-3.5" />
                                 </button>
 
-                                <button onClick={() => { setSelectedCrypto(crypto); setCryptoToken(crypto.token); setCryptoNome(crypto.nome); setCryptoCotacao(crypto.cotacaoAtual); setCryptoStatus(crypto.status); setCryptoQtdEdit(crypto.quantidadeMoedas); setCryptoCustoTotalEdit(crypto.custoTotalInvestido); setActiveModal("crypto-edit-asset"); }} title="Editar Ciclo Cripto" className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg">
-                                  <Pencil className="w-4 h-4" />
+                                <button onClick={() => { setSelectedCrypto(crypto); setCryptoToken(crypto.token); setCryptoNome(crypto.nome); setCryptoCotacao(crypto.cotacaoAtual); setCryptoStatus(crypto.status); setCryptoQtdEdit(crypto.quantidadeMoedas); setCryptoCustoTotalEdit(crypto.custoTotalInvestido); setActiveModal("crypto-edit-asset"); }} title="Editar ciclo cripto" className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">
+                                  <Pencil className="w-3.5 h-3.5" />
                                 </button>
 
-                                <button onClick={() => { setSelectedCrypto(crypto); setActiveModal("crypto-delete"); }} title="Excluir Ciclo" className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg">
-                                  <Trash2 className="w-4 h-4" />
+                                <button onClick={() => { setSelectedCrypto(crypto); setActiveModal("crypto-delete"); }} title="Excluir ciclo" className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md transition-colors cursor-pointer">
+                                  <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </td>
@@ -1833,64 +1831,66 @@ export default function InvestimentosPage() {
                           {/* Submenu Árvore Hierárquica Cripto */}
                           {isExpanded && (
                             <tr>
-                              <td colSpan={9} className="p-0 bg-slate-50/80 border-b border-slate-200/60">
-                                <div className="p-5 flex flex-col gap-4 bg-amber-50/40 border-l-4 border-l-amber-500 rounded-b-2xl shadow-inner my-1 mx-2">
-                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <td colSpan={9} className="p-0 bg-slate-50/70 dark:bg-zinc-950/60 border-b border-slate-200/80 dark:border-white/[0.06]">
+                                <div className="p-4 flex flex-col gap-3">
+                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <div>
-                                      <h4 className="text-xs font-black text-slate-900 flex items-center gap-2"><History className="w-4 h-4 text-amber-600" />Árvore de Lotes Cripto & Vendas ({crypto.token})</h4>
-                                      <p className="text-[10px] text-slate-500 font-medium mt-0.5">Identificação visual dos Lotes de Compra e vendas abatidas.</p>
+                                      <h4 className="text-xs font-semibold text-slate-900 dark:text-zinc-100">Lotes cripto e vendas ({crypto.token})</h4>
+                                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">Lotes de compra e vendas abatidas.</p>
                                     </div>
-                                    <button onClick={() => { setSelectedCrypto(crypto); setCryptoTxTipo("COMPRA"); setCryptoTxData(new Date().toISOString().split("T")[0]); setCryptoTxQtd(""); setCryptoTxPreco(crypto.cotacaoAtual); setCryptoTxTaxas(""); setCryptoTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("crypto-tx"); }} className="px-3 py-1.5 bg-amber-600 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm"><Plus className="w-3.5 h-3.5" /> Nova Ordem / Aporte Cripto</button>
+                                    <button onClick={() => { setSelectedCrypto(crypto); setCryptoTxTipo("COMPRA"); setCryptoTxData(new Date().toISOString().split("T")[0]); setCryptoTxQtd(""); setCryptoTxPreco(crypto.cotacaoAtual); setCryptoTxTaxas(""); setCryptoTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("crypto-tx"); }} className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"><Plus className="w-3.5 h-3.5" /> Nova ordem cripto</button>
                                   </div>
 
-                                  <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm">
-                                    <table className="w-full text-left border-collapse text-xs">
-                                      <thead>
-                                        <tr className="bg-slate-100/70 border-b border-slate-200/80 text-[10px] font-black text-slate-500 uppercase">
-                                          <th className="p-3">Estrutura do Lote / Vendas</th><th className="p-3 text-center">Tipo</th><th className="p-3 text-center">Qtd. Moedas</th><th className="p-3 text-right">Preço Unit.</th><th className="p-3 text-right">Taxas</th><th className="p-3 text-right">Total Ordem</th><th className="p-3 text-right">Lucro Realizado (Direcionado)</th><th className="p-3 text-center whitespace-nowrap">Ações</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
-                                        {compras.map(buyTx => (
-                                          <React.Fragment key={buyTx.id}>
-                                            <tr className="bg-slate-50/70 hover:bg-slate-100/70 font-bold border-t border-slate-200/60">
-                                              <td className="p-3"><div className="flex items-center gap-2"><span className="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-lg bg-amber-600 text-white shadow-sm"><Tag className="w-3 h-3" />Lote #{buyTx.loteNumero}</span><span className="text-slate-900 font-extrabold text-xs">{formatDateDisplay(buyTx.data)}</span></div></td>
-                                              <td className="p-3 text-center"><span className="text-[9px] font-extrabold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase">COMPRA</span></td>
-                                              <td className="p-3 text-center font-black text-slate-900">{formatCryptoQty(buyTx.quantidade)} moedas</td>
-                                              <td className="p-3 text-right text-slate-800 font-bold">{brl(buyTx.precoUnitario)}</td>
-                                              <td className="p-3 text-right text-slate-500 font-medium">{brl(buyTx.taxas)}</td>
-                                              <td className="p-3 text-right font-black text-slate-900">{brl((buyTx.quantidade * buyTx.precoUnitario) + buyTx.taxas)}</td>
-                                              <td className="p-3 text-right"><span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-bold border border-emerald-200 inline-flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-500" /> Aporte do Lote</span></td>
-                                              <td className="p-3 text-center whitespace-nowrap min-w-[100px]"><div className="flex items-center justify-center gap-[10px] flex-nowrap whitespace-nowrap"><button onClick={() => { setSelectedCrypto(crypto); setSelectedTx(buyTx); setCryptoTxTipo(buyTx.tipo); setCryptoTxData(buyTx.data); setCryptoTxQtd(buyTx.quantidade); setCryptoTxPreco(buyTx.precoUnitario); setCryptoTxTaxas(buyTx.taxas); setCryptoTxLoteOrigemId(""); setActiveModal("crypto-tx-edit"); }} className="p-1 text-slate-400 hover:text-indigo-600 rounded"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteCryptoTx(buyTx.id)} className="p-1 text-slate-400 hover:text-rose-600 rounded"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
-                                            </tr>
-                                            {getVendasDoLote(buyTx).map(saleTx => (
-                                              <tr key={saleTx.id} className="bg-rose-50/20 hover:bg-rose-50/50 transition-colors border-l-4 border-l-rose-400">
-                                                <td className="p-3 pl-8"><div className="flex items-center gap-2"><CornerDownRight className="w-3.5 h-3.5 text-rose-500 font-bold shrink-0" /><span className="text-slate-800 font-bold text-xs">Venda Abatida</span><span className="text-[10px] text-slate-400 font-medium">({formatDateDisplay(saleTx.data)})</span></div></td>
-                                                <td className="p-3 text-center"><span className="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-200 uppercase">VENDA</span></td>
-                                                <td className="p-3 text-center font-extrabold text-rose-900">-{formatCryptoQty(saleTx.quantidade)} moedas</td>
-                                                <td className="p-3 text-right text-slate-800">{brl(saleTx.precoUnitario)}</td>
-                                                <td className="p-3 text-right text-slate-500 font-medium">{brl(saleTx.taxas)}</td>
-                                                <td className="p-3 text-right font-black text-slate-900">{brl((saleTx.quantidade * saleTx.precoUnitario) + saleTx.taxas)}</td>
-                                                <td className="p-3 text-right"><p className={`font-black ${(saleTx.lucroRealizadoVenda || 0) >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{(saleTx.lucroRealizadoVenda || 0) >= 0 ? "+" : ""}{brl(saleTx.lucroRealizadoVenda || 0)}</p><p className="text-[9px] font-bold text-rose-600/80 truncate max-w-[200px]" title={saleTx.lotesOrigemInfo}>Abatido do Lote #{buyTx.loteNumero}</p></td>
-                                                <td className="p-3 text-center whitespace-nowrap min-w-[100px]"><div className="flex items-center justify-center gap-[10px] flex-nowrap whitespace-nowrap"><button onClick={() => { setSelectedCrypto(crypto); setSelectedTx(saleTx); setCryptoTxTipo(saleTx.tipo); setCryptoTxData(saleTx.data); setCryptoTxQtd(saleTx.quantidade); setCryptoTxPreco(saleTx.precoUnitario); setCryptoTxTaxas(saleTx.taxas); setCryptoTxLoteOrigemId(saleTx.loteOrigemId || buyTx.id); setActiveModal("crypto-tx-edit"); }} className="p-1 text-slate-400 hover:text-indigo-600 rounded"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteCryptoTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 rounded"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
-                                              </tr>
-                                            ))}
-                                          </React.Fragment>
-                                        ))}
-                                        {vendasAvulsas.map(saleTx => (
-                                          <tr key={saleTx.id} className="bg-amber-50/30 hover:bg-amber-50/60 border-l-4 border-l-amber-400">
-                                            <td className="p-3"><div className="flex items-center gap-2"><span className="text-slate-800 font-bold text-xs">{formatDateDisplay(saleTx.data)}</span><span className="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">FIFO Geral</span></div></td>
-                                            <td className="p-3 text-center"><span className="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 uppercase">VENDA</span></td>
-                                            <td className="p-3 text-center font-black text-rose-900">-{formatCryptoQty(saleTx.quantidade)} moedas</td>
-                                            <td className="p-3 text-right text-slate-800">{brl(saleTx.precoUnitario)}</td>
-                                            <td className="p-3 text-right text-slate-500 font-medium">{brl(saleTx.taxas)}</td>
-                                            <td className="p-3 text-right font-black text-slate-900">{brl((saleTx.quantidade * saleTx.precoUnitario) + saleTx.taxas)}</td>
-                                            <td className="p-3 text-right"><p className={`font-black ${(saleTx.lucroRealizadoVenda || 0) >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{(saleTx.lucroRealizadoVenda || 0) >= 0 ? "+" : ""}{brl(saleTx.lucroRealizadoVenda || 0)}</p></td>
-                                            <td className="p-3 text-center whitespace-nowrap min-w-[100px]"><div className="flex items-center justify-center gap-[10px] flex-nowrap whitespace-nowrap"><button onClick={() => { setSelectedCrypto(crypto); setSelectedTx(saleTx); setCryptoTxTipo(saleTx.tipo); setCryptoTxData(saleTx.data); setCryptoTxQtd(saleTx.quantidade); setCryptoTxPreco(saleTx.precoUnitario); setCryptoTxTaxas(saleTx.taxas); setCryptoTxLoteOrigemId(""); setActiveModal("crypto-tx-edit"); }} className="p-1 text-slate-400 hover:text-indigo-600 rounded"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteCryptoTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 rounded"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                  <div className="bg-white dark:bg-zinc-900 rounded-lg border border-slate-200 dark:border-white/[0.08] overflow-hidden">
+                                    <div className="overflow-x-auto">
+                                      <table className="w-full text-left border-collapse text-xs">
+                                        <thead>
+                                          <tr className="bg-slate-50/70 dark:bg-zinc-950/50 border-b border-slate-200/80 dark:border-white/[0.06] text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
+                                            <th className="p-3">Lote / Venda</th><th className="p-3 text-center">Tipo</th><th className="p-3 text-center">Moedas</th><th className="p-3 text-right">Preço unit.</th><th className="p-3 text-right">Taxas</th><th className="p-3 text-right">Total ordem</th><th className="p-3 text-right">Lucro realizado</th><th className="p-3 text-center whitespace-nowrap">Ações</th>
                                           </tr>
-                                        ))}
-                                      </tbody>
-                                    </table>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-slate-700 dark:text-zinc-300">
+                                          {compras.map(buyTx => (
+                                            <React.Fragment key={buyTx.id}>
+                                              <tr className="bg-slate-50/50 dark:bg-zinc-950/30 hover:bg-slate-100/60 dark:hover:bg-zinc-800/40 transition-colors">
+                                                <td className="p-3"><div className="flex items-center gap-2"><span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-200/80 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 tabular-nums">Lote #{buyTx.loteNumero}</span><span className="text-slate-700 dark:text-zinc-300 font-medium tabular-nums">{formatDateDisplay(buyTx.data)}</span></div></td>
+                                                <td className="p-3 text-center"><span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />Compra</span></td>
+                                                <td className="p-3 text-center font-medium text-slate-900 dark:text-zinc-100 tabular-nums">{formatCryptoQty(buyTx.quantidade)}</td>
+                                                <td className="p-3 text-right tabular-nums">{brl(buyTx.precoUnitario)}</td>
+                                                <td className="p-3 text-right text-slate-500 dark:text-zinc-400 tabular-nums">{brl(buyTx.taxas)}</td>
+                                                <td className="p-3 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl((buyTx.quantidade * buyTx.precoUnitario) + buyTx.taxas)}</td>
+                                                <td className="p-3 text-right text-[11px] text-slate-500 dark:text-zinc-400">Aporte do lote</td>
+                                                <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedCrypto(crypto); setSelectedTx(buyTx); setCryptoTxTipo(buyTx.tipo); setCryptoTxData(buyTx.data); setCryptoTxQtd(buyTx.quantidade); setCryptoTxPreco(buyTx.precoUnitario); setCryptoTxTaxas(buyTx.taxas); setCryptoTxLoteOrigemId(""); setActiveModal("crypto-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteCryptoTx(buyTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                              </tr>
+                                              {getVendasDoLote(buyTx).map(saleTx => (
+                                                <tr key={saleTx.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors">
+                                                  <td className="p-3 pl-8"><div className="flex items-center gap-2"><CornerDownRight className="w-3.5 h-3.5 text-slate-400 shrink-0" /><span className="text-slate-700 dark:text-zinc-300 font-medium">Venda abatida</span><span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">({formatDateDisplay(saleTx.data)})</span></div></td>
+                                                  <td className="p-3 text-center"><span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" />Venda</span></td>
+                                                  <td className="p-3 text-center font-medium text-rose-600 dark:text-rose-400 tabular-nums">-{formatCryptoQty(saleTx.quantidade)}</td>
+                                                  <td className="p-3 text-right tabular-nums">{brl(saleTx.precoUnitario)}</td>
+                                                  <td className="p-3 text-right text-slate-500 dark:text-zinc-400 tabular-nums">{brl(saleTx.taxas)}</td>
+                                                  <td className="p-3 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl((saleTx.quantidade * saleTx.precoUnitario) + saleTx.taxas)}</td>
+                                                  <td className="p-3 text-right tabular-nums"><p className={`font-semibold ${(saleTx.lucroRealizadoVenda || 0) >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>{(saleTx.lucroRealizadoVenda || 0) >= 0 ? "+" : ""}{brl(saleTx.lucroRealizadoVenda || 0)}</p><p className="text-[10px] text-slate-400 dark:text-zinc-500 truncate max-w-[180px]" title={saleTx.lotesOrigemInfo}>Lote #{buyTx.loteNumero}</p></td>
+                                                  <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedCrypto(crypto); setSelectedTx(saleTx); setCryptoTxTipo(saleTx.tipo); setCryptoTxData(saleTx.data); setCryptoTxQtd(saleTx.quantidade); setCryptoTxPreco(saleTx.precoUnitario); setCryptoTxTaxas(saleTx.taxas); setCryptoTxLoteOrigemId(saleTx.loteOrigemId || buyTx.id); setActiveModal("crypto-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteCryptoTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                                </tr>
+                                              ))}
+                                            </React.Fragment>
+                                          ))}
+                                          {vendasAvulsas.map(saleTx => (
+                                            <tr key={saleTx.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors">
+                                              <td className="p-3"><div className="flex items-center gap-2"><span className="text-slate-700 dark:text-zinc-300 font-medium tabular-nums">{formatDateDisplay(saleTx.data)}</span><span className="text-[11px] text-slate-400 dark:text-zinc-500">FIFO geral</span></div></td>
+                                              <td className="p-3 text-center"><span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" />Venda</span></td>
+                                              <td className="p-3 text-center font-medium text-rose-600 dark:text-rose-400 tabular-nums">-{formatCryptoQty(saleTx.quantidade)}</td>
+                                              <td className="p-3 text-right tabular-nums">{brl(saleTx.precoUnitario)}</td>
+                                              <td className="p-3 text-right text-slate-500 dark:text-zinc-400 tabular-nums">{brl(saleTx.taxas)}</td>
+                                              <td className="p-3 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl((saleTx.quantidade * saleTx.precoUnitario) + saleTx.taxas)}</td>
+                                              <td className="p-3 text-right tabular-nums"><p className={`font-semibold ${(saleTx.lucroRealizadoVenda || 0) >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>{(saleTx.lucroRealizadoVenda || 0) >= 0 ? "+" : ""}{brl(saleTx.lucroRealizadoVenda || 0)}</p></td>
+                                              <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedCrypto(crypto); setSelectedTx(saleTx); setCryptoTxTipo(saleTx.tipo); setCryptoTxData(saleTx.data); setCryptoTxQtd(saleTx.quantidade); setCryptoTxPreco(saleTx.precoUnitario); setCryptoTxTaxas(saleTx.taxas); setCryptoTxLoteOrigemId(""); setActiveModal("crypto-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteCryptoTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
                                   </div>
                                 </div>
                               </td>
@@ -1909,12 +1909,12 @@ export default function InvestimentosPage() {
 
       {/* ── ABA 5: APOSTAS / BANCAS ───────────────────────────────────────────── */}
       {currentTab === "apostas" && (
-        <section className="space-y-6 animate-in fade-in">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="space-y-4 animate-in fade-in">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100 tracking-tight">Gestão de Bancas &amp; Apostas</h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 font-medium mt-0.5">
-                Saldo Atual = Banca Inicial + Lucro Acumulado + Depósitos - Saques
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Gestão de bancas e apostas</h3>
+              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                Saldo atual = Banca inicial + Lucro acumulado + Depósitos − Saques
               </p>
             </div>
             <button
@@ -1926,29 +1926,29 @@ export default function InvestimentosPage() {
                 setSelectedBet(null);
                 setActiveModal("bet-create");
               }}
-              className="bg-purple-600 hover:bg-purple-700 text-white text-xs px-4 py-2.5 rounded-xl font-extrabold transition flex items-center gap-2 shadow-sm cursor-pointer"
+              className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs px-3.5 py-2 rounded-md font-medium transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
             >
-              <Plus className="w-4 h-4" /> Nova Plataforma
+              <Plus className="w-3.5 h-3.5" /> Nova plataforma
             </button>
           </div>
 
-          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/[0.08] rounded-[28px] overflow-hidden shadow-sm">
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden">
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-100 dark:border-white/[0.06] text-[10px] font-extrabold text-slate-400 dark:text-zinc-400 uppercase bg-slate-50/50 dark:bg-zinc-900/80">
-                    <th className="p-4">Plataforma</th>
-                    <th className="p-4 text-right">Banca Inicial</th>
-                    <th className="p-4 text-right">Lucro Acumulado</th>
-                    <th className="p-4 text-right">Total Sacado</th>
-                    <th className="p-4 text-right">Saldo em Banca</th>
-                    <th className="p-4 text-center whitespace-nowrap min-w-[210px]">Ações &amp; Histórico</th>
+                  <tr className="border-b border-slate-100 dark:border-white/[0.06] text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider bg-slate-50/70 dark:bg-zinc-950/50">
+                    <th className="px-4 py-3">Plataforma</th>
+                    <th className="px-4 py-3 text-right">Banca inicial</th>
+                    <th className="px-4 py-3 text-right">Lucro acumulado</th>
+                    <th className="px-4 py-3 text-right">Total sacado</th>
+                    <th className="px-4 py-3 text-right">Saldo em banca</th>
+                    <th className="px-4 py-3 text-center whitespace-nowrap min-w-[210px]">Ações</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-xs font-semibold text-slate-700 dark:text-zinc-200">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-xs text-slate-700 dark:text-zinc-300">
                   {apostasData.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="p-8 text-center text-slate-400">Nenhuma banca cadastrada.</td>
+                      <td colSpan={6} className="p-8 text-center text-slate-400 dark:text-zinc-500">Nenhuma banca cadastrada.</td>
                     </tr>
                   ) : (
                     apostasData.map(b => {
@@ -1975,147 +1975,147 @@ export default function InvestimentosPage() {
                         <React.Fragment key={b.id}>
                           {/* LINHA PRINCIPAL DA PLATAFORMA */}
                           <tr
-                            className={`hover:bg-slate-50/80 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer ${isExpanded ? "bg-purple-50/20 dark:bg-purple-500/5" : ""}`}
+                            className={`hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer ${isExpanded ? "bg-slate-50/80 dark:bg-zinc-800/50" : ""}`}
                             onClick={() => toggleBetExpand(b.id)}
                           >
-                            <td className="p-4">
+                            <td className="px-4 py-3.5">
                               <div className="flex items-center gap-2">
-                                <button type="button" onClick={e => { e.stopPropagation(); toggleBetExpand(b.id); }} className="p-1 text-slate-400 hover:text-purple-600 rounded-lg cursor-pointer">
-                                  {isExpanded ? <ChevronDown className="w-4 h-4 text-purple-600" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
+                                <button type="button" onClick={e => { e.stopPropagation(); toggleBetExpand(b.id); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer">
+                                  {isExpanded ? <ChevronDown className="w-4 h-4 text-slate-700 dark:text-zinc-200" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
                                 </button>
                                 <div>
-                                  <p className="font-extrabold text-slate-900 dark:text-zinc-100 text-sm">{b.nomePlataforma}</p>
-                                  <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-medium">{b.movimentacoes.length} movimentação(ões)</span>
+                                  <p className="font-semibold text-slate-900 dark:text-zinc-100 text-sm">{b.nomePlataforma}</p>
+                                  <span className="text-[11px] text-slate-400 dark:text-zinc-500">{b.movimentacoes.length} movimentação(ões)</span>
                                 </div>
                               </div>
                             </td>
-                            <td className="p-4 text-right font-semibold text-slate-700 dark:text-zinc-200 font-tnum tabular-nums">
+                            <td className="px-4 py-3.5 text-right font-medium text-slate-700 dark:text-zinc-300 font-tnum tabular-nums">
                               <div>{brl(b.totalDepositado)}</div>
                               {b.depositosExtras > 0 && (
-                                <span className="text-[10px] font-medium text-slate-400 dark:text-zinc-500 block">
+                                <span className="text-[11px] text-slate-400 dark:text-zinc-500 block">
                                   Ini {brl(b.bancaInicial)} + Dep {brl(b.depositosExtras)}
                                 </span>
                               )}
                             </td>
-                            <td className="p-4 text-right whitespace-nowrap font-tnum tabular-nums">
-                              <strong className={`font-black text-sm whitespace-nowrap ${b.lucroAcumulado >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                            <td className="px-4 py-3.5 text-right whitespace-nowrap font-tnum tabular-nums">
+                              <strong className={`font-semibold text-sm whitespace-nowrap ${b.lucroAcumulado >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                                 {b.lucroAcumulado >= 0 ? "+" : ""}{brl(b.lucroAcumulado)}
                               </strong>
                             </td>
-                            <td className="p-4 text-right text-blue-600 dark:text-blue-400 font-bold font-tnum tabular-nums">{brl(b.totalSacado)}</td>
-                            <td className={`p-4 text-right font-black text-sm font-tnum tabular-nums ${b.saldoAtualBruto < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>
+                            <td className="px-4 py-3.5 text-right text-slate-700 dark:text-zinc-300 font-medium font-tnum tabular-nums">{brl(b.totalSacado)}</td>
+                            <td className={`px-4 py-3.5 text-right font-semibold text-sm font-tnum tabular-nums ${b.saldoAtualBruto < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>
                               {brl(b.saldoAtualBruto)}
                             </td>
-                            <td className="p-4 text-center whitespace-nowrap min-w-[210px]" onClick={e => e.stopPropagation()}>
-                              <div className="flex items-center justify-center gap-2 flex-nowrap whitespace-nowrap">
+                            <td className="px-4 py-3.5 text-center whitespace-nowrap min-w-[210px]" onClick={e => e.stopPropagation()}>
+                              <div className="flex items-center justify-center gap-1.5 flex-nowrap whitespace-nowrap">
                                 <button
                                   type="button"
                                   onClick={(e) => { e.stopPropagation(); toggleBetExpand(b.id); }}
-                                  title="Ver Histórico Cronológico"
-                                  className={`p-1.5 rounded-lg flex items-center gap-1 transition-colors cursor-pointer relative z-10 ${isExpanded ? "bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 font-bold" : "text-slate-400 hover:text-purple-600"}`}
+                                  title="Ver histórico cronológico"
+                                  className={`p-1.5 rounded-md flex items-center gap-1 transition-colors cursor-pointer ${isExpanded ? "bg-slate-200/80 dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 font-medium" : "text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800"}`}
                                 >
-                                  <History className="w-4 h-4 pointer-events-none" /><span className="text-[10px] font-extrabold pointer-events-none">{b.movimentacoes.length}</span>
+                                  <History className="w-3.5 h-3.5 pointer-events-none" /><span className="text-[11px] tabular-nums pointer-events-none">{b.movimentacoes.length}</span>
                                 </button>
                                 <button
                                   type="button"
                                   onClick={(e) => { e.stopPropagation(); openNewMovModal(); }}
-                                  title="Nova Movimentação / Lucro"
-                                  className="px-2.5 py-1.5 text-[11px] font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 dark:text-purple-300 rounded-lg transition-colors cursor-pointer"
+                                  title="Nova movimentação / lucro"
+                                  className="px-2.5 py-1 text-[11px] font-medium bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors cursor-pointer"
                                 >
                                   + Mov / Lucro
                                 </button>
                                 <button
                                   type="button"
                                   onClick={(e) => { e.stopPropagation(); openEditBancaModal(); }}
-                                  title="Editar Banca / Lucro"
-                                  className="px-2.5 py-1.5 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-200 rounded-lg transition-colors cursor-pointer"
+                                  title="Editar banca / lucro"
+                                  className="px-2.5 py-1 text-[11px] font-medium border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 text-slate-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 rounded-md transition-colors cursor-pointer"
                                 >
-                                  Editar Banca
+                                  Editar
                                 </button>
                                 <button
                                   type="button"
                                   onClick={(e) => { e.stopPropagation(); handleDeleteBetPlatform(b); }}
-                                  title="Excluir Plataforma"
-                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 rounded-lg transition-colors cursor-pointer relative z-10"
+                                  title="Excluir plataforma"
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md transition-colors cursor-pointer"
                                 >
-                                  <Trash2 className="w-4 h-4 pointer-events-none" />
+                                  <Trash2 className="w-3.5 h-3.5 pointer-events-none" />
                                 </button>
                               </div>
                             </td>
                           </tr>
 
-                          {/* SUBMENU EXPANDIDO — HISTÓRICO CRONOLÓGICO (EVOLUÇÃO DO SALDO) */}
+                          {/* SUBMENU EXPANDIDO — HISTÓRICO CRONOLÓGICO */}
                           {isExpanded && (
                             <tr>
-                              <td colSpan={6} className="p-0 bg-slate-50/80 dark:bg-zinc-950/60 border-b border-slate-200/60 dark:border-white/[0.06]">
-                                <div className="p-5 flex flex-col gap-4 bg-purple-50/25 dark:bg-zinc-900/60 border-l-4 border-l-purple-500 rounded-b-2xl shadow-inner my-1 mx-2">
-                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <td colSpan={6} className="p-0 bg-slate-50/70 dark:bg-zinc-950/60 border-b border-slate-200/80 dark:border-white/[0.06]">
+                                <div className="p-4 flex flex-col gap-3">
+                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <div>
-                                      <h4 className="text-xs font-black text-slate-900 dark:text-zinc-100 flex items-center gap-2">
-                                        <History className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                                        Histórico Cronológico — Evolução do Saldo ({b.nomePlataforma})
+                                      <h4 className="text-xs font-semibold text-slate-900 dark:text-zinc-100">
+                                        Histórico cronológico — {b.nomePlataforma}
                                       </h4>
-                                      <p className="text-[10px] text-slate-500 dark:text-zinc-400 font-medium mt-0.5">
-                                        Banca inicial, lucros/prejuízos, depósitos extras e saques em ordem cronológica.
+                                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                                        Banca inicial, lucros/prejuízos, depósitos extras e saques.
                                       </p>
                                     </div>
                                     <div className="flex items-center gap-2">
                                       <button
                                         type="button"
                                         onClick={openEditBancaModal}
-                                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 rounded-xl text-xs font-bold transition cursor-pointer"
+                                        className="px-3 py-1.5 border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 rounded-md text-xs font-medium transition-colors cursor-pointer"
                                       >
-                                        Editar Banca / Lucro
+                                        Editar banca
                                       </button>
                                       <button
                                         type="button"
                                         onClick={openNewMovModal}
-                                        className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition cursor-pointer"
+                                        className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                                       >
-                                        <Plus className="w-3.5 h-3.5" /> Nova Movimentação / Lucro
+                                        <Plus className="w-3.5 h-3.5" /> Nova movimentação
                                       </button>
                                     </div>
                                   </div>
 
-                                  <div className="bg-white dark:bg-zinc-900/90 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] overflow-hidden shadow-sm">
+                                  <div className="bg-white dark:bg-zinc-900 rounded-lg border border-slate-200 dark:border-white/[0.08] overflow-hidden">
                                     <div className="overflow-x-auto">
                                       <table className="w-full text-left border-collapse text-xs">
                                         <thead>
-                                          <tr className="bg-slate-100/70 dark:bg-zinc-800/70 border-b border-slate-200/80 dark:border-white/[0.06] text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase">
+                                          <tr className="bg-slate-50/70 dark:bg-zinc-950/50 border-b border-slate-200/80 dark:border-white/[0.06] text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
                                             <th className="p-3">ID / Data</th>
                                             <th className="p-3 text-center">Tipo</th>
                                             <th className="p-3 text-right">Valor (R$)</th>
-                                            <th className="p-3 text-right">Saldo Parcial na Banca</th>
-                                            <th className="p-3 text-center whitespace-nowrap min-w-[100px]">Ações</th>
+                                            <th className="p-3 text-right">Saldo parcial</th>
+                                            <th className="p-3 text-center whitespace-nowrap min-w-[90px]">Ações</th>
                                           </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] font-semibold text-slate-700 dark:text-zinc-200">
+                                        <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-slate-700 dark:text-zinc-300">
                                           {/* LINHA 0: BANCA INICIAL */}
-                                          <tr className="bg-slate-50/70 dark:bg-zinc-800/40 border-l-4 border-l-blue-500">
+                                          <tr className="bg-slate-50/50 dark:bg-zinc-950/30">
                                             <td className="p-3">
                                               <div className="flex items-center gap-2">
-                                                <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-zinc-700 text-slate-700 dark:text-zinc-200">
+                                                <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-200/80 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200">
                                                   Início
                                                 </span>
-                                                <span className="text-slate-600 dark:text-zinc-300 font-semibold">{formatDateDisplay(b.dataInicial)}</span>
+                                                <span className="text-slate-600 dark:text-zinc-300 tabular-nums">{formatDateDisplay(b.dataInicial)}</span>
                                               </div>
                                             </td>
                                             <td className="p-3 text-center">
-                                              <span className="text-[9px] font-extrabold px-2.5 py-1 rounded-md uppercase bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25">
-                                                BANCA INICIAL
+                                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-zinc-300">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-zinc-500" />
+                                                Banca inicial
                                               </span>
                                             </td>
-                                            <td className="p-3 text-right font-bold text-slate-700 dark:text-zinc-200 font-tnum tabular-nums">
+                                            <td className="p-3 text-right font-medium text-slate-700 dark:text-zinc-200 font-tnum tabular-nums">
                                               {brl(b.bancaInicial)}
                                             </td>
-                                            <td className="p-3 text-right font-black text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">
+                                            <td className="p-3 text-right font-semibold text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">
                                               {brl(b.bancaInicial)}
                                             </td>
                                             <td className="p-3 text-center">
                                               <button
                                                 type="button"
                                                 onClick={openEditBancaModal}
-                                                className="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline cursor-pointer"
+                                                className="text-xs font-medium text-slate-600 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white underline underline-offset-2 cursor-pointer"
                                               >
                                                 Editar
                                               </button>
@@ -2126,64 +2126,60 @@ export default function InvestimentosPage() {
                                           {(() => {
                                             let saldoParcial = b.bancaInicial;
                                             return movsOrdenadas.map((mov, idx) => {
-                                              let badgeClass = "";
-                                              let borderClass = "";
+                                              let dotClass = "";
                                               let sinal = "";
                                               let corValor = "";
-                                              let labelTipo = mov.tipo;
+                                              let labelTipo: string = mov.tipo;
 
                                               if (mov.tipo === "LUCRO") {
                                                 saldoParcial = Math.round((saldoParcial + mov.valor) * 100) / 100;
-                                                badgeClass = "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/25";
-                                                borderClass = "border-l-emerald-400";
+                                                dotClass = "bg-emerald-500";
                                                 sinal = "+";
                                                 corValor = "text-emerald-600 dark:text-emerald-400";
-                                                labelTipo = "LUCRO";
+                                                labelTipo = "Lucro";
                                               } else if (mov.tipo === "PREJUIZO") {
                                                 saldoParcial = Math.round((saldoParcial - mov.valor) * 100) / 100;
-                                                badgeClass = "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25";
-                                                borderClass = "border-l-amber-400";
+                                                dotClass = "bg-amber-500";
                                                 sinal = "-";
                                                 corValor = "text-amber-600 dark:text-amber-400";
-                                                labelTipo = "PREJUÍZO" as any;
+                                                labelTipo = "Prejuízo";
                                               } else if (mov.tipo === "DEPOSITO") {
                                                 saldoParcial = Math.round((saldoParcial + mov.valor) * 100) / 100;
-                                                badgeClass = "bg-teal-100 text-teal-700 border-teal-200 dark:bg-teal-500/15 dark:text-teal-400 dark:border-teal-500/25";
-                                                borderClass = "border-l-teal-400";
+                                                dotClass = "bg-teal-500";
                                                 sinal = "+";
                                                 corValor = "text-teal-600 dark:text-teal-400";
-                                                labelTipo = "DEPÓSITO" as any;
+                                                labelTipo = "Depósito";
                                               } else {
                                                 saldoParcial = Math.round((saldoParcial - mov.valor) * 100) / 100;
-                                                badgeClass = "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-400 dark:border-rose-500/25";
-                                                borderClass = "border-l-rose-400";
+                                                dotClass = "bg-rose-500";
                                                 sinal = "-";
                                                 corValor = "text-rose-600 dark:text-rose-400";
-                                                labelTipo = "SAQUE";
+                                                labelTipo = "Saque";
                                               }
 
                                               return (
-                                                <tr key={mov.id} className={`hover:bg-slate-50/70 dark:hover:bg-zinc-800/50 transition-colors border-l-4 ${borderClass}`}>
+                                                <tr key={mov.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors">
                                                   <td className="p-3">
                                                     <div className="flex items-center gap-2">
-                                                      <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-lg bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300">
-                                                        Mov #{idx + 1}
+                                                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 tabular-nums">
+                                                        #{idx + 1}
                                                       </span>
-                                                      <span className="text-slate-600 dark:text-zinc-300 font-semibold">{formatDateDisplay(mov.data)}</span>
+                                                      <span className="text-slate-600 dark:text-zinc-300 tabular-nums">{formatDateDisplay(mov.data)}</span>
                                                     </div>
                                                   </td>
                                                   <td className="p-3 text-center">
-                                                    <span className={`text-[9px] font-extrabold px-2.5 py-1 rounded-md uppercase border ${badgeClass}`}>
+                                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 dark:text-zinc-300">
+                                                      <span className={`w-1.5 h-1.5 rounded-full ${dotClass}`} />
                                                       {labelTipo}
                                                     </span>
                                                   </td>
                                                   <td className="p-3 text-right font-tnum tabular-nums">
-                                                    <span className={`font-black ${corValor}`}>
+                                                    <span className={`font-semibold ${corValor}`}>
                                                       {sinal}{brl(mov.valor)}
                                                     </span>
                                                   </td>
                                                   <td className="p-3 text-right font-tnum tabular-nums">
-                                                    <span className={`font-black ${saldoParcial < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>
+                                                    <span className={`font-semibold ${saldoParcial < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>
                                                       {brl(saldoParcial)}
                                                     </span>
                                                   </td>
@@ -2199,7 +2195,7 @@ export default function InvestimentosPage() {
                                                           setBetTxEditData(mov.data);
                                                           setActiveModal("bet-tx-edit" as any);
                                                         }}
-                                                        className="p-1 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded cursor-pointer"
+                                                        className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"
                                                         title="Editar movimentação"
                                                       >
                                                         <Pencil className="w-3.5 h-3.5" />
@@ -2207,7 +2203,7 @@ export default function InvestimentosPage() {
                                                       <button
                                                         type="button"
                                                         onClick={() => handleDeleteBetTx(mov.id)}
-                                                        className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded cursor-pointer"
+                                                        className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"
                                                         title="Excluir movimentação"
                                                       >
                                                         <Trash2 className="w-3.5 h-3.5" />
@@ -2223,23 +2219,23 @@ export default function InvestimentosPage() {
                                     </div>
                                   </div>
 
-                                  {/* Resumo de caixa (Banca + Sacado + Saldo + Lucro Real Líquido) */}
+                                  {/* Resumo de caixa */}
                                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-                                    <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-3 flex flex-col gap-1">
-                                      <span className="text-[10px] font-black text-slate-400 dark:text-zinc-400 uppercase">Banca Inicial + Depósitos</span>
-                                      <span className="text-sm font-black text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">{brl(b.totalDepositado)}</span>
+                                    <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.08] rounded-lg p-3 flex flex-col gap-0.5">
+                                      <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">Banca inicial + depósitos</span>
+                                      <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">{brl(b.totalDepositado)}</span>
                                     </div>
-                                    <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-3 flex flex-col gap-1">
-                                      <span className="text-[10px] font-black text-slate-400 dark:text-zinc-400 uppercase">Total Sacado</span>
-                                      <span className="text-sm font-black text-blue-600 dark:text-blue-400 font-tnum tabular-nums">{brl(b.totalSacado)}</span>
+                                    <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.08] rounded-lg p-3 flex flex-col gap-0.5">
+                                      <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">Total sacado</span>
+                                      <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">{brl(b.totalSacado)}</span>
                                     </div>
-                                    <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-3 flex flex-col gap-1">
-                                      <span className="text-[10px] font-black text-slate-400 dark:text-zinc-400 uppercase">Saldo em Banca</span>
-                                      <span className={`text-sm font-black font-tnum tabular-nums ${b.saldoAtualBruto < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>{brl(b.saldoAtualBruto)}</span>
+                                    <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.08] rounded-lg p-3 flex flex-col gap-0.5">
+                                      <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">Saldo em banca</span>
+                                      <span className={`text-sm font-semibold font-tnum tabular-nums ${b.saldoAtualBruto < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>{brl(b.saldoAtualBruto)}</span>
                                     </div>
-                                    <div className={`border rounded-2xl p-3 flex flex-col gap-1 ${b.lucroReal >= 0 ? "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25" : "bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/25"}`}>
-                                      <span className="text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase">Lucro Real (Líquido)</span>
-                                      <span className={`text-sm font-black font-tnum tabular-nums ${b.lucroReal >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
+                                    <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.08] rounded-lg p-3 flex flex-col gap-0.5">
+                                      <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">Lucro real (líquido)</span>
+                                      <span className={`text-sm font-semibold font-tnum tabular-nums ${b.lucroReal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                                         {b.lucroReal >= 0 ? "+" : ""}{brl(b.lucroReal)}
                                       </span>
                                     </div>
@@ -2260,7 +2256,7 @@ export default function InvestimentosPage() {
             {/* VISÃO MOBILE NATIVA: CARDS EMPILHADOS DE BANCAS & MOVIMENTAÇÕES */}
             <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
               {apostasData.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-400">
+                <div className="p-8 text-center text-xs text-slate-400 dark:text-zinc-500">
                   Nenhuma banca cadastrada.
                 </div>
               ) : (
@@ -2285,7 +2281,7 @@ export default function InvestimentosPage() {
                     <div key={`mob-bet-${b.id}`} className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-sm font-extrabold text-slate-900 dark:text-zinc-100 truncate">
+                          <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100 truncate">
                             {b.nomePlataforma}
                           </p>
                           <p className="text-[11px] text-slate-400 dark:text-zinc-500">
@@ -2293,37 +2289,37 @@ export default function InvestimentosPage() {
                           </p>
                         </div>
                         <div className="text-right shrink-0">
-                          <span className="text-[10px] font-bold uppercase text-slate-400 dark:text-zinc-500 block">
-                            Saldo em Banca
+                          <span className="text-[11px] text-slate-400 dark:text-zinc-500 block">
+                            Saldo em banca
                           </span>
-                          <span className={`text-base font-black font-tnum tabular-nums ${b.saldoAtualBruto < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>
+                          <span className={`text-base font-semibold font-tnum tabular-nums ${b.saldoAtualBruto < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>
                             {brl(b.saldoAtualBruto)}
                           </span>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-100 dark:border-white/[0.06] text-xs">
+                      <div className="grid grid-cols-3 gap-2 p-2.5 rounded-md bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.06] text-xs">
                         <div>
-                          <span className="text-[9px] font-bold uppercase text-slate-400 dark:text-zinc-500 block">
+                          <span className="text-[11px] text-slate-400 dark:text-zinc-500 block">
                             Inicial
                           </span>
-                          <span className="font-bold text-slate-800 dark:text-zinc-200 tabular-nums">
+                          <span className="font-semibold text-slate-800 dark:text-zinc-200 tabular-nums">
                             {brl(b.totalDepositado)}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[9px] font-bold uppercase text-slate-400 dark:text-zinc-500 block">
+                          <span className="text-[11px] text-slate-400 dark:text-zinc-500 block">
                             Lucro
                           </span>
-                          <span className={`font-bold tabular-nums ${b.lucroAcumulado >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                          <span className={`font-semibold tabular-nums ${b.lucroAcumulado >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                             {b.lucroAcumulado >= 0 ? "+" : ""}{brl(b.lucroAcumulado)}
                           </span>
                         </div>
                         <div className="text-right">
-                          <span className="text-[9px] font-bold uppercase text-slate-400 dark:text-zinc-500 block">
+                          <span className="text-[11px] text-slate-400 dark:text-zinc-500 block">
                             Sacado
                           </span>
-                          <span className="font-bold text-blue-600 dark:text-blue-400 tabular-nums">
+                          <span className="font-semibold text-slate-800 dark:text-zinc-200 tabular-nums">
                             {brl(b.totalSacado)}
                           </span>
                         </div>
@@ -2333,24 +2329,24 @@ export default function InvestimentosPage() {
                         <button
                           type="button"
                           onClick={openNewMovModal}
-                          className="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition cursor-pointer text-center"
+                          className="flex-1 py-2 px-3 rounded-md text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 transition-colors cursor-pointer text-center"
                         >
                           + Mov / Lucro
                         </button>
                         <button
                           type="button"
                           onClick={openEditBancaModal}
-                          className="py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 transition cursor-pointer"
+                          className="py-2 px-3 rounded-md text-xs font-medium border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer"
                         >
                           Editar
                         </button>
                         <button
                           type="button"
                           onClick={() => toggleBetExpand(b.id)}
-                          className={`py-2 px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer ${
+                          className={`py-2 px-3 rounded-md text-xs font-medium inline-flex items-center gap-1 transition-colors cursor-pointer border ${
                             isExpanded
-                              ? "bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300"
-                              : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300"
+                              ? "bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-white/[0.14] text-slate-900 dark:text-zinc-100"
+                              : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-300"
                           }`}
                         >
                           <History className="w-3.5 h-3.5" />
@@ -2359,7 +2355,7 @@ export default function InvestimentosPage() {
                         <button
                           type="button"
                           onClick={() => handleDeleteBetPlatform(b)}
-                          className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition cursor-pointer"
+                          className="p-2 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
                           title="Excluir plataforma"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -2368,16 +2364,16 @@ export default function InvestimentosPage() {
 
                       {isExpanded && (
                         <div className="pt-2 space-y-2 border-t border-slate-100 dark:border-white/[0.06]">
-                          <div className="p-3 rounded-xl bg-blue-50/50 dark:bg-blue-500/10 border border-blue-200/60 dark:border-blue-500/20 flex items-center justify-between text-xs">
+                          <div className="p-3 rounded-md bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between text-xs">
                             <div>
-                              <span className="text-[10px] font-extrabold uppercase text-blue-700 dark:text-blue-400 block">
-                                Banca Inicial · {formatDateDisplay(b.dataInicial)}
+                              <span className="text-[11px] text-slate-500 dark:text-zinc-400 block">
+                                Banca inicial · {formatDateDisplay(b.dataInicial)}
                               </span>
-                              <span className="font-bold text-slate-900 dark:text-zinc-100 tabular-nums">
+                              <span className="font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
                                 {brl(b.bancaInicial)}
                               </span>
                             </div>
-                            <span className="text-[11px] font-bold text-slate-600 dark:text-zinc-300 tabular-nums">
+                            <span className="text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
                               Parcial: {brl(b.bancaInicial)}
                             </span>
                           </div>
@@ -2387,44 +2383,44 @@ export default function InvestimentosPage() {
                             return b.movimentacoes.map((mov, idx) => {
                               let sinal = "+";
                               let colorCls = "text-emerald-600 dark:text-emerald-400";
-                              let badgeLabel: string = mov.tipo;
+                              let badgeLabel: string = "Lucro";
                               if (mov.tipo === "LUCRO") {
                                 saldoParcial = Math.round((saldoParcial + mov.valor) * 100) / 100;
                               } else if (mov.tipo === "PREJUIZO") {
                                 saldoParcial = Math.round((saldoParcial - mov.valor) * 100) / 100;
                                 sinal = "-";
                                 colorCls = "text-amber-600 dark:text-amber-400";
-                                badgeLabel = "PREJUÍZO";
+                                badgeLabel = "Prejuízo";
                               } else if (mov.tipo === "DEPOSITO") {
                                 saldoParcial = Math.round((saldoParcial + mov.valor) * 100) / 100;
                                 colorCls = "text-teal-600 dark:text-teal-400";
-                                badgeLabel = "DEPÓSITO";
+                                badgeLabel = "Depósito";
                               } else {
                                 saldoParcial = Math.round((saldoParcial - mov.valor) * 100) / 100;
                                 sinal = "-";
                                 colorCls = "text-rose-600 dark:text-rose-400";
-                                badgeLabel = "SAQUE";
+                                badgeLabel = "Saque";
                               }
 
                               return (
                                 <div
                                   key={`mob-mov-${mov.id}`}
-                                  className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900/80 border border-slate-200/70 dark:border-white/[0.08] flex items-center justify-between gap-2 text-xs"
+                                  className="p-3 rounded-md bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs"
                                 >
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-1.5">
-                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300">
+                                      <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 tabular-nums">
                                         #{idx + 1}
                                       </span>
-                                      <span className="text-[10px] font-extrabold uppercase text-slate-600 dark:text-zinc-300">
+                                      <span className="text-xs font-medium text-slate-800 dark:text-zinc-200">
                                         {badgeLabel}
                                       </span>
-                                      <span className="text-[10px] text-slate-400 dark:text-zinc-500">
-                                        {formatDateDisplay(mov.data)}
+                                      <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                                        · {formatDateDisplay(mov.data)}
                                       </span>
                                     </div>
                                     <div className="mt-1 flex items-center gap-2 tabular-nums">
-                                      <span className={`font-bold ${colorCls}`}>
+                                      <span className={`font-semibold ${colorCls}`}>
                                         {sinal}{brl(mov.valor)}
                                       </span>
                                       <span className="text-[11px] text-slate-500 dark:text-zinc-400">
@@ -2444,14 +2440,14 @@ export default function InvestimentosPage() {
                                         setBetTxEditData(mov.data);
                                         setActiveModal("bet-tx-edit" as any);
                                       }}
-                                      className="p-1.5 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-lg cursor-pointer"
+                                      className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"
                                     >
                                       <Pencil className="w-3.5 h-3.5" />
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => handleDeleteBetTx(mov.id)}
-                                      className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg cursor-pointer"
+                                      className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
@@ -2461,9 +2457,9 @@ export default function InvestimentosPage() {
                             });
                           })()}
 
-                          <div className={`p-3 rounded-xl border flex items-center justify-between text-xs ${b.lucroReal >= 0 ? "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25" : "bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/25"}`}>
-                            <span className="font-bold text-slate-600 dark:text-zinc-300">Lucro Real Líquido</span>
-                            <span className={`font-black tabular-nums ${b.lucroReal >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
+                          <div className="p-3 rounded-md border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-zinc-950/60 flex items-center justify-between text-xs">
+                            <span className="font-medium text-slate-600 dark:text-zinc-400">Lucro real líquido</span>
+                            <span className={`font-semibold tabular-nums ${b.lucroReal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                               {b.lucroReal >= 0 ? "+" : ""}{brl(b.lucroReal)}
                             </span>
                           </div>
@@ -2482,55 +2478,56 @@ export default function InvestimentosPage() {
 
       {/* Modal Renda Fixa (Criar / Editar) */}
       {(activeModal === "rf-create" || activeModal === "rf-edit") && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-sm font-black text-slate-900">{activeModal === "rf-create" ? "Novo Investimento - Renda Fixa" : "Editar Renda Fixa"}</h3>
-                <p className="text-[10px] font-semibold text-slate-400 mt-0.5">Preencha os dados do título.</p>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">{activeModal === "rf-create" ? "Novo investimento – Renda fixa" : "Editar renda fixa"}</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Preencha os dados do título.</p>
               </div>
-              <button onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+              <button onClick={() => setActiveModal(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleSaveRf} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Título *</label>
-                <input required type="text" value={rfTitulo} onChange={e => setRfTitulo(e.target.value)} placeholder="Ex: CDB Banco Master 120%" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-200 text-slate-900" />
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Título</label>
+                <input required type="text" value={rfTitulo} onChange={e => setRfTitulo(e.target.value)} placeholder="Ex: CDB Banco Master 120%" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Tipo *</label>
-                  <select value={rfCategoria} onChange={e => setRfCategoria(e.target.value)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-3 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-200">
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Tipo</label>
+                  <select value={rfCategoria} onChange={e => setRfCategoria(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer">
                     <option value="CDB">CDB</option><option value="Tesouro">Tesouro Direto</option><option value="LCI">LCI</option><option value="LCA">LCA</option><option value="CRI">CRI / CRA</option><option value="Outros">Outros</option>
                   </select>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Data Inicial *</label>
-                  <input required type="date" value={rfDataInicial} onChange={e => setRfDataInicial(e.target.value)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3 py-3 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-200 text-slate-900" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data inicial</label>
+                  <input required type="date" value={rfDataInicial} onChange={e => setRfDataInicial(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Investido (R$) *</label>
-                  <input required type="number" step="0.01" min="0" value={rfValorInvestido} onChange={e => setRfValorInvestido(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-200" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Investido (R$)</label>
+                  <input required type="number" step="0.01" min="0" value={rfValorInvestido} onChange={e => setRfValorInvestido(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Bruto Atual (R$) *</label>
-                  <input required type="number" step="0.01" min="0" value={rfValorBruto} onChange={e => setRfValorBruto(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-200" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Bruto atual (R$)</label>
+                  <input required type="number" step="0.01" min="0" value={rfValorBruto} onChange={e => setRfValorBruto(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Imposto Estimado (R$)</label>
-                  <input type="number" step="0.01" min="0" value={rfImposto} onChange={e => setRfImposto(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-200" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Imposto estimado (R$)</label>
+                  <input type="number" step="0.01" min="0" value={rfImposto} onChange={e => setRfImposto(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Taxas Acumuladas (R$)</label>
-                  <input type="number" step="0.01" min="0" value={rfTaxas} onChange={e => setRfTaxas(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-200" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Taxas acumuladas (R$)</label>
+                  <input type="number" step="0.01" min="0" value={rfTaxas} onChange={e => setRfTaxas(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
                 </div>
               </div>
-              <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-2xl">CANCELAR</button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 rounded-2xl shadow-lg shadow-emerald-600/25">SALVAR</button>
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors disabled:opacity-50 cursor-pointer">{saving ? "Salvando..." : "Salvar"}</button>
               </div>
             </form>
           </div>
@@ -2539,55 +2536,56 @@ export default function InvestimentosPage() {
 
       {/* Modal Renda Variável (Novo Ciclo) */}
       {activeModal === "rv-create" && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-sm font-black text-slate-900">Novo Ativo / Ciclo - Renda Variável</h3>
-                <p className="text-[10px] font-semibold text-slate-400 mt-0.5">Selecione ou digite um ticker para lançar um novo ciclo ou lote.</p>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Novo ativo / ciclo – Ações e FIIs</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Selecione ou digite um ticker para lançar um ciclo ou lote.</p>
               </div>
-              <button onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+              <button onClick={() => setActiveModal(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             
             <form onSubmit={handleSaveRvAsset} className="flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Código / Ticker *</label>
-                  <input list="tickers-list" required type="text" value={rvTitulo} onChange={e => setRvTitulo(e.target.value.toUpperCase())} placeholder="Ex: PETR4" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Código / Ticker</label>
+                  <input list="tickers-list" required type="text" value={rvTitulo} onChange={e => setRvTitulo(e.target.value.toUpperCase())} placeholder="Ex: PETR4" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
                   <datalist id="tickers-list">{existingTickers.map(t => <option key={t} value={t} />)}</datalist>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Categoria *</label>
-                  <select value={rvCategoria} onChange={e => setRvCategoria(e.target.value)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3 py-3 text-xs font-semibold text-slate-900"><option value="Ação">Ação</option><option value="FII">FII</option><option value="ETF">ETF</option><option value="BDR">BDR</option></select>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Categoria</label>
+                  <select value={rvCategoria} onChange={e => setRvCategoria(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 cursor-pointer"><option value="Ação">Ação</option><option value="FII">FII</option><option value="ETF">ETF</option><option value="BDR">BDR</option></select>
                 </div>
               </div>
 
               {existingOpenCycle && (
-                <div className="p-3.5 bg-blue-50/70 border border-blue-200/80 rounded-2xl flex flex-col gap-2">
-                  <p className="text-[11px] font-extrabold text-blue-900 flex items-center gap-1.5"><AlertCircle className="w-3.5 h-3.5 text-blue-600" />Já existe um ciclo ativo para {rvTitulo.trim().toUpperCase()}!</p>
-                  <div className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                    <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="destino-mode" value="NOVO_CICLO" checked={rvDestinoMode === "NOVO_CICLO"} onChange={() => setRvDestinoMode("NOVO_CICLO")} /><span>Criar um <strong>Novo Ciclo</strong></span></label>
-                    <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="destino-mode" value="ADICIONAR_EXISTENTE" checked={rvDestinoMode === "ADICIONAR_EXISTENTE"} onChange={() => setRvDestinoMode("ADICIONAR_EXISTENTE")} /><span>Adicionar ao <strong>Ciclo Ativo Existente</strong></span></label>
+                <div className="p-3.5 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg flex flex-col gap-2">
+                  <p className="text-xs font-medium text-slate-900 dark:text-zinc-100 flex items-center gap-1.5"><AlertCircle className="w-3.5 h-3.5 text-slate-500 dark:text-zinc-400" />Já existe um ciclo ativo para {rvTitulo.trim().toUpperCase()}.</p>
+                  <div className="flex flex-col gap-1.5 text-xs text-slate-700 dark:text-zinc-300">
+                    <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="destino-mode" value="NOVO_CICLO" checked={rvDestinoMode === "NOVO_CICLO"} onChange={() => setRvDestinoMode("NOVO_CICLO")} /><span>Criar um <strong>novo ciclo</strong></span></label>
+                    <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="destino-mode" value="ADICIONAR_EXISTENTE" checked={rvDestinoMode === "ADICIONAR_EXISTENTE"} onChange={() => setRvDestinoMode("ADICIONAR_EXISTENTE")} /><span>Adicionar ao <strong>ciclo ativo existente</strong></span></label>
                   </div>
                 </div>
               )}
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Cotação Atual de Mercado (R$) *</label>
-                <input required type="number" step="0.01" min="0.01" value={rvCotacaoAtual} onChange={e => setRvCotacaoAtual(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900" />
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Cotação atual de mercado (R$)</label>
+                <input required type="number" step="0.01" min="0.01" value={rvCotacaoAtual} onChange={e => setRvCotacaoAtual(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
               </div>
 
-              <div className="border-t border-slate-100 pt-3">
-                <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Primeiro Aporte / Lote do Ciclo *</p>
+              <div className="border-t border-slate-100 dark:border-white/[0.06] pt-3">
+                <p className="text-xs font-medium text-slate-500 dark:text-zinc-400 mb-2">Primeiro aporte / lote do ciclo</p>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1.5"><label className="text-[10px] font-semibold text-slate-500">Qtd. Cotas *</label><input required type="number" min="1" value={rvQtdInicial} onChange={e => setRvQtdInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="100" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-900" /></div>
-                  <div className="flex flex-col gap-1.5"><label className="text-[10px] font-semibold text-slate-500">Preço Pago / Cota (R$) *</label><input required type="number" step="0.01" min="0.01" value={rvPrecoInicial} onChange={e => setRvPrecoInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="30,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-900" /></div>
+                  <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Qtd. cotas</label><input required type="number" min="1" value={rvQtdInicial} onChange={e => setRvQtdInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="100" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
+                  <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Preço pago / cota (R$)</label><input required type="number" step="0.01" min="0.01" value={rvPrecoInicial} onChange={e => setRvPrecoInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="30,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
                 </div>
               </div>
 
-              <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-2xl">CANCELAR</button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 rounded-2xl shadow-lg shadow-emerald-600/25">SALVAR OPERAÇÃO</button>
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors disabled:opacity-50 cursor-pointer">{saving ? "Salvando..." : "Salvar operação"}</button>
               </div>
             </form>
           </div>
@@ -2596,54 +2594,55 @@ export default function InvestimentosPage() {
 
       {/* Modal Ordem RV (Transação) */}
       {(activeModal === "rv-tx" || activeModal === "rv-tx-edit") && selectedRv && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-sm font-black text-slate-900">{activeModal === "rv-tx-edit" ? `Editar Ordem em ${selectedRv.titulo}` : `Lançar Ordem de COMPRA / VENDA`}</h3>
-                <p className="text-[10px] font-semibold text-slate-400 mt-0.5">As vendas abatem os lotes do ciclo de forma direcionada ou via FIFO.</p>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">{activeModal === "rv-tx-edit" ? `Editar ordem em ${selectedRv.titulo}` : `Lançar ordem de compra / venda`}</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">As vendas abatem os lotes do ciclo de forma direcionada ou via FIFO.</p>
               </div>
-              <button onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+              <button onClick={() => setActiveModal(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
 
             <form onSubmit={handleSaveRvTx} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Ciclo / Contrato de Origem *</label>
-                <select value={selectedRv.id} onChange={e => { const found = rendaVariavelData.find(a => a.id === e.target.value); if (found) { setSelectedRv(found); setRvTxPreco(found.cotacaoAtual); setRvTxLoteOrigemId(""); } }} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-3 text-xs font-bold text-slate-900">
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Ciclo de origem</label>
+                <select value={selectedRv.id} onChange={e => { const found = rendaVariavelData.find(a => a.id === e.target.value); if (found) { setSelectedRv(found); setRvTxPreco(found.cotacaoAtual); setRvTxLoteOrigemId(""); } }} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 cursor-pointer">
                   {rendaVariavelData.filter(a => a.status === "ABERTO").map(a => <option key={a.id} value={a.id}>{a.titulo} ({a.categoria}) — {a.quantidadeCotas} cotas abertas (PM: {brl(a.precoMedio)})</option>)}
                 </select>
               </div>
 
-              <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-600">Cotas disponíveis neste ciclo:</span>
-                <span className="font-black text-slate-900">{selectedRv.quantidadeCotas} cotas</span>
+              <div className="p-3 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg flex items-center justify-between text-xs">
+                <span className="text-slate-600 dark:text-zinc-400">Cotas disponíveis neste ciclo:</span>
+                <span className="font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{selectedRv.quantidadeCotas} cotas</span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Tipo da Ordem *</label><select value={rvTxTipo} onChange={e => setRvTxTipo(e.target.value as any)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3 py-3 text-xs font-bold text-slate-900"><option value="COMPRA">COMPRA (Aporte)</option><option value="VENDA">VENDA (Abate)</option></select></div>
-                <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Data da Ordem *</label><input required type="date" value={rvTxData} onChange={e => setRvTxData(e.target.value)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3 py-3 text-xs font-semibold text-slate-900" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Tipo da ordem</label><select value={rvTxTipo} onChange={e => setRvTxTipo(e.target.value as any)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 cursor-pointer"><option value="COMPRA">Compra (Aporte)</option><option value="VENDA">Venda (Abate)</option></select></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data da ordem</label><input required type="date" value={rvTxData} onChange={e => setRvTxData(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100" /></div>
               </div>
 
               {rvTxTipo === "VENDA" && (
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Vincular ao Lote de Origem *</label>
-                  <select value={rvTxLoteOrigemId} onChange={e => setRvTxLoteOrigemId(e.target.value)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-3 text-xs font-bold text-slate-900">
-                    <option value="">🎯 Baixa Automática por FIFO (Ordem Cronológica)</option>
-                    {selectedRv.lotesAbertos?.map(lot => <option key={lot.id} value={lot.id}>🏷️ Lote #{lot.loteNumero} — {formatDateDisplay(lot.data)} ({lot.quantidadeRestante} cotas disp. @ {brl(lot.custoUnitarioComTaxas)})</option>)}
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Vincular ao lote de origem</label>
+                  <select value={rvTxLoteOrigemId} onChange={e => setRvTxLoteOrigemId(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 cursor-pointer">
+                    <option value="">Baixa automática por FIFO (ordem cronológica)</option>
+                    {selectedRv.lotesAbertos?.map(lot => <option key={lot.id} value={lot.id}>Lote #{lot.loteNumero} — {formatDateDisplay(lot.data)} ({lot.quantidadeRestante} cotas disp. @ {brl(lot.custoUnitarioComTaxas)})</option>)}
                   </select>
                 </div>
               )}
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Qtd. Cotas *</label><input required type="number" min="1" max={rvTxTipo === "VENDA" ? selectedRv.quantidadeCotas : undefined} value={rvTxQtd} onChange={e => setRvTxQtd(e.target.value === "" ? "" : Number(e.target.value))} placeholder="50" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900" /></div>
-                <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Preço Unitário (R$) *</label><input required type="number" step="0.01" min="0.01" value={rvTxPreco} onChange={e => setRvTxPreco(e.target.value === "" ? "" : Number(e.target.value))} placeholder="34,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Qtd. cotas</label><input required type="number" min="1" max={rvTxTipo === "VENDA" ? selectedRv.quantidadeCotas : undefined} value={rvTxQtd} onChange={e => setRvTxQtd(e.target.value === "" ? "" : Number(e.target.value))} placeholder="50" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Preço unitário (R$)</label><input required type="number" step="0.01" min="0.01" value={rvTxPreco} onChange={e => setRvTxPreco(e.target.value === "" ? "" : Number(e.target.value))} placeholder="34,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
               </div>
 
-              <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Taxas / Corretagem (R$)</label><input type="number" step="0.01" min="0" value={rvTxTaxas} onChange={e => setRvTxTaxas(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-900" /></div>
+              <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Taxas / corretagem (R$)</label><input type="number" step="0.01" min="0" value={rvTxTaxas} onChange={e => setRvTxTaxas(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
 
-              <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-2xl">CANCELAR</button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 rounded-2xl shadow-lg shadow-emerald-600/25">REGISTRAR ORDEM</button>
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors disabled:opacity-50 cursor-pointer">{saving ? "Salvando..." : "Registrar ordem"}</button>
               </div>
             </form>
           </div>
@@ -2652,70 +2651,72 @@ export default function InvestimentosPage() {
 
       {/* Modal EDITAR TODOS OS CAMPOS DO CICLO / ATIVO (Ações & FIIs) */}
       {activeModal === "rv-edit-asset" && selectedRv && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-sm font-black text-slate-900">Editar Ciclo de {selectedRv.titulo}</h3>
-                <p className="text-[10px] font-semibold text-slate-400 mt-0.5">Edite os dados principais, cotação, proventos ou status.</p>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Editar ciclo de {selectedRv.titulo}</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Edite os dados principais, cotação, proventos ou status.</p>
               </div>
-              <button onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+              <button onClick={() => setActiveModal(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleUpdateFullRvAsset} className="flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Código / Ticker *</label>
-                  <input required type="text" value={rvTitulo} onChange={e => setRvTitulo(e.target.value)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-200" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Código / Ticker</label>
+                  <input required type="text" value={rvTitulo} onChange={e => setRvTitulo(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Categoria *</label>
-                  <select value={rvCategoria} onChange={e => setRvCategoria(e.target.value)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3 py-3 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-200">
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Categoria</label>
+                  <select value={rvCategoria} onChange={e => setRvCategoria(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 cursor-pointer">
                     <option value="Ação">Ação</option><option value="FII">FII (Fundo Imobiliário)</option><option value="ETF">ETF</option><option value="BDR">BDR</option>
                   </select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Cotação Atual (R$) *</label>
-                  <input required type="number" step="0.01" min="0.01" value={rvCotacaoAtual} onChange={e => setRvCotacaoAtual(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-200" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Cotação atual (R$)</label>
+                  <input required type="number" step="0.01" min="0.01" value={rvCotacaoAtual} onChange={e => setRvCotacaoAtual(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Proventos / Dividendos (R$)</label>
-                  <input type="number" step="0.01" min="0" value={rvDividendos} onChange={e => setRvDividendos(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-200" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Proventos / dividendos (R$)</label>
+                  <input type="number" step="0.01" min="0" value={rvDividendos} onChange={e => setRvDividendos(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 </div>
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Status do Ciclo *</label>
-                <select value={rvStatus} onChange={e => setRvStatus(e.target.value as any)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-200">
-                  <option value="ABERTO">ABERTO (Operação em andamento)</option>
-                  <option value="ENCERRADO">ENCERRADO (Posição zerada / resgatada)</option>
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Status do ciclo</label>
+                <select value={rvStatus} onChange={e => setRvStatus(e.target.value as any)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 cursor-pointer">
+                  <option value="ABERTO">Aberto (operação em andamento)</option>
+                  <option value="ENCERRADO">Encerrado (posição zerada / resgatada)</option>
                 </select>
               </div>
-              <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-2xl">CANCELAR</button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 rounded-2xl shadow-lg shadow-indigo-600/25">SALVAR ALTERAÇÕES</button>
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors disabled:opacity-50 cursor-pointer">{saving ? "Salvando..." : "Salvar alterações"}</button>
               </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* Modal Criar / Editar Novo Ciclo CRIPTO (Grid 2 colunas limpo) */}
+      {/* Modal Criar Novo Ciclo CRIPTO */}
       {activeModal === "crypto-create" && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-sm font-black text-slate-900">Novo Ativo / Ciclo Cripto</h3>
-                <p className="text-[10px] font-semibold text-slate-400 mt-0.5">Selecione ou digite um token para lançar um novo ciclo ou lote.</p>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Novo ativo / ciclo cripto</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Selecione ou digite um token para lançar um ciclo ou lote.</p>
               </div>
-              <button onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+              <button onClick={() => setActiveModal(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
 
             <form onSubmit={handleSaveCryptoAsset} className="flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Token (Ticker) *</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Token (ticker)</label>
                   <input
                     list="crypto-tokens-list"
                     required
@@ -2723,7 +2724,7 @@ export default function InvestimentosPage() {
                     value={cryptoToken}
                     onChange={e => setCryptoToken(e.target.value.toUpperCase())}
                     placeholder="Ex: BTC, ETH"
-                    className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-200"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
                   />
                   <datalist id="crypto-tokens-list">
                     {existingCryptoTokens.map(t => <option key={t} value={t} />)}
@@ -2731,106 +2732,107 @@ export default function InvestimentosPage() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Nome da Cripto *</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Nome da cripto</label>
                   <input
                     required
                     type="text"
                     value={cryptoNome}
                     onChange={e => setCryptoNome(e.target.value)}
                     placeholder="Ex: Bitcoin"
-                    className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-200"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
                   />
                 </div>
               </div>
 
               {existingCryptoOpenCycle && (
-                <div className="p-3.5 bg-amber-50/70 border border-amber-200/80 rounded-2xl flex flex-col gap-2">
-                  <p className="text-[11px] font-extrabold text-amber-900 flex items-center gap-1.5"><AlertCircle className="w-3.5 h-3.5 text-amber-600" />Já existe um ciclo ativo para {cryptoToken.trim().toUpperCase()}!</p>
-                  <div className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                    <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="crypto-destino-mode" value="NOVO_CICLO" checked={cryptoDestinoMode === "NOVO_CICLO"} onChange={() => setCryptoDestinoMode("NOVO_CICLO")} /><span>Criar um <strong>Novo Ciclo</strong></span></label>
-                    <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="crypto-destino-mode" value="ADICIONAR_EXISTENTE" checked={cryptoDestinoMode === "ADICIONAR_EXISTENTE"} onChange={() => setCryptoDestinoMode("ADICIONAR_EXISTENTE")} /><span>Adicionar ao <strong>Ciclo Ativo Existente</strong></span></label>
+                <div className="p-3.5 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg flex flex-col gap-2">
+                  <p className="text-xs font-medium text-slate-900 dark:text-zinc-100 flex items-center gap-1.5"><AlertCircle className="w-3.5 h-3.5 text-slate-500 dark:text-zinc-400" />Já existe um ciclo ativo para {cryptoToken.trim().toUpperCase()}.</p>
+                  <div className="flex flex-col gap-1.5 text-xs text-slate-700 dark:text-zinc-300">
+                    <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="crypto-destino-mode" value="NOVO_CICLO" checked={cryptoDestinoMode === "NOVO_CICLO"} onChange={() => setCryptoDestinoMode("NOVO_CICLO")} /><span>Criar um <strong>novo ciclo</strong></span></label>
+                    <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="crypto-destino-mode" value="ADICIONAR_EXISTENTE" checked={cryptoDestinoMode === "ADICIONAR_EXISTENTE"} onChange={() => setCryptoDestinoMode("ADICIONAR_EXISTENTE")} /><span>Adicionar ao <strong>ciclo ativo existente</strong></span></label>
                   </div>
                 </div>
               )}
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Cotação Atual de Mercado (R$) *</label>
-                <input required type="number" step="0.01" min="0.01" value={cryptoCotacao} onChange={e => setCryptoCotacao(e.target.value === "" ? "" : Number(e.target.value))} placeholder="340000,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-200" />
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Cotação atual de mercado (R$)</label>
+                <input required type="number" step="0.01" min="0.01" value={cryptoCotacao} onChange={e => setCryptoCotacao(e.target.value === "" ? "" : Number(e.target.value))} placeholder="340000,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
               </div>
 
-              <div className="border-t border-slate-100 pt-3">
-                <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Primeiro Aporte / Lote do Ciclo Cripto *</p>
+              <div className="border-t border-slate-100 dark:border-white/[0.06] pt-3">
+                <p className="text-xs font-medium text-slate-500 dark:text-zinc-400 mb-2">Primeiro aporte / lote do ciclo</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-semibold text-slate-500">Qtd. Moedas *</label>
-                    <input required type="number" step="any" min="0" value={cryptoQtdInicial} onChange={e => setCryptoQtdInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0.05" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-900" />
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Qtd. moedas</label>
+                    <input required type="number" step="any" min="0" value={cryptoQtdInicial} onChange={e => setCryptoQtdInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0.05" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-semibold text-slate-500">Preço Pago / Moeda (R$) *</label>
-                    <input required type="number" step="0.01" min="0.01" value={cryptoPrecoInicial} onChange={e => setCryptoPrecoInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="300000,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-900" />
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Preço pago / moeda (R$)</label>
+                    <input required type="number" step="0.01" min="0.01" value={cryptoPrecoInicial} onChange={e => setCryptoPrecoInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="300000,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                   </div>
                 </div>
               </div>
 
-              <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-2xl">CANCELAR</button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-amber-600 hover:bg-amber-700 rounded-2xl shadow-lg shadow-amber-600/25">SALVAR OPERAÇÃO CRIPTO</button>
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors disabled:opacity-50 cursor-pointer">{saving ? "Salvando..." : "Salvar operação"}</button>
               </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* Modal Ordem Cripto (Transação COMPRA / VENDA com Seleção do Lote Origem) */}
+      {/* Modal Ordem Cripto */}
       {(activeModal === "crypto-tx" || activeModal === "crypto-tx-edit") && selectedCrypto && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-sm font-black text-slate-900">{activeModal === "crypto-tx-edit" ? `Editar Ordem em ${selectedCrypto.token}` : `Lançar Ordem de COMPRA / VENDA (${selectedCrypto.token})`}</h3>
-                <p className="text-[10px] font-semibold text-slate-400 mt-0.5">As vendas abatem os lotes do ciclo de forma direcionada ou via FIFO.</p>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">{activeModal === "crypto-tx-edit" ? `Editar ordem em ${selectedCrypto.token}` : `Lançar ordem (${selectedCrypto.token})`}</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">As vendas abatem os lotes do ciclo de forma direcionada ou via FIFO.</p>
               </div>
-              <button onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+              <button onClick={() => setActiveModal(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
 
             <form onSubmit={handleSaveCryptoTx} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Ciclo / Contrato de Origem *</label>
-                <select value={selectedCrypto.id} onChange={e => { const found = criptoData.find(c => c.id === e.target.value); if (found) { setSelectedCrypto(found); setCryptoTxPreco(found.cotacaoAtual); setCryptoTxLoteOrigemId(""); } }} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-3 text-xs font-bold text-slate-900">
-                  {criptoData.filter(c => c.status === "ABERTO").map(c => <option key={c.id} value={c.id}>{c.token} ({c.nome}) — {c.quantidadeMoedas} moedas abertas (PM: {brl(c.precoMedio)})</option>)}
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Ciclo de origem</label>
+                <select value={selectedCrypto.id} onChange={e => { const found = criptoData.find(c => c.id === e.target.value); if (found) { setSelectedCrypto(found); setCryptoTxPreco(found.cotacaoAtual); setCryptoTxLoteOrigemId(""); } }} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 cursor-pointer">
+                  {criptoData.filter(c => c.status === "ABERTO").map(c => <option key={c.id} value={c.id}>{c.token} ({c.nome}) — {c.quantidadeMoedas} moedas (PM: {brl(c.precoMedio)})</option>)}
                 </select>
               </div>
 
-              <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-600">Moedas disponíveis neste ciclo:</span>
-                <span className="font-black text-slate-900">{selectedCrypto.quantidadeMoedas} moedas</span>
+              <div className="p-3 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg flex items-center justify-between text-xs">
+                <span className="text-slate-600 dark:text-zinc-400">Moedas disponíveis neste ciclo:</span>
+                <span className="font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{selectedCrypto.quantidadeMoedas} moedas</span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Tipo da Ordem *</label><select value={cryptoTxTipo} onChange={e => setCryptoTxTipo(e.target.value as any)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3 py-3 text-xs font-bold text-slate-900"><option value="COMPRA">COMPRA (Aporte)</option><option value="VENDA">VENDA (Abate)</option></select></div>
-                <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Data da Ordem *</label><input required type="date" value={cryptoTxData} onChange={e => setCryptoTxData(e.target.value)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3 py-3 text-xs font-semibold text-slate-900" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Tipo da ordem</label><select value={cryptoTxTipo} onChange={e => setCryptoTxTipo(e.target.value as any)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 cursor-pointer"><option value="COMPRA">Compra (Aporte)</option><option value="VENDA">Venda (Abate)</option></select></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data da ordem</label><input required type="date" value={cryptoTxData} onChange={e => setCryptoTxData(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100" /></div>
               </div>
 
               {cryptoTxTipo === "VENDA" && (
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Vincular ao Lote de Origem *</label>
-                  <select value={cryptoTxLoteOrigemId} onChange={e => setCryptoTxLoteOrigemId(e.target.value)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-3 text-xs font-bold text-slate-900">
-                    <option value="">🎯 Baixa Automática por FIFO (Ordem Cronológica)</option>
-                    {selectedCrypto.lotesAbertos?.map(lot => <option key={lot.id} value={lot.id}>🏷️ Lote #{lot.loteNumero} — {formatDateDisplay(lot.data)} ({lot.quantidadeRestante} moedas disp. @ {brl(lot.custoUnitarioComTaxas)})</option>)}
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Vincular ao lote de origem</label>
+                  <select value={cryptoTxLoteOrigemId} onChange={e => setCryptoTxLoteOrigemId(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 cursor-pointer">
+                    <option value="">Baixa automática por FIFO (ordem cronológica)</option>
+                    {selectedCrypto.lotesAbertos?.map(lot => <option key={lot.id} value={lot.id}>Lote #{lot.loteNumero} — {formatDateDisplay(lot.data)} ({lot.quantidadeRestante} moedas disp. @ {brl(lot.custoUnitarioComTaxas)})</option>)}
                   </select>
                 </div>
               )}
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Qtd. Moedas *</label><input required type="number" step="any" min="0" max={cryptoTxTipo === "VENDA" ? selectedCrypto.quantidadeMoedas : undefined} value={cryptoTxQtd} onChange={e => setCryptoTxQtd(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0.05" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900" /></div>
-                <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Preço Unitário (R$) *</label><input required type="number" step="0.01" min="0.01" value={cryptoTxPreco} onChange={e => setCryptoTxPreco(e.target.value === "" ? "" : Number(e.target.value))} placeholder="340000,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Qtd. moedas</label><input required type="number" step="any" min="0" max={cryptoTxTipo === "VENDA" ? selectedCrypto.quantidadeMoedas : undefined} value={cryptoTxQtd} onChange={e => setCryptoTxQtd(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0.05" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Preço unitário (R$)</label><input required type="number" step="0.01" min="0.01" value={cryptoTxPreco} onChange={e => setCryptoTxPreco(e.target.value === "" ? "" : Number(e.target.value))} placeholder="340000,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
               </div>
 
-              <div className="flex flex-col gap-1.5"><label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Taxas / Corretagem (R$)</label><input type="number" step="0.01" min="0" value={cryptoTxTaxas} onChange={e => setCryptoTxTaxas(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-900" /></div>
+              <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Taxas / corretagem (R$)</label><input type="number" step="0.01" min="0" value={cryptoTxTaxas} onChange={e => setCryptoTxTaxas(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
 
-              <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-2xl">CANCELAR</button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-amber-600 hover:bg-amber-700 rounded-2xl shadow-lg shadow-amber-600/25">REGISTRAR ORDEM</button>
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors disabled:opacity-50 cursor-pointer">{saving ? "Salvando..." : "Registrar ordem"}</button>
               </div>
             </form>
           </div>
@@ -2839,34 +2841,33 @@ export default function InvestimentosPage() {
 
       {/* Modal Editar Todos os Campos do Ciclo Cripto */}
       {activeModal === "crypto-edit-asset" && selectedCrypto && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-sm font-black text-slate-900">Editar Ciclo Cripto ({selectedCrypto.token})</h3>
-                <p className="text-[10px] font-semibold text-slate-400 mt-0.5">Edite os dados. Qtd e Custo Total ajustam o lote de origem para recalcular o Preço Médio.</p>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Editar ciclo cripto ({selectedCrypto.token})</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Qtd e custo total ajustam o lote para recalcular o preço médio.</p>
               </div>
-              <button onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+              <button onClick={() => setActiveModal(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleUpdateFullCryptoAsset} className="flex flex-col gap-4">
-              {/* Token + Nome */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Token / Ticker *</label>
-                  <input required type="text" value={cryptoToken} onChange={e => setCryptoToken(e.target.value.toUpperCase())} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-200" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Token / Ticker</label>
+                  <input required type="text" value={cryptoToken} onChange={e => setCryptoToken(e.target.value.toUpperCase())} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100" />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Nome da Cripto *</label>
-                  <input required type="text" value={cryptoNome} onChange={e => setCryptoNome(e.target.value)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-200" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Nome da cripto</label>
+                  <input required type="text" value={cryptoNome} onChange={e => setCryptoNome(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100" />
                 </div>
               </div>
 
-              {/* Qtd Moedas + Custo Total (ajuste manual do lote) */}
-              <div className="border-t border-slate-100 pt-3">
-                <p className="text-[10px] font-bold text-slate-400 uppercase mb-2.5">Posição Atual do Ciclo (Ajuste Manual)</p>
+              <div className="border-t border-slate-100 dark:border-white/[0.06] pt-3">
+                <p className="text-xs font-medium text-slate-500 dark:text-zinc-400 mb-2">Posição atual do ciclo (ajuste manual)</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Qtd. de Moedas *</label>
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Qtd. de moedas</label>
                     <input
                       required
                       type="number"
@@ -2874,11 +2875,11 @@ export default function InvestimentosPage() {
                       min="0"
                       value={cryptoQtdEdit}
                       onChange={e => setCryptoQtdEdit(e.target.value === "" ? "" : Number(e.target.value))}
-                      className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-200"
+                      className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Custo Total Investido (R$) *</label>
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Custo total investido (R$)</label>
                     <input
                       required
                       type="number"
@@ -2886,37 +2887,34 @@ export default function InvestimentosPage() {
                       min="0"
                       value={cryptoCustoTotalEdit}
                       onChange={e => setCryptoCustoTotalEdit(e.target.value === "" ? "" : Number(e.target.value))}
-                      className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-200"
+                      className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100"
                     />
                   </div>
                 </div>
-                {/* Preço Médio Preview */}
                 {cryptoQtdEdit !== "" && cryptoCustoTotalEdit !== "" && Number(cryptoQtdEdit) > 0 && (
-                  <div className="mt-2 p-2.5 bg-amber-50 border border-amber-200/80 rounded-xl flex items-center justify-between text-xs">
-                    <span className="font-semibold text-amber-800">Preço Médio Calculado:</span>
-                    <span className="font-black text-amber-900">{brl(Number(cryptoCustoTotalEdit) / Number(cryptoQtdEdit))}</span>
+                  <div className="mt-2.5 p-3 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg flex items-center justify-between text-xs">
+                    <span className="text-slate-600 dark:text-zinc-400">Preço médio calculado:</span>
+                    <span className="font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl(Number(cryptoCustoTotalEdit) / Number(cryptoQtdEdit))}</span>
                   </div>
                 )}
               </div>
 
-              {/* Cotação Atual */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Cotação Atual de Mercado (R$) *</label>
-                <input required type="number" step="0.01" min="0.01" value={cryptoCotacao} onChange={e => setCryptoCotacao(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-200" />
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Cotação atual de mercado (R$)</label>
+                <input required type="number" step="0.01" min="0.01" value={cryptoCotacao} onChange={e => setCryptoCotacao(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
               </div>
 
-              {/* Status */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Status do Ciclo *</label>
-                <select value={cryptoStatus} onChange={e => setCryptoStatus(e.target.value as any)} className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-200">
-                  <option value="ABERTO">ABERTO (Posição em Carteira)</option>
-                  <option value="ENCERRADO">ENCERRADO (Posição Zerada)</option>
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Status do ciclo</label>
+                <select value={cryptoStatus} onChange={e => setCryptoStatus(e.target.value as any)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 cursor-pointer">
+                  <option value="ABERTO">Aberto (posição em carteira)</option>
+                  <option value="ENCERRADO">Encerrado (posição zerada)</option>
                 </select>
               </div>
 
-              <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-2xl">CANCELAR</button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 rounded-2xl shadow-lg shadow-indigo-600/25">SALVAR ALTERAÇÕES</button>
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors disabled:opacity-50 cursor-pointer">{saving ? "Salvando..." : "Salvar alterações"}</button>
               </div>
             </form>
           </div>
@@ -2925,38 +2923,39 @@ export default function InvestimentosPage() {
 
       {/* Modal Editar Movimentação de Banca (bet-tx-edit) */}
       {activeModal === "bet-tx-edit" && selectedBetTx && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-[28px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.08] pb-3">
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md flex flex-col gap-5 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">Editar Movimentação</h3>
-                <p className="text-[10px] font-semibold text-slate-400 dark:text-zinc-400 mt-0.5">Corrija o tipo, valor ou data desta movimentação.</p>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Editar movimentação</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Corrija o tipo, valor ou data desta movimentação.</p>
               </div>
-              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleSaveBetTxEdit} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Tipo de Registro *</label>
-                <select value={betTxEditTipo} onChange={e => setBetTxEditTipo(e.target.value as BettingMovementTipo)} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3.5 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500/30">
-                  <option value="LUCRO">Lucro do Dia / Operação (+)</option>
-                  <option value="PREJUIZO">Prejuízo do Dia / Operação (-)</option>
-                  <option value="DEPOSITO">Depósito Extra (+)</option>
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Tipo de registro</label>
+                <select value={betTxEditTipo} onChange={e => setBetTxEditTipo(e.target.value as BettingMovementTipo)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 cursor-pointer">
+                  <option value="LUCRO">Lucro do dia / operação (+)</option>
+                  <option value="PREJUIZO">Prejuízo do dia / operação (-)</option>
+                  <option value="DEPOSITO">Depósito extra (+)</option>
                   <option value="SAQUE">Saque (-)</option>
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Valor (R$) *</label>
-                  <input required type="number" step="0.01" min="0.01" value={betTxEditValor} onChange={e => setBetTxEditValor(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500/30" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Valor (R$)</label>
+                  <input required type="number" step="0.01" min="0.01" value={betTxEditValor} onChange={e => setBetTxEditValor(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Data *</label>
-                  <input required type="date" value={betTxEditData} onChange={e => setBetTxEditData(e.target.value)} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-semibold text-slate-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500/30" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data</label>
+                  <input required type="date" value={betTxEditData} onChange={e => setBetTxEditData(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100" />
                 </div>
               </div>
-              <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 dark:text-zinc-300 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 rounded-2xl cursor-pointer">CANCELAR</button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-purple-600 hover:bg-purple-700 rounded-2xl shadow-lg shadow-purple-600/25 cursor-pointer disabled:opacity-50">SALVAR ALTERAÇÕES</button>
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors cursor-pointer disabled:opacity-50">{saving ? "Salvando..." : "Salvar alterações"}</button>
               </div>
             </form>
           </div>
@@ -2965,38 +2964,39 @@ export default function InvestimentosPage() {
 
       {/* Modal Criar Plataforma / Banca */}
       {activeModal === "bet-create" && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-[28px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.08] pb-3">
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md flex flex-col gap-5 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">Nova Banca / Plataforma</h3>
-                <p className="text-[10px] font-semibold text-slate-400 dark:text-zinc-400 mt-0.5">Defina a banca inicial e acompanhe a evolução do saldo.</p>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Nova banca / plataforma</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Defina a banca inicial e acompanhe a evolução do saldo.</p>
               </div>
-              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleSaveBetAccount} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Nome da Plataforma *</label>
-                <input required type="text" value={betPlataforma} onChange={e => setBetPlataforma(e.target.value)} placeholder="Ex: Stake, Betano" className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100" />
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Nome da plataforma</label>
+                <input required type="text" value={betPlataforma} onChange={e => setBetPlataforma(e.target.value)} placeholder="Ex: Stake, Betano" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Banca Inicial (R$) *</label>
-                  <input required type="number" step="0.01" min="0" value={betBancaInicial} onChange={e => setBetBancaInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="100,00" className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Banca inicial (R$)</label>
+                  <input required type="number" step="0.01" min="0" value={betBancaInicial} onChange={e => setBetBancaInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="100,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Data Inicial *</label>
-                  <input required type="date" value={betDataInicial} onChange={e => setBetDataInicial(e.target.value)} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-semibold text-slate-900 dark:text-zinc-100" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data inicial</label>
+                  <input required type="date" value={betDataInicial} onChange={e => setBetDataInicial(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100" />
                 </div>
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Lucro / Prejuízo Inicial (R$)</label>
-                <input type="number" step="0.01" value={betLucroAtual} onChange={e => setBetLucroAtual(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-semibold text-slate-900 dark:text-zinc-100" />
-                <span className="text-[10px] text-slate-400 dark:text-zinc-500">Opcional. Use valores negativos (ex: -50) para prejuízo.</span>
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Lucro / prejuízo inicial (R$, opcional)</label>
+                <input type="number" step="0.01" value={betLucroAtual} onChange={e => setBetLucroAtual(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                <span className="text-[11px] text-slate-400 dark:text-zinc-500">Use valores negativos (ex: -50) para prejuízo.</span>
               </div>
-              <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 dark:text-zinc-300 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 rounded-2xl cursor-pointer">CANCELAR</button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-purple-600 hover:bg-purple-700 rounded-2xl shadow-lg shadow-purple-600/25 cursor-pointer disabled:opacity-50">CRIAR BANCA</button>
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors cursor-pointer disabled:opacity-50">{saving ? "Criando..." : "Criar banca"}</button>
               </div>
             </form>
           </div>
@@ -3005,38 +3005,39 @@ export default function InvestimentosPage() {
 
       {/* Modal Nova Movimentação ou Lucro (bet-tx) */}
       {activeModal === "bet-tx" && selectedBet && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-[28px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.08] pb-3">
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md flex flex-col gap-5 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">Registrar Movimentação ou Lucro</h3>
-                <p className="text-[10px] font-semibold text-slate-400 dark:text-zinc-400 mt-0.5">Plataforma: {selectedBet.nomePlataforma} — atualiza o saldo automaticamente.</p>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Registrar movimentação ou lucro</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">{selectedBet.nomePlataforma} — atualiza o saldo automaticamente.</p>
               </div>
-              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleSaveBetTx} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Tipo de Registro *</label>
-                <select value={betTxTipo} onChange={e => setBetTxTipo(e.target.value as BettingMovementTipo)} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3.5 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100">
-                  <option value="LUCRO">Lucro do Dia / Operação (+)</option>
-                  <option value="PREJUIZO">Prejuízo do Dia / Operação (-)</option>
-                  <option value="DEPOSITO">Depósito Extra (+)</option>
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Tipo de registro</label>
+                <select value={betTxTipo} onChange={e => setBetTxTipo(e.target.value as BettingMovementTipo)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 cursor-pointer">
+                  <option value="LUCRO">Lucro do dia / operação (+)</option>
+                  <option value="PREJUIZO">Prejuízo do dia / operação (-)</option>
+                  <option value="DEPOSITO">Depósito extra (+)</option>
                   <option value="SAQUE">Saque (-)</option>
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Data *</label>
-                  <input required type="date" value={betTxData} onChange={e => setBetTxData(e.target.value)} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-semibold text-slate-900 dark:text-zinc-100" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data</label>
+                  <input required type="date" value={betTxData} onChange={e => setBetTxData(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100" />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Valor (R$) *</label>
-                  <input required type="number" step="0.01" min="0.01" value={betTxValor} onChange={e => setBetTxValor(e.target.value === "" ? "" : Number(e.target.value))} placeholder="Ex: 650.00" className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Valor (R$)</label>
+                  <input required type="number" step="0.01" min="0.01" value={betTxValor} onChange={e => setBetTxValor(e.target.value === "" ? "" : Number(e.target.value))} placeholder="Ex: 650,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 </div>
               </div>
-              <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 dark:text-zinc-300 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 rounded-2xl cursor-pointer">CANCELAR</button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-purple-600 hover:bg-purple-700 rounded-2xl shadow-lg shadow-purple-600/25 cursor-pointer disabled:opacity-50">ADICIONAR</button>
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors cursor-pointer disabled:opacity-50">{saving ? "Adicionando..." : "Adicionar"}</button>
               </div>
             </form>
           </div>
@@ -3045,30 +3046,31 @@ export default function InvestimentosPage() {
 
       {/* Modal Editar Banca Inicial e Lucro Direto (bet-edit) */}
       {activeModal === "bet-edit" && selectedBet && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-[28px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.08] pb-3">
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md flex flex-col gap-5 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">Editar Valores da Banca — {selectedBet.nomePlataforma}</h3>
-                <p className="text-[10px] font-semibold text-slate-400 dark:text-zinc-400 mt-0.5">Ajuste a banca inicial ou atualize o lucro acumulado do período.</p>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Editar banca – {selectedBet.nomePlataforma}</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Ajuste a banca inicial ou atualize o lucro acumulado.</p>
               </div>
-              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleUpdateBetDetails} className="flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Banca Inicial (R$) *</label>
-                  <input required type="number" step="0.01" min="0" value={betBancaInicial} onChange={e => setBetBancaInicial(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Banca inicial (R$)</label>
+                  <input required type="number" step="0.01" min="0" value={betBancaInicial} onChange={e => setBetBancaInicial(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Data Inicial</label>
-                  <input type="date" value={betDataInicial} onChange={e => setBetDataInicial(e.target.value)} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-semibold text-slate-900 dark:text-zinc-100" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data inicial</label>
+                  <input type="date" value={betDataInicial} onChange={e => setBetDataInicial(e.target.value)} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100" />
                 </div>
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Lucro / Prejuízo Atual Acumulado (R$) *</label>
-                <input required type="number" step="0.01" value={betLucroAtual} onChange={e => setBetLucroAtual(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-zinc-100" />
-                <span className="text-[10px] text-slate-400 dark:text-zinc-500">Use valores negativos (ex: -50) para prejuízo.</span>
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Lucro / prejuízo acumulado (R$)</label>
+                <input required type="number" step="0.01" value={betLucroAtual} onChange={e => setBetLucroAtual(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                <span className="text-[11px] text-slate-400 dark:text-zinc-500">Use valores negativos (ex: -50) para prejuízo.</span>
               </div>
 
               {(() => {
@@ -3076,23 +3078,23 @@ export default function InvestimentosPage() {
                 const luc = Number(betLucroAtual) || 0;
                 const saldoPrevisto = Math.round((ini + luc + selectedBet.depositosExtras - selectedBet.totalSacado) * 100) / 100;
                 return (
-                  <div className="bg-slate-50 dark:bg-zinc-950/80 p-3.5 rounded-2xl border border-slate-200 dark:border-white/[0.08] flex justify-between items-center">
+                  <div className="bg-slate-50 dark:bg-zinc-950/70 p-3.5 rounded-lg border border-slate-200/80 dark:border-white/[0.08] flex justify-between items-center gap-3">
                     <div>
-                      <span className="text-xs font-semibold text-slate-600 dark:text-zinc-300 block">Saldo Atual Calculado:</span>
-                      <span className="text-[10px] text-slate-400 dark:text-zinc-500">
-                        Ini ({brl(ini)}) + Lucro ({brl(luc)}) + Dep ({brl(selectedBet.depositosExtras)}) - Saques ({brl(selectedBet.totalSacado)})
+                      <span className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">Saldo atual calculado</span>
+                      <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                        Ini ({brl(ini)}) + Lucro ({brl(luc)}) + Dep ({brl(selectedBet.depositosExtras)}) − Saques ({brl(selectedBet.totalSacado)})
                       </span>
                     </div>
-                    <span className={`text-sm font-black font-tnum tabular-nums ${saldoPrevisto < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>
+                    <span className={`text-sm font-semibold font-tnum tabular-nums shrink-0 ${saldoPrevisto < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`}>
                       {brl(saldoPrevisto)}
                     </span>
                   </div>
                 );
               })()}
 
-              <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 dark:text-zinc-300 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 rounded-2xl cursor-pointer">CANCELAR</button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-purple-600 hover:bg-purple-700 rounded-2xl shadow-lg shadow-purple-600/25 cursor-pointer disabled:opacity-50">SALVAR ALTERAÇÕES</button>
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors cursor-pointer disabled:opacity-50">{saving ? "Salvando..." : "Salvar alterações"}</button>
               </div>
             </form>
           </div>
@@ -3101,72 +3103,76 @@ export default function InvestimentosPage() {
 
       {/* Modais Excluir (RF, RV, Cripto) */}
       {activeModal === "rf-delete" && selectedRf && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-sm flex flex-col gap-5 text-center shadow-2xl animate-in fade-in zoom-in-95">
-            <h3 className="text-sm font-black text-slate-900">Excluir Investimento ({selectedRf.titulo})</h3>
-            <p className="text-xs font-semibold text-slate-500">Tem certeza que deseja remover este investimento de renda fixa?</p>
-            <div className="flex gap-2 mt-2">
-              <button 
-                type="button"
-                onClick={() => setActiveModal(null)} 
-                className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-2xl cursor-pointer"
-              >
-                CANCELAR
-              </button>
-              <button 
-                type="button"
-                onClick={handleDeleteRf} 
-                disabled={saving} 
-                className="flex-1 py-3 text-xs font-extrabold text-white bg-rose-500 hover:bg-rose-600 rounded-2xl cursor-pointer shadow-lg shadow-rose-500/20 disabled:opacity-50"
-              >
-                {saving ? "EXCLUINDO..." : "EXCLUIR"}
-              </button>
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-sm flex flex-col gap-4 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100">Excluir investimento</h3>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">Tem certeza que deseja remover <strong className="text-slate-900 dark:text-zinc-100 font-medium">{selectedRf.titulo}</strong> da renda fixa?</p>
+            <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+              <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+              <button type="button" onClick={handleDeleteRf} disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-md transition-colors cursor-pointer disabled:opacity-50">{saving ? "Excluindo..." : "Excluir"}</button>
             </div>
           </div>
         </div>
       )}
 
       {activeModal === "rv-delete" && selectedRv && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-sm flex flex-col gap-5 text-center shadow-2xl animate-in fade-in zoom-in-95">
-            <h3 className="text-sm font-black text-slate-900">Excluir Ciclo de {selectedRv.titulo}</h3>
-            <p className="text-xs font-semibold text-slate-500">Tem certeza que deseja excluir este contrato/ciclo de operação?</p>
-            <div className="flex gap-2 mt-2"><button onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 rounded-2xl">CANCELAR</button><button onClick={handleDeleteRv} disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-rose-500 hover:bg-rose-600 rounded-2xl">EXCLUIR</button></div>
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-sm flex flex-col gap-4 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100">Excluir ciclo</h3>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">Tem certeza que deseja excluir o ciclo de operação <strong className="text-slate-900 dark:text-zinc-100 font-medium">{selectedRv.titulo}</strong>?</p>
+            <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+              <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+              <button type="button" onClick={handleDeleteRv} disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-md transition-colors cursor-pointer disabled:opacity-50">{saving ? "Excluindo..." : "Excluir"}</button>
+            </div>
           </div>
         </div>
       )}
 
       {activeModal === "crypto-delete" && selectedCrypto && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-sm flex flex-col gap-5 text-center shadow-2xl animate-in fade-in zoom-in-95">
-            <h3 className="text-sm font-black text-slate-900">Excluir Ciclo Cripto ({selectedCrypto.token})</h3>
-            <p className="text-xs font-semibold text-slate-500">Tem certeza que deseja remover este ciclo cripto?</p>
-            <div className="flex gap-2 mt-2"><button onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 rounded-2xl">CANCELAR</button><button onClick={handleDeleteCrypto} disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-rose-500 hover:bg-rose-600 rounded-2xl">EXCLUIR</button></div>
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-sm flex flex-col gap-4 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100">Excluir ciclo cripto</h3>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">Tem certeza que deseja remover o ciclo <strong className="text-slate-900 dark:text-zinc-100 font-medium">{selectedCrypto.token}</strong>?</p>
+            <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+              <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
+              <button type="button" onClick={handleDeleteCrypto} disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-md transition-colors cursor-pointer disabled:opacity-50">{saving ? "Excluindo..." : "Excluir"}</button>
+            </div>
           </div>
         </div>
       )}
 
       {/* ── ABA 6: OUTROS INVESTIMENTOS ────────────────────────────────────────── */}
       {currentTab === "outros" && (
-        <section className="space-y-6 animate-in fade-in">
+        <section className="space-y-4 animate-in fade-in">
           
           {/* Top Bar / Actions */}
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-[28px] border border-slate-200/80 shadow-sm">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
-              <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
-                <Briefcase className="w-5 h-5 text-teal-600" />
-                Outros Investimentos
+              <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                Outros investimentos
               </h2>
-              <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                Gestão livre de investimentos diversos (startups, empréstimos, ativos alternativos, etc.).
+              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                Gestão livre de investimentos diversos (startups, empréstimos, ativos alternativos).
               </p>
             </div>
             <button
               onClick={openCreateOutroModal}
-              className="bg-teal-600 hover:bg-teal-700 text-white px-5 py-3 rounded-2xl shadow-lg shadow-teal-600/20 font-extrabold text-xs tracking-wider flex items-center gap-2 transition-all hover:scale-[1.02]"
+              className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-3.5 py-2 rounded-md font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              + NOVO REGISTRO
+              <Plus className="w-3.5 h-3.5" />
+              Novo registro
             </button>
           </div>
 
@@ -3187,25 +3193,25 @@ export default function InvestimentosPage() {
             const lucroPct = totalInvestido > 0 ? (lucroReal / totalInvestido) * 100 : 0;
 
             return (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Investido</span>
-                  <p className="text-2xl font-black text-slate-900 mt-1 font-tnum tabular-nums">{brl(totalInvestido)}</p>
-                  <span className="text-xs font-medium text-slate-500 mt-1 block">{outrosData.length} registro(s) cadastrado(s)</span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5">
+                  <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">Total investido</span>
+                  <p className="text-2xl font-semibold tracking-[-0.025em] text-slate-900 dark:text-zinc-100 mt-1.5 font-tnum tabular-nums">{brl(totalInvestido)}</p>
+                  <span className="text-xs text-slate-500 dark:text-zinc-400 mt-1 block">{outrosData.length} registro(s) cadastrado(s)</span>
                 </div>
 
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total de Saques</span>
-                  <p className="text-2xl font-black text-teal-600 mt-1 font-tnum tabular-nums">{brl(totalSaque)}</p>
-                  <span className="text-xs font-medium text-slate-500 mt-1 block">Retorno bruto obtido</span>
+                <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5">
+                  <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">Total de saques</span>
+                  <p className="text-2xl font-semibold tracking-[-0.025em] text-slate-900 dark:text-zinc-100 mt-1.5 font-tnum tabular-nums">{brl(totalSaque)}</p>
+                  <span className="text-xs text-slate-500 dark:text-zinc-400 mt-1 block">Retorno bruto obtido</span>
                 </div>
 
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Lucro Real ($ / %)</span>
-                  <p className={`text-2xl font-black mt-1 font-tnum tabular-nums ${lucroReal >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5">
+                  <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">Lucro real</span>
+                  <p className={`text-2xl font-semibold tracking-[-0.025em] mt-1.5 font-tnum tabular-nums ${lucroReal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                     {lucroReal >= 0 ? "+" : ""}{brl(lucroReal)}
                   </p>
-                  <span className={`text-xs font-extrabold mt-1 block ${lucroPct >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                  <span className={`text-xs font-medium mt-1 block tabular-nums ${lucroPct >= 0 ? "text-emerald-600/80 dark:text-emerald-400/80" : "text-rose-600/80 dark:text-rose-400/80"}`}>
                     {lucroPct >= 0 ? "+" : ""}{lucroPct.toFixed(2)}% de retorno
                   </span>
                 </div>
@@ -3214,61 +3220,62 @@ export default function InvestimentosPage() {
           })()}
 
           {/* Tabela de Outros Investimentos */}
-          <div className="bg-white border border-slate-200/80 rounded-[28px] p-6 shadow-sm flex flex-col gap-4">
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden">
             {outrosData.length === 0 ? (
-              <div className="py-16 text-center flex flex-col items-center justify-center gap-2">
-                <Briefcase className="w-10 h-10 text-slate-300" />
-                <p className="text-sm font-bold text-slate-700">Nenhum investimento registrado</p>
-                <p className="text-xs font-medium text-slate-400 max-w-sm">
-                  Clique no botão "+ NOVO REGISTRO" acima para adicionar ativos ou aportes nesta categoria.
+              <div className="py-14 px-6 text-center flex flex-col items-center justify-center gap-2">
+                <Briefcase className="w-8 h-8 text-slate-300 dark:text-zinc-600" />
+                <p className="text-sm font-medium text-slate-700 dark:text-zinc-300">Nenhum investimento registrado</p>
+                <p className="text-xs text-slate-400 dark:text-zinc-500 max-w-sm">
+                  Clique em &ldquo;Novo registro&rdquo; acima para adicionar ativos ou aportes nesta categoria.
                 </p>
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-medium">
+                <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="text-[10px] font-black text-slate-400 uppercase tracking-wider border-b border-slate-100 bg-slate-50/60">
-                      <th className="px-4 py-3.5">Data</th>
-                      <th className="px-4 py-3.5">Nome do Investimento</th>
-                      <th className="px-4 py-3.5 text-right">Total Investido</th>
-                      <th className="px-4 py-3.5 text-right">Taxa / Imposto</th>
-                      <th className="px-4 py-3.5 text-right">Total de Saque</th>
-                      <th className="px-4 py-3.5 text-right font-black">Lucro Real $</th>
-                      <th className="px-4 py-3.5 text-right font-black">Lucro %</th>
-                      <th className="px-4 py-3.5 text-center">Ações</th>
+                    <tr className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-zinc-950/50">
+                      <th className="px-4 py-3">Data</th>
+                      <th className="px-4 py-3">Nome do investimento</th>
+                      <th className="px-4 py-3 text-right">Total investido</th>
+                      <th className="px-4 py-3 text-right">Taxa / Imposto</th>
+                      <th className="px-4 py-3 text-right">Total de saque</th>
+                      <th className="px-4 py-3 text-right">Lucro real</th>
+                      <th className="px-4 py-3 text-right">Retorno</th>
+                      <th className="px-4 py-3 text-center">Ações</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-slate-900">
+                  <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-slate-700 dark:text-zinc-300">
                     {outrosData.map((item) => {
                       const hasSaque = item.totalSaque > 0;
                       const lucroPositivo = item.lucroReal >= 0;
                       return (
-                        <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
-                          <td className="px-4 py-3.5 text-slate-500 text-[11px] whitespace-nowrap">
+                        <tr key={item.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors">
+                          <td className="px-4 py-3.5 text-slate-500 dark:text-zinc-400 whitespace-nowrap tabular-nums">
                             {item.data ? formatDateDisplay(item.data) : "-"}
                           </td>
-                          <td className="px-4 py-3.5 font-bold text-slate-900">
+                          <td className="px-4 py-3.5 font-semibold text-slate-900 dark:text-zinc-100">
                             {item.nome}
                           </td>
-                          <td className="px-4 py-3.5 text-right font-semibold tabular-nums font-tnum text-slate-900">
+                          <td className="px-4 py-3.5 text-right font-medium tabular-nums font-tnum text-slate-800 dark:text-zinc-200">
                             {brl(item.totalInvestido)}
                           </td>
-                          <td className="px-4 py-3.5 text-right font-semibold tabular-nums font-tnum text-amber-700">
+                          <td className="px-4 py-3.5 text-right tabular-nums font-tnum text-slate-500 dark:text-zinc-400">
                             {brl(item.taxaImposto)}
                           </td>
-                          <td className="px-4 py-3.5 text-right font-semibold tabular-nums font-tnum text-teal-600">
+                          <td className="px-4 py-3.5 text-right font-medium tabular-nums font-tnum text-slate-800 dark:text-zinc-200">
                             {brl(item.totalSaque)}
                           </td>
-                          <td className={`px-4 py-3.5 text-right font-bold tabular-nums font-tnum ${!hasSaque ? "text-slate-500 font-normal" : lucroPositivo ? "text-emerald-600" : "text-rose-600"}`}>
+                          <td className={`px-4 py-3.5 text-right font-semibold tabular-nums font-tnum ${!hasSaque ? "text-slate-400 dark:text-zinc-500 font-normal" : lucroPositivo ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                             {!hasSaque ? brl(0) : `${lucroPositivo ? "+" : ""}${brl(item.lucroReal)}`}
                           </td>
-                          <td className="px-4 py-3.5 text-right font-bold tabular-nums font-tnum">
+                          <td className="px-4 py-3.5 text-right tabular-nums font-tnum">
                             {!hasSaque ? (
-                              <span className="px-2.5 py-0.5 rounded-md text-[10px] bg-slate-100 text-slate-600 border border-slate-200/80 font-bold uppercase tracking-wider">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-zinc-500" />
                                 Em andamento
                               </span>
                             ) : (
-                              <span className={`px-2 py-0.5 rounded-md text-[10px] ${lucroPositivo ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60" : "bg-rose-50 text-rose-700 border border-rose-200/60"}`}>
+                              <span className={`text-xs font-semibold ${lucroPositivo ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                                 {lucroPositivo ? "+" : ""}{item.lucroPorcentagem.toFixed(2)}%
                               </span>
                             )}
@@ -3277,15 +3284,15 @@ export default function InvestimentosPage() {
                             <div className="flex items-center justify-center gap-1">
                               <button
                                 onClick={() => openEditOutroModal(item)}
-                                className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-indigo-600 transition-colors"
-                                title="Editar Investimento"
+                                className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+                                title="Editar investimento"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 onClick={() => { setSelectedOutro(item); setActiveModal("outro-delete"); }}
-                                className="p-1.5 hover:bg-rose-50 rounded-lg text-slate-400 hover:text-rose-600 transition-colors"
-                                title="Excluir Investimento"
+                                className="p-1.5 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                                title="Excluir investimento"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -3304,47 +3311,48 @@ export default function InvestimentosPage() {
 
       {/* Modal Criar/Editar Outros Investimentos */}
       {(activeModal === "outro-create" || (activeModal === "outro-edit" && selectedOutro)) && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-sm font-black text-slate-900">
-                  {activeModal === "outro-create" ? "Novo Registro - Outros Investimentos" : `Editar Investimento (${selectedOutro?.nome})`}
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                  {activeModal === "outro-create" ? "Novo registro – Outros" : `Editar (${selectedOutro?.nome})`}
                 </h3>
-                <p className="text-[10px] font-semibold text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
                   Preencha os campos abaixo. Nenhum campo é obrigatório.
                 </p>
               </div>
-              <button onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-600">
+              <button onClick={() => setActiveModal(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSaveOutro} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Nome do Investimento</label>
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Nome do investimento</label>
                 <input
                   type="text"
                   value={outroNome}
                   onChange={e => setOutroNome(e.target.value)}
                   placeholder="Ex: Startup Alpha / Empréstimo P2P"
-                  className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-200"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Data</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data</label>
                   <input
                     type="date"
                     value={outroData}
                     onChange={e => setOutroData(e.target.value)}
-                    className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3 py-3 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-200"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Investido (R$)</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Total investido (R$)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -3352,14 +3360,14 @@ export default function InvestimentosPage() {
                     value={outroTotalInvestido}
                     onChange={e => setOutroTotalInvestido(e.target.value === "" ? "" : Number(e.target.value))}
                     placeholder="0,00"
-                    className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-200"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Taxa ou Imposto (R$)</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Taxa ou imposto (R$)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -3367,12 +3375,12 @@ export default function InvestimentosPage() {
                     value={outroTaxaImposto}
                     onChange={e => setOutroTaxaImposto(e.target.value === "" ? "" : Number(e.target.value))}
                     placeholder="0,00"
-                    className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-200"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total de Saque (R$)</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Total de saque (R$)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -3380,7 +3388,7 @@ export default function InvestimentosPage() {
                     value={outroTotalSaque}
                     onChange={e => setOutroTotalSaque(e.target.value === "" ? "" : Number(e.target.value))}
                     placeholder="0,00"
-                    className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-200"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100"
                   />
                 </div>
               </div>
@@ -3394,14 +3402,14 @@ export default function InvestimentosPage() {
                 const lucro = hasSaqueVal ? (saq - inv - tax) : 0;
                 const pct = (hasSaqueVal && inv > 0) ? (lucro / inv) * 100 : 0;
                 return (
-                  <div className="p-3 bg-teal-50 border border-teal-200/80 rounded-2xl flex items-center justify-between text-xs">
-                    <span className="font-semibold text-teal-800">Lucro Real Estimado:</span>
+                  <div className="p-3 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg flex items-center justify-between text-xs">
+                    <span className="text-slate-600 dark:text-zinc-400">Lucro real estimado:</span>
                     {!hasSaqueVal ? (
-                      <span className="font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/80 uppercase text-[10px]">
-                        Em andamento (aguardando resgate/saque)
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                        Em andamento
                       </span>
                     ) : (
-                      <span className={`font-black ${lucro >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
+                      <span className={`font-semibold tabular-nums ${lucro >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                         {brl(lucro)} ({pct >= 0 ? "+" : ""}{pct.toFixed(2)}%)
                       </span>
                     )}
@@ -3409,12 +3417,12 @@ export default function InvestimentosPage() {
                 );
               })()}
 
-              <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-2xl">
-                  CANCELAR
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">
+                  Cancelar
                 </button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-teal-600 hover:bg-teal-700 rounded-2xl shadow-lg shadow-teal-600/25">
-                  {activeModal === "outro-create" ? "CRIAR REGISTRO" : "SALVAR ALTERAÇÕES"}
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors disabled:opacity-50 cursor-pointer">
+                  {saving ? "Salvando..." : activeModal === "outro-create" ? "Criar registro" : "Salvar alterações"}
                 </button>
               </div>
             </form>
@@ -3424,16 +3432,20 @@ export default function InvestimentosPage() {
 
       {/* Modal Excluir Outros Investimentos */}
       {activeModal === "outro-delete" && selectedOutro && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[32px] p-7 w-full max-w-sm flex flex-col gap-5 text-center shadow-2xl animate-in fade-in zoom-in-95">
-            <h3 className="text-sm font-black text-slate-900">Excluir Investimento</h3>
-            <p className="text-xs font-semibold text-slate-500">Tem certeza que deseja excluir <strong>{selectedOutro.nome}</strong>?</p>
-            <div className="flex gap-2 mt-2">
-              <button onClick={() => setActiveModal(null)} className="flex-1 py-3 text-xs font-extrabold text-slate-500 bg-slate-100 rounded-2xl">
-                CANCELAR
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-sm flex flex-col gap-4 shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100">Excluir investimento</h3>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">Tem certeza que deseja excluir <strong className="text-slate-900 dark:text-zinc-100 font-medium">{selectedOutro.nome}</strong>?</p>
+            <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+              <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">
+                Cancelar
               </button>
-              <button onClick={handleDeleteOutro} disabled={saving} className="flex-1 py-3 text-xs font-extrabold text-white bg-rose-500 hover:bg-rose-600 rounded-2xl">
-                EXCLUIR
+              <button type="button" onClick={handleDeleteOutro} disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-md transition-colors cursor-pointer disabled:opacity-50">
+                {saving ? "Excluindo..." : "Excluir"}
               </button>
             </div>
           </div>
@@ -3442,24 +3454,24 @@ export default function InvestimentosPage() {
 
       {/* ─── MODAL RÁPIDO: NOVO APORTE / INVESTIMENTO COM DÉBITO EM CONTA ─── */}
       {activeModal === "quick-aporte" && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-zinc-950 rounded-t-3xl sm:rounded-[32px] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-7 w-full max-w-lg flex flex-col gap-5 shadow-2xl border border-slate-200/80 dark:border-white/[0.1] animate-in slide-in-from-bottom sm:zoom-in-95 sm:my-8 max-h-[90vh] overflow-y-auto">
+        <div onClick={() => setActiveModal(null)} className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 overflow-y-auto animate-in fade-in duration-150">
+          <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-lg flex flex-col gap-5 shadow-xl border border-slate-200 dark:border-white/[0.1] animate-in slide-in-from-bottom sm:zoom-in-95 sm:my-8 max-h-[90vh] overflow-y-auto duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
             
             {/* Header do Modal */}
-            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-4">
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-emerald-500" />
-                  Novo Aporte / Investimento
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                  Novo aporte / investimento
                 </h3>
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
                   Lance novos aportes com débito automático da sua conta corrente.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3469,75 +3481,45 @@ export default function InvestimentosPage() {
               
               {/* Seleção da Classe de Ativo */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                  Classe do Investimento
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                  Classe do investimento
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setQuickClasse("RENDA_FIXA")}
-                    className={`p-3 rounded-2xl border text-left flex flex-col gap-1.5 transition-all cursor-pointer ${
-                      quickClasse === "RENDA_FIXA"
-                        ? "bg-blue-50/80 dark:bg-blue-950/40 border-blue-500 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/20"
-                        : "bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-white/[0.2]"
-                    }`}
-                  >
-                    <Landmark className="w-4 h-4 text-blue-500" />
-                    <span className="text-xs font-extrabold">Renda Fixa</span>
-                    <span className="text-[9px] font-medium opacity-75">CDB, LCI, Tesouro</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setQuickClasse("RENDA_VARIAVEL")}
-                    className={`p-3 rounded-2xl border text-left flex flex-col gap-1.5 transition-all cursor-pointer ${
-                      quickClasse === "RENDA_VARIAVEL"
-                        ? "bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-500 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/20"
-                        : "bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-white/[0.2]"
-                    }`}
-                  >
-                    <TrendingUp className="w-4 h-4 text-emerald-500" />
-                    <span className="text-xs font-extrabold">Ações & FIIs</span>
-                    <span className="text-[9px] font-medium opacity-75">Bolsa B3, ETFs</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setQuickClasse("CRIPTO")}
-                    className={`p-3 rounded-2xl border text-left flex flex-col gap-1.5 transition-all cursor-pointer ${
-                      quickClasse === "CRIPTO"
-                        ? "bg-amber-50/80 dark:bg-amber-950/40 border-amber-500 text-amber-700 dark:text-amber-300 ring-2 ring-amber-500/20"
-                        : "bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-white/[0.2]"
-                    }`}
-                  >
-                    <Coins className="w-4 h-4 text-amber-500" />
-                    <span className="text-xs font-extrabold">Criptomoedas</span>
-                    <span className="text-[9px] font-medium opacity-75">BTC, ETH, etc.</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setQuickClasse("APOSTAS")}
-                    className={`p-3 rounded-2xl border text-left flex flex-col gap-1.5 transition-all cursor-pointer ${
-                      quickClasse === "APOSTAS"
-                        ? "bg-purple-50/80 dark:bg-purple-950/40 border-purple-500 text-purple-700 dark:text-purple-300 ring-2 ring-purple-500/20"
-                        : "bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-white/[0.2]"
-                    }`}
-                  >
-                    <Dice5 className="w-4 h-4 text-purple-500" />
-                    <span className="text-xs font-extrabold">Banca / Bets</span>
-                    <span className="text-[9px] font-medium opacity-75">Bankroll</span>
-                  </button>
+                  {[
+                    { id: "RENDA_FIXA" as const, icon: Landmark, title: "Renda fixa", sub: "CDB, LCI, Tesouro" },
+                    { id: "RENDA_VARIAVEL" as const, icon: TrendingUp, title: "Ações e FIIs", sub: "Bolsa B3, ETFs" },
+                    { id: "CRIPTO" as const, icon: Coins, title: "Criptomoedas", sub: "BTC, ETH, etc." },
+                    { id: "APOSTAS" as const, icon: Dice5, title: "Bancas", sub: "Bankroll" },
+                  ].map((opt) => {
+                    const IconComp = opt.icon;
+                    const active = quickClasse === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setQuickClasse(opt.id)}
+                        className={`p-2.5 rounded-lg border text-left flex flex-col gap-1 transition-colors cursor-pointer ${
+                          active
+                            ? "bg-slate-900/[0.04] dark:bg-white/[0.06] border-slate-900 dark:border-zinc-200 text-slate-900 dark:text-zinc-100"
+                            : "bg-white dark:bg-zinc-950 border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800/60"
+                        }`}
+                      >
+                        <IconComp className="w-4 h-4 opacity-80" />
+                        <span className="text-xs font-medium leading-tight">{opt.title}</span>
+                        <span className="text-[10px] text-slate-400 dark:text-zinc-500 leading-none">{opt.sub}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {/* Título / Nome do Ativo */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                  {quickClasse === "RENDA_FIXA" && "Título ou Emissor (ex: CDB Sofisa Direto 110% CDI)"}
-                  {quickClasse === "RENDA_VARIAVEL" && "Ticker ou Código do Ativo (ex: PETR4, HGLG11, IVVB11)"}
-                  {quickClasse === "CRIPTO" && "Nome do Criptoativo (ex: Bitcoin, Solana, Ethereum)"}
-                  {quickClasse === "APOSTAS" && "Nome da Plataforma / Casa (ex: Betano, Bet365)"}
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                  {quickClasse === "RENDA_FIXA" && "Título ou emissor (ex: CDB Sofisa 110% CDI)"}
+                  {quickClasse === "RENDA_VARIAVEL" && "Ticker ou código do ativo (ex: PETR4, HGLG11)"}
+                  {quickClasse === "CRIPTO" && "Nome do criptoativo (ex: Bitcoin, Ethereum)"}
+                  {quickClasse === "APOSTAS" && "Nome da plataforma (ex: Stake, Betano)"}
                 </label>
                 <input
                   type="text"
@@ -3549,15 +3531,15 @@ export default function InvestimentosPage() {
                     quickClasse === "RENDA_VARIAVEL" ? "Ex: WEGE3" :
                     quickClasse === "CRIPTO" ? "Ex: Bitcoin (BTC)" : "Ex: Betano"
                   }
-                  className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
                 />
               </div>
 
               {/* Valor & Data do Aporte */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                    Valor do Aporte (R$) *
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                    Valor do aporte (R$)
                   </label>
                   <input
                     type="number"
@@ -3567,54 +3549,52 @@ export default function InvestimentosPage() {
                     value={quickValor}
                     onChange={(e) => setQuickValor(e.target.value === "" ? "" : Number(e.target.value))}
                     placeholder="0,00"
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-black text-emerald-600 dark:text-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-tnum"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm font-semibold text-emerald-600 dark:text-emerald-400 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 tabular-nums"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                    Data da Aplicação
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                    Data da aplicação
                   </label>
                   <input
                     type="date"
                     value={quickData}
                     onChange={(e) => setQuickData(e.target.value)}
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
                   />
                 </div>
               </div>
 
               {/* INTEGRAÇÃO COM CONTA CORRENTE */}
-              <div className="p-3.5 bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-500/30 rounded-2xl flex flex-col gap-2">
+              <div className="p-3.5 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-extrabold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
-                    <Wallet className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <label className="text-xs font-medium text-slate-800 dark:text-zinc-200 flex items-center gap-1.5">
+                    <Wallet className="w-3.5 h-3.5 text-slate-500 dark:text-zinc-400" />
                     Debitar este valor de qual conta?
                   </label>
-                  <span className="text-[9px] font-bold bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-full">
-                    Integração Automática
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500">
+                    Integração automática
                   </span>
                 </div>
                 <select
                   value={quickWalletId}
                   onChange={(e) => setQuickWalletId(e.target.value)}
-                  className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-indigo-500/35 px-3 py-2.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer"
                 >
-                  <option value="">Não debitar de conta (Já liquidado fora / Sem saída de caixa)</option>
+                  <option value="">Não debitar de conta (sem saída de caixa)</option>
                   {wallets
                     .filter((w: any) => w.walletType !== "CREDIT_CARD")
                     .map((w: any) => (
                       <option key={w.id} value={w.id}>
-                        {w.bankName || w.title} {w.walletType ? `(${w.walletType})` : ""} — Saldo Atual: {brl(Number(w.saldoCalculado ?? w.currentTotal ?? w.currentBalance ?? w.initialBalance ?? 0))}
+                        {w.bankName || w.title} {w.walletType ? `(${w.walletType})` : ""} — Saldo: {brl(Number(w.saldoCalculado ?? w.currentTotal ?? w.currentBalance ?? w.initialBalance ?? 0))}
                       </option>
                     ))}
                 </select>
-                <p className="text-[10px] text-indigo-700/80 dark:text-indigo-300/80 font-medium">
-                  {quickWalletId ? (
-                    <>✨ O valor será lançado como saída na conta selecionada e abatido do saldo automaticamente.</>
-                  ) : (
-                    <>Selecione uma conta para registrar a saída financeira automaticamente sem precisar lançar manual na tela de contas.</>
-                  )}
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                  {quickWalletId
+                    ? "O valor será lançado como saída na conta selecionada e abatido do saldo automaticamente."
+                    : "Selecione uma conta para registrar a saída automaticamente sem precisar lançar manualmente."}
                 </p>
               </div>
 
@@ -3622,11 +3602,11 @@ export default function InvestimentosPage() {
               {quickClasse === "RENDA_FIXA" && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Subtipo</label>
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Subtipo</label>
                     <select
                       value={quickRfCategoria}
                       onChange={(e) => setQuickRfCategoria(e.target.value)}
-                      className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-bold text-slate-900 dark:text-white"
+                      className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 cursor-pointer"
                     >
                       <option value="CDB">CDB</option>
                       <option value="Tesouro Direto">Tesouro Direto</option>
@@ -3643,11 +3623,11 @@ export default function InvestimentosPage() {
               {quickClasse === "RENDA_VARIAVEL" && (
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Categoria</label>
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Categoria</label>
                     <select
                       value={quickRvCategoria}
                       onChange={(e) => setQuickRvCategoria(e.target.value)}
-                      className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-bold text-slate-900 dark:text-white"
+                      className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 cursor-pointer"
                     >
                       <option value="Ação">Ação</option>
                       <option value="FII">Fundo Imobiliário (FII)</option>
@@ -3656,14 +3636,14 @@ export default function InvestimentosPage() {
                     </select>
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Quantidade (Cotas)</label>
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Quantidade (cotas)</label>
                     <input
                       type="number"
                       min="1"
                       value={quickRvQuantidade}
                       onChange={(e) => setQuickRvQuantidade(e.target.value === "" ? "" : Number(e.target.value))}
                       placeholder="Ex: 100"
-                      className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-3 text-xs font-bold text-slate-900 dark:text-white"
+                      className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100"
                     />
                   </div>
                 </div>
@@ -3671,32 +3651,32 @@ export default function InvestimentosPage() {
 
               {quickClasse === "CRIPTO" && (
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Símbolo / Token</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Símbolo / Token</label>
                   <input
                     type="text"
                     value={quickCryptoToken}
                     onChange={(e) => setQuickCryptoToken(e.target.value)}
                     placeholder="Ex: BTC, ETH, SOL"
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-4 py-3 text-xs font-bold text-slate-900 dark:text-white uppercase"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 uppercase"
                   />
                 </div>
               )}
 
               {/* Ações do Modal */}
-              <div className="flex gap-3 mt-2">
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  className="flex-1 py-3 text-xs font-extrabold text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 rounded-2xl transition-all cursor-pointer"
+                  className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"
                 >
-                  CANCELAR
+                  Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 py-3 text-xs font-extrabold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 rounded-2xl shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  {saving ? "REGISTRANDO..." : "CONFIRMAR APORTE"}
+                  {saving ? "Registrando..." : "Confirmar aporte"}
                 </button>
               </div>
 

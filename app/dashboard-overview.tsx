@@ -900,45 +900,47 @@ export function DashboardOverview() {
       </section>
 
       {/* ── 4. GRÁFICOS & RESUMO EXECUTIVO ────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         
         {/* COLUNA ESQUERDA (Gráficos Analíticos) */}
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
           
           {/* BLOCO 1: Linha de Tendência (Evolução Financeira) */}
-          <div className="bg-white dark:bg-zinc-900/60 backdrop-blur-md rounded-2xl border border-slate-200/60 dark:border-white/[0.08] p-6 shadow-sm shadow-slate-200/50 dark:shadow-lg dark:shadow-black/20 flex flex-col gap-4">
+          <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col gap-4">
             <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3">
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100 tracking-tight">Evolução Financeira</h3>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 font-normal">
-                  Comparativo anual de receitas vs. gastos consolidados em {selectedDashboardYear}
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em]">
+                  Evolução financeira
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Receitas vs. gastos consolidados em {selectedDashboardYear}
                 </p>
               </div>
             </div>
 
-            <div className="w-full h-[320px]">
+            <div className="w-full h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data?.monthlyHistory || []} margin={{ top: 15, right: 25, left: 15, bottom: 15 }}>
+                <AreaChart data={data?.monthlyHistory || []} margin={{ top: 12, right: 20, left: 10, bottom: 10 }}>
                   <defs>
                     <linearGradient id="colorReceitas" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#10b981" stopOpacity={0.12}/>
                       <stop offset="100%" stopColor="#10b981" stopOpacity={0.0}/>
                     </linearGradient>
                     <linearGradient id="colorGastos" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#6366f1" stopOpacity={0.12}/>
-                      <stop offset="100%" stopColor="#6366f1" stopOpacity={0.0}/>
+                      <stop offset="0%" stopColor="#71717a" stopOpacity={0.14}/>
+                      <stop offset="100%" stopColor="#71717a" stopOpacity={0.0}/>
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" strokeOpacity={0.6} vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" strokeOpacity={0.45} vertical={false} />
                   <XAxis
                     dataKey="month"
-                    tick={{ fontSize: 11, fill: "#64748b", fontWeight: 500 }}
+                    tick={{ fontSize: 11, fill: "#71717a", fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
                     dy={6}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: "#64748b", fontWeight: 500 }}
+                    tick={{ fontSize: 11, fill: "#71717a", fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) => v >= 1000 ? `R$ ${(v / 1000).toFixed(1)}k` : `R$ ${v}`}
@@ -946,7 +948,7 @@ export function DashboardOverview() {
                   />
                   <Tooltip content={<CustomTooltip />} />
                   <Legend
-                    wrapperStyle={{ fontSize: 12, paddingTop: 15, fontWeight: 500 }}
+                    wrapperStyle={{ fontSize: 12, paddingTop: 12, fontWeight: 500 }}
                     iconType="circle"
                   />
 
@@ -962,7 +964,7 @@ export function DashboardOverview() {
                   <Area
                     type="monotone"
                     dataKey="gastos"
-                    stroke="#6366f1"
+                    stroke="#f43f5e"
                     strokeWidth={2}
                     fillOpacity={1}
                     fill="url(#colorGastos)"
@@ -974,17 +976,14 @@ export function DashboardOverview() {
           </div>
 
           {/* BLOCO 2: DNA de Gastos por Categoria */}
-          <div className="bg-white dark:bg-zinc-900/60 backdrop-blur-md rounded-2xl border border-slate-200/60 dark:border-white/[0.08] p-6 shadow-sm shadow-slate-200/50 dark:shadow-lg dark:shadow-black/20 flex flex-col gap-4">
+          <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col gap-4">
             <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3">
               <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100 tracking-tight">Gastos por Categoria</h3>
-                  <span className="text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-500/30">
-                    Cartão de Crédito
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 font-normal mt-0.5">
-                  Divisão das compras no cartão consolidadas do ano de {selectedDashboardYear}
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em]">
+                  Gastos por categoria
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Compras no cartão de crédito em {selectedDashboardYear}
                 </p>
               </div>
             </div>
@@ -996,7 +995,7 @@ export function DashboardOverview() {
 
               return (
                 <>
-                  <div className="w-full h-[220px] relative">
+                  <div className="w-full h-[210px] relative">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
@@ -1004,12 +1003,12 @@ export function DashboardOverview() {
                           dataKey="total"
                           nameKey="name"
                           innerRadius={60}
-                          outerRadius={82}
-                          paddingAngle={activeCategories.length > 1 ? 4 : 0}
-                          cornerRadius={5}
+                          outerRadius={80}
+                          paddingAngle={activeCategories.length > 1 ? 3 : 0}
+                          cornerRadius={4}
                         >
                           {pieData.map((entry: any, i: number) => (
-                            <Cell key={i} fill={entry.color || "#6366F1"} />
+                            <Cell key={i} fill={entry.color || "#71717a"} />
                           ))}
                         </Pie>
                         {activeCategories.length > 0 && <Tooltip content={<CustomTooltip />} />}
@@ -1017,20 +1016,20 @@ export function DashboardOverview() {
                     </ResponsiveContainer>
 
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                      <span className="text-base font-semibold text-slate-900 dark:text-zinc-100 leading-none font-tnum tabular-nums">
+                      <span className="text-base font-semibold tracking-tight text-slate-900 dark:text-zinc-100 leading-none font-tnum tabular-nums">
                         {brl(totalCatSum)}
                       </span>
-                      <span className="text-[10px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-widest mt-1">
-                        Total Anual
+                      <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 mt-1">
+                        Total anual
                       </span>
                     </div>
                   </div>
 
                   {/* Legenda distribuída com porcentagens */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                     {activeCategories.length === 0 ? (
-                      <div className="col-span-1 sm:col-span-2 text-center py-4 text-xs font-medium text-slate-400 dark:text-zinc-500 bg-slate-50 dark:bg-zinc-950/40 rounded-xl border border-dashed border-slate-200 dark:border-white/[0.06]">
-                        Nenhuma compra de cartão de crédito registrada no período selecionado.
+                      <div className="col-span-1 sm:col-span-2 text-center py-4 text-xs text-slate-400 dark:text-zinc-500 bg-slate-50/70 dark:bg-zinc-950/40 rounded-md border border-dashed border-slate-200 dark:border-white/[0.08]">
+                        Nenhuma compra de cartão registrada no período selecionado.
                       </div>
                     ) : (
                       activeCategories.map((c: any) => {
@@ -1038,18 +1037,18 @@ export function DashboardOverview() {
                         return (
                           <div
                             key={c.name}
-                            className="flex items-center justify-between px-3 py-2.5 rounded-xl border bg-slate-50/80 border-slate-200 text-slate-700 dark:bg-slate-800/50 dark:border-slate-800 dark:text-slate-200 text-xs gap-2"
+                            className="flex items-center justify-between px-3 py-2 rounded-md border bg-slate-50/60 border-slate-200/80 text-slate-700 dark:bg-zinc-950/60 dark:border-white/[0.06] dark:text-zinc-300 text-xs gap-2"
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <span
-                                className="h-2.5 w-2.5 rounded-full shrink-0"
+                                className="h-2 w-2 rounded-full shrink-0"
                                 style={{ backgroundColor: c.color || "#10b981" }}
                               />
-                              <span className="font-medium text-slate-700 dark:text-slate-300 truncate">{c.name}</span>
+                              <span className="font-medium text-slate-700 dark:text-zinc-300 truncate">{c.name}</span>
                             </div>
-                            <span className="font-bold text-slate-900 dark:text-white shrink-0 font-tnum tabular-nums">
+                            <span className="font-semibold text-slate-900 dark:text-zinc-100 shrink-0 font-tnum tabular-nums">
                               {brl(Number(c.total))}{" "}
-                              <span className="text-slate-400 font-normal">({pct}%)</span>
+                              <span className="text-slate-400 dark:text-zinc-500 font-normal">({pct}%)</span>
                             </span>
                           </div>
                         );
@@ -1064,25 +1063,27 @@ export function DashboardOverview() {
         </div>
 
         {/* COLUNA DIREITA (Compromissos & Metas) */}
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
           
           {/* BLOCO 1: Próximos Vencimentos */}
-          <div className="bg-white dark:bg-zinc-900/60 backdrop-blur-md rounded-2xl border border-slate-200/60 dark:border-white/[0.08] p-6 shadow-sm shadow-slate-200/50 dark:shadow-lg dark:shadow-black/20 flex flex-col gap-4">
+          <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col gap-4">
             <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3">
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100 tracking-tight flex items-center gap-2">
-                  Faturas a Vencer
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em] flex items-center gap-2">
+                  <span>Faturas a vencer</span>
                   {upcomingBills.length > 0 && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/60 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20">
-                      {upcomingBills.length}
+                    <span className="text-xs font-medium text-slate-400 dark:text-zinc-500 tabular-nums">
+                      ({upcomingBills.length})
                     </span>
                   )}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 font-normal">Compromissos pendentes nos próximos dias</p>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Compromissos pendentes nos próximos dias
+                </p>
               </div>
               <Link
                 href="/contas"
-                className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors flex items-center gap-1"
+                className="text-xs font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-zinc-100 transition-colors flex items-center gap-1"
               >
                 Ver todas <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
               </Link>
@@ -1090,46 +1091,47 @@ export function DashboardOverview() {
 
             {upcomingBills.length === 0 ? (
               <div className="py-8 flex flex-col items-center justify-center gap-2 text-center">
-                <CheckCircle2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400/80" strokeWidth={1.75} />
-                <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">Nenhuma fatura pendente para os próximos dias.</p>
+                <CheckCircle2 className="w-7 h-7 text-emerald-600 dark:text-emerald-400/80" strokeWidth={1.75} />
+                <p className="text-xs text-slate-500 dark:text-zinc-400">Nenhuma fatura pendente para os próximos dias.</p>
               </div>
             ) : (
-              <div className="flex flex-col gap-2.5">
+              <div className="divide-y divide-slate-100 dark:divide-white/[0.06] border border-slate-200/80 dark:border-white/[0.06] rounded-lg overflow-hidden">
                 {upcomingBills.map((bill: any) => {
                   const isOverdue = !!bill.isPast || bill.statusBadgeVariant === "overdue";
-                  const isUrgent = bill.statusBadgeVariant === "urgent" || (!isOverdue && bill.daysDiff !== undefined && bill.daysDiff <= 7);
 
                   return (
                     <div
                       key={bill.id}
-                      className="flex items-center justify-between p-3.5 rounded-xl border transition-colors bg-white border-slate-100 text-slate-800 dark:bg-slate-800/40 dark:border-slate-800 dark:text-slate-200"
+                      className="flex items-center justify-between px-3.5 py-3 transition-colors bg-white dark:bg-zinc-950/40 hover:bg-slate-50/70 dark:hover:bg-zinc-800/40"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="text-slate-400 shrink-0 text-base">
-                          {isOverdue ? "⚠️" : "⏱"}
-                        </span>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                            isOverdue ? "bg-rose-500" : "bg-amber-500"
+                          }`}
+                        />
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                          <p className="text-sm font-medium text-slate-900 dark:text-zinc-100 truncate">
                             {bill.title}
                           </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                          <p className="text-xs text-slate-500 dark:text-zinc-400 truncate">
                             Vencimento: {bill.vencimento}
                           </p>
                         </div>
                       </div>
 
-                      <div className="text-right shrink-0">
-                        <p className="text-sm font-bold text-slate-900 dark:text-slate-100 font-tnum tabular-nums">
+                      <div className="text-right shrink-0 ml-3">
+                        <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">
                           <CurrencyValue value={bill.valor} />
                         </p>
                         <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-md inline-block mt-0.5 ${
+                          className={`text-[11px] font-medium inline-block mt-0.5 ${
                             isOverdue
-                              ? "text-rose-700 bg-rose-50 border border-rose-200 dark:text-rose-400 dark:bg-rose-400/10 dark:border-rose-400/30"
-                              : "text-amber-700 bg-amber-50 border border-amber-200 dark:text-amber-400 dark:bg-amber-400/10 dark:border-amber-400/30"
+                              ? "text-rose-600 dark:text-rose-400"
+                              : "text-amber-600 dark:text-amber-400"
                           }`}
                         >
-                          {bill.statusLabel || (isOverdue ? "VENCIDA" : "PENDENTE")}
+                          {bill.statusLabel || (isOverdue ? "Vencida" : "Pendente")}
                         </span>
                       </div>
                     </div>
@@ -1140,41 +1142,57 @@ export function DashboardOverview() {
           </div>
 
           {/* BLOCO 2: Resumo de Metas */}
-          <div className="bg-white dark:bg-zinc-900/60 backdrop-blur-md rounded-2xl border border-slate-200/60 dark:border-white/[0.08] p-6 shadow-sm shadow-slate-200/50 dark:shadow-lg dark:shadow-black/20 flex flex-col gap-4">
+          <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col gap-4">
             <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3">
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100 tracking-tight">Reservas & Metas</h3>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 font-normal">Acompanhamento das reservas e metas financeiras</p>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em]">
+                  Reservas e metas
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Acompanhamento das suas metas financeiras
+                </p>
               </div>
-              <Link href="/metas" className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300">
-                Ver todas
+              <Link
+                href="/metas"
+                className="text-xs font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-zinc-100 transition-colors flex items-center gap-1"
+              >
+                Ver todas <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
               </Link>
             </div>
 
             {(data?.goals || []).length === 0 ? (
-              <p className="py-6 text-xs font-normal text-slate-500 dark:text-zinc-400 text-center">Nenhuma meta cadastrada.</p>
+              <p className="py-6 text-xs text-slate-500 dark:text-zinc-400 text-center">Nenhuma meta cadastrada.</p>
             ) : (
               <div className="flex flex-col gap-3">
                 {(data?.goals || []).slice(0, 3).map((goal: any) => (
-                  <div key={goal.id} className="p-4 rounded-xl border bg-white border-slate-100 shadow-sm dark:bg-slate-800/40 dark:border-slate-800 dark:shadow-none">
-                    <div className="flex items-center justify-between text-sm font-semibold mb-2 text-slate-900 dark:text-white">
+                  <div
+                    key={goal.id}
+                    className="p-3.5 rounded-lg border bg-slate-50/50 border-slate-200/80 dark:bg-zinc-950/50 dark:border-white/[0.06]"
+                  >
+                    <div className="flex items-center justify-between text-sm font-medium mb-2 text-slate-900 dark:text-zinc-100">
                       <span className="truncate">{goal.title}</span>
-                      <span className="font-bold text-indigo-600 dark:text-indigo-400 font-tnum tabular-nums shrink-0">{goal.pct}%</span>
+                      <span className="font-semibold text-slate-900 dark:text-zinc-100 font-tnum tabular-nums shrink-0 ml-2">
+                        {goal.pct}%
+                      </span>
                     </div>
 
                     {/* Trilha da barra */}
-                    <div className="w-full bg-slate-100 dark:bg-slate-700/40 rounded-full h-2 mb-3 overflow-hidden">
+                    <div className="w-full bg-slate-200/80 dark:bg-zinc-800 rounded-full h-1.5 mb-2.5 overflow-hidden">
                       <div
-                        className="bg-indigo-600 h-2 rounded-full transition-all duration-500"
+                        className={`h-1.5 rounded-full transition-all duration-500 ${
+                          goal.pct >= 100 ? "bg-emerald-500" : "bg-zinc-900 dark:bg-zinc-100"
+                        }`}
                         style={{ width: `${Math.min(100, goal.pct)}%` }}
                       />
                     </div>
 
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500 dark:text-slate-400 font-tnum tabular-nums">{brl(goal.acumulado)} acumulados</span>
+                      <span className="text-slate-500 dark:text-zinc-400 font-tnum tabular-nums">
+                        {brl(goal.acumulado)} acumulados
+                      </span>
                       <button
                         onClick={() => { setSelectedGoalId(goal.id); setAporteModalOpen(true); }}
-                        className="font-semibold text-emerald-600 hover:text-emerald-700 bg-emerald-50 border border-emerald-100 dark:bg-transparent dark:border-none dark:text-emerald-400 dark:hover:text-emerald-300 px-2 py-0.5 rounded cursor-pointer transition-colors"
+                        className="font-medium text-slate-700 hover:text-slate-950 bg-white border border-slate-200 hover:bg-slate-50 dark:bg-zinc-900 dark:border-white/[0.1] dark:text-zinc-200 dark:hover:bg-zinc-800 px-2.5 py-1 rounded-md cursor-pointer transition-colors"
                       >
                         + Aporte
                       </button>
@@ -1200,36 +1218,48 @@ export function DashboardOverview() {
 
       {/* Modal 2: Nova Receita */}
       {revenueModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-3 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 w-[95%] sm:w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white animate-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white">Lançar Nova Receita</h3>
-              <button onClick={() => setRevenueModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+        <div
+          onClick={() => !savingRev && setRevenueModalOpen(false)}
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-xl border border-slate-200 dark:border-white/[0.1] text-slate-900 dark:text-zinc-100 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150"
+          >
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                Lançar nova receita
+              </h3>
+              <button
+                onClick={() => setRevenueModalOpen(false)}
+                className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleRevenueSubmit} className="flex flex-col gap-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Descrição *</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Descrição</label>
                   <input
                     required
                     type="text"
                     value={revDesc}
                     onChange={e => handleRevDescChange(e.target.value)}
-                    placeholder="Ex: Salário Empresa, Rendimentos..."
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-4 py-2.5 text-xs font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-indigo-500"
+                    placeholder="Ex: Salário, Rendimentos..."
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Categoria</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Categoria</label>
                   <select
                     value={revCategory}
                     onChange={e => handleRevCategoryChange(e.target.value)}
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-4 py-2.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 cursor-pointer"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                   >
                     {["Salário", "Investimentos", "Freelance", "Bônus / PLR", "Benefícios / VR", "Reembolso", "Outros"].map(c => (
-                      <option key={c} value={c} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">{c}</option>
+                      <option key={c} value={c}>{c}</option>
                     ))}
                   </select>
                 </div>
@@ -1237,7 +1267,7 @@ export function DashboardOverview() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Valor (R$) *</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Valor (R$)</label>
                   <input
                     required
                     type="number"
@@ -1245,27 +1275,27 @@ export function DashboardOverview() {
                     step="0.01"
                     value={revAmount}
                     onChange={e => setRevAmount(e.target.value === "" ? "" : Number(e.target.value))}
-                    placeholder="0.00"
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-4 py-2.5 text-xs font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-indigo-500"
+                    placeholder="0,00"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Data de Recebimento *</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data de recebimento</label>
                   <input
                     required
                     type="date"
                     value={revDate}
                     onChange={e => handleRevDateChange(e.target.value)}
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-4 py-2.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
                 </div>
               </div>
 
               {/* Seletor de Competência */}
-              <div className="flex flex-col gap-2 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center justify-between">
-                  <span>Mês de Competência / Referência</span>
-                  <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold normal-case">(Regime de Competência)</span>
+              <div className="flex flex-col gap-2 p-3.5 rounded-lg bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08]">
+                <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 flex items-center justify-between">
+                  <span>Mês de competência</span>
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500">Referência</span>
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <select
@@ -1274,13 +1304,13 @@ export function DashboardOverview() {
                       setRevCompetenceMonth(Number(e.target.value));
                       setRevCompetenceSuggested(false);
                     }}
-                    className="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white cursor-pointer"
+                    className="w-full rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 cursor-pointer"
                   >
                     {[
                       "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
                       "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
                     ].map((m, idx) => (
-                      <option key={idx + 1} value={idx + 1} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">{m}</option>
+                      <option key={idx + 1} value={idx + 1}>{m}</option>
                     ))}
                   </select>
                   <select
@@ -1289,63 +1319,75 @@ export function DashboardOverview() {
                       setRevCompetenceYear(Number(e.target.value));
                       setRevCompetenceSuggested(false);
                     }}
-                    className="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white cursor-pointer"
+                    className="w-full rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium tabular-nums text-slate-900 dark:text-zinc-100 cursor-pointer"
                   >
                     {[2024, 2025, 2026, 2027, 2028, 2029, 2030].map(y => (
-                      <option key={y} value={y} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">{y}</option>
+                      <option key={y} value={y}>{y}</option>
                     ))}
                   </select>
                 </div>
                 {revCompetenceSuggested && (
-                  <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold animate-in fade-in">
-                    <span>💡 Salário do 5º dia útil / início do mês: competência sugerida para o mês trabalhado anterior.</span>
+                  <div className="flex items-center gap-1.5 px-2.5 py-2 rounded-md bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium">
+                    <span>Salário no início do mês: competência sugerida para o mês trabalhado anterior.</span>
                   </div>
                 )}
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium leading-tight">
-                  Mês/ano a que a receita pertence no balanço (ex: Salário trabalhado em Agosto e recebido em Setembro confronta com as despesas de Agosto).
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400 leading-relaxed">
+                  Mês/ano a que a receita pertence no balanço (ex: salário de agosto recebido em setembro).
                 </p>
               </div>
 
               {/* Conta de Destino */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                  Conta de Destino *
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                  Conta de destino
                 </label>
                 <select
                   required
                   value={revWalletId}
                   onChange={(e) => setRevWalletId(e.target.value)}
-                  className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-4 py-2.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 cursor-pointer"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                 >
-                  <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
+                  <option value="" disabled>
                     Selecione a conta de destino...
                   </option>
-                    <optgroup label="Contas Bancárias" className="bg-white dark:bg-slate-900 font-bold text-slate-700 dark:text-slate-300">
+                  <optgroup label="Contas Bancárias">
+                    {dashboardWallets
+                      .filter((w) => w.walletType !== "CREDIT_CARD" && (w as any).tipo !== "CREDITO" && w.walletType !== "TICKET" && w.walletType !== "BENEFICIO")
+                      .map((conta) => (
+                        <option key={conta.id} value={conta.id}>
+                          {conta.bankName || conta.title} - Saldo: {brl(conta.saldoCalculado ?? conta.currentTotal ?? conta.currentBalance ?? 0)}
+                        </option>
+                      ))}
+                  </optgroup>
+                  {dashboardWallets.some((w) => w.walletType === "TICKET" || w.walletType === "BENEFICIO") && (
+                    <optgroup label="Tickets / Benefícios">
                       {dashboardWallets
-                        .filter((w) => w.walletType !== "CREDIT_CARD" && (w as any).tipo !== "CREDITO" && w.walletType !== "TICKET" && w.walletType !== "BENEFICIO")
-                        .map((conta) => (
-                          <option key={conta.id} value={conta.id} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-normal">
-                            {conta.bankName || conta.title} - Saldo: {brl(conta.saldoCalculado ?? conta.currentTotal ?? conta.currentBalance ?? 0)}
+                        .filter((w) => w.walletType === "TICKET" || w.walletType === "BENEFICIO")
+                        .map((ticket) => (
+                          <option key={ticket.id} value={ticket.id}>
+                            {ticket.bankName || ticket.title} - Saldo: {brl(ticket.saldoCalculado ?? ticket.currentTotal ?? ticket.currentBalance ?? 0)}
                           </option>
                         ))}
                     </optgroup>
-                    {dashboardWallets.some((w) => w.walletType === "TICKET" || w.walletType === "BENEFICIO") && (
-                      <optgroup label="Tickets / Benefícios" className="bg-white dark:bg-slate-900 font-bold text-slate-700 dark:text-slate-300">
-                        {dashboardWallets
-                          .filter((w) => w.walletType === "TICKET" || w.walletType === "BENEFICIO")
-                          .map((ticket) => (
-                            <option key={ticket.id} value={ticket.id} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-normal">
-                              {ticket.bankName || ticket.title} - Saldo: {brl(ticket.saldoCalculado ?? ticket.currentTotal ?? ticket.currentBalance ?? 0)}
-                            </option>
-                          ))}
-                      </optgroup>
-                    )}
+                  )}
                 </select>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <button type="button" onClick={() => setRevenueModalOpen(false)} className="px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer">Cancelar</button>
-                <button type="submit" disabled={savingRev} className="px-5 py-2 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-lg shadow-emerald-600/30 cursor-pointer">Salvar Receita</button>
+              <div className="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={() => setRevenueModalOpen(false)}
+                  className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingRev}
+                  className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {savingRev ? "Salvando..." : "Salvar receita"}
+                </button>
               </div>
             </form>
           </div>
@@ -1354,17 +1396,29 @@ export function DashboardOverview() {
 
       {/* Modal 3: Fazer Aporte em Meta */}
       {aporteModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-3 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 w-[95%] sm:w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white animate-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white">Efetuar Aporte em Meta</h3>
-              <button onClick={() => setAporteModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+        <div
+          onClick={() => !savingAporte && setAporteModalOpen(false)}
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-xl border border-slate-200 dark:border-white/[0.1] text-slate-900 dark:text-zinc-100 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150"
+          >
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                Efetuar aporte em meta
+              </h3>
+              <button
+                onClick={() => setAporteModalOpen(false)}
+                className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleAporteSubmit} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Valor do Aporte (R$)</label>
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Valor do aporte (R$)</label>
                 <input
                   required
                   type="number"
@@ -1372,13 +1426,25 @@ export function DashboardOverview() {
                   step="0.01"
                   value={aporteAmount}
                   onChange={e => setAporteAmount(e.target.value === "" ? "" : Number(e.target.value))}
-                  placeholder="Ex: 500.00"
-                  className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-4 py-2.5 text-xs font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-indigo-500"
+                  placeholder="Ex: 500,00"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <button type="button" onClick={() => setAporteModalOpen(false)} className="px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer">Cancelar</button>
-                <button type="submit" disabled={savingAporte} className="px-5 py-2 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-lg shadow-indigo-600/30 cursor-pointer">Confirmar Aporte</button>
+              <div className="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={() => setAporteModalOpen(false)}
+                  className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingAporte}
+                  className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {savingAporte ? "Salvando..." : "Confirmar aporte"}
+                </button>
               </div>
             </form>
           </div>
@@ -1387,46 +1453,47 @@ export function DashboardOverview() {
 
       {/* Modal 4: Histórico Geral Consolidado */}
       {historyModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 z-50 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-[95%] sm:w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-slate-900 dark:text-white">
+        <div
+          onClick={() => setHistoryModalOpen(false)}
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl w-full max-w-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh] text-slate-900 dark:text-zinc-100 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150"
+          >
             {/* Header Modal */}
-            <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-                  <History className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-black text-slate-900 dark:text-white">
-                    Histórico Geral Consolidado
-                  </h2>
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Desempenho financeiro mês a mês de todas as transações cadastradas.
-                  </p>
-                </div>
+            <div className="flex items-start justify-between p-5 border-b border-slate-100 dark:border-white/[0.06]">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                  Histórico geral consolidado
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Desempenho financeiro mês a mês de todas as transações cadastradas.
+                </p>
               </div>
               <button
                 onClick={() => setHistoryModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors p-1 rounded-lg cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 transition-colors p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Body Modal — Tabela de Meses */}
             <div className="overflow-y-auto p-5 flex-1 space-y-4">
               {data.consolidatedHistory && data.consolidatedHistory.length > 0 ? (
-                <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-white/[0.08]">
                   <table className="w-full text-xs text-left">
                     <thead>
-                      <tr className="bg-slate-100/80 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 text-[10px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest">
+                      <tr className="bg-slate-50/80 dark:bg-zinc-950/60 border-b border-slate-200/80 dark:border-white/[0.06] text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
                         <th className="py-3 px-4">Mês / Ano</th>
                         <th className="py-3 px-4 text-right">Receitas</th>
                         <th className="py-3 px-4 text-right">Despesas</th>
-                        <th className="py-3 px-4 text-right">Balanço do Mês</th>
+                        <th className="py-3 px-4 text-right">Balanço</th>
                         <th className="py-3 px-4 text-center">Ação</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium text-slate-800 dark:text-slate-200">
+                    <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-slate-700 dark:text-zinc-300">
                       {data.consolidatedHistory.map((item: any) => {
                         const isPositive = item.balanco >= 0;
                         const isCurrent = item.month === selectedMonth && item.year === selectedYear;
@@ -1434,44 +1501,47 @@ export function DashboardOverview() {
                         return (
                           <tr
                             key={`${item.year}-${item.month}`}
-                            className={`hover:bg-slate-800/40 transition-colors ${
-                              isCurrent ? "bg-indigo-500/10" : ""
+                            className={`hover:bg-slate-50 dark:hover:bg-zinc-800/40 transition-colors ${
+                              isCurrent ? "bg-slate-50/80 dark:bg-zinc-800/60" : ""
                             }`}
                           >
-                            <td className="py-3.5 px-4 font-black text-white">
+                            <td className="py-3 px-4 font-medium text-slate-900 dark:text-zinc-100">
                               <div className="flex items-center gap-2">
                                 <span>{item.label}</span>
                                 {isCurrent && (
-                                  <span className="text-[9px] font-black uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-md">
-                                    Mês Ativo
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-900 dark:bg-zinc-100" />
+                                    Ativo
                                   </span>
                                 )}
                               </div>
                             </td>
-                            <td className="py-3.5 px-4 text-right font-black text-emerald-400 tabular-nums font-tnum">
+                            <td className="py-3 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums font-tnum">
                               {brl(item.receitas)}
                             </td>
-                            <td className="py-3.5 px-4 text-right font-black text-slate-300 tabular-nums font-tnum">
+                            <td className="py-3 px-4 text-right font-medium text-slate-700 dark:text-zinc-300 tabular-nums font-tnum">
                               {brl(item.gastos)}
                             </td>
-                            <td className="py-3.5 px-4 text-right tabular-nums font-tnum">
-                              <span className={`font-black px-2.5 py-1 rounded-full text-[11px] inline-block ${
-                                isPositive
-                                  ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                                  : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
-                              }`}>
-                                {isPositive ? `+ ${brl(item.balanco)}` : brl(item.balanco)}
+                            <td className="py-3 px-4 text-right tabular-nums font-tnum">
+                              <span
+                                className={`font-semibold ${
+                                  isPositive
+                                    ? "text-emerald-600 dark:text-emerald-400"
+                                    : "text-rose-600 dark:text-rose-400"
+                                }`}
+                              >
+                                {isPositive ? `+${brl(item.balanco)}` : brl(item.balanco)}
                               </span>
                             </td>
-                            <td className="py-3.5 px-4 text-center">
+                            <td className="py-3 px-4 text-center">
                               <button
                                 onClick={() => {
                                   setPeriod(item.month, item.year);
                                   setHistoryModalOpen(false);
                                 }}
-                                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-indigo-600 text-slate-300 hover:text-white font-black text-[11px] transition-all cursor-pointer inline-flex items-center gap-1"
+                                className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-medium text-[11px] transition-colors cursor-pointer inline-flex items-center gap-1"
                               >
-                                <span>Ver Mês</span>
+                                <span>Ver mês</span>
                                 <ChevronRight className="w-3 h-3" />
                               </button>
                             </td>
@@ -1482,18 +1552,18 @@ export function DashboardOverview() {
                   </table>
                 </div>
               ) : (
-                <div className="py-12 text-center text-slate-400 font-medium">
+                <div className="py-12 text-center text-xs text-slate-400 dark:text-zinc-500">
                   Nenhuma transação encontrada no histórico.
                 </div>
               )}
             </div>
 
             {/* Footer Modal */}
-            <div className="p-4 bg-slate-950/60 border-t border-slate-800 flex items-center justify-between text-xs font-bold text-slate-400">
+            <div className="px-5 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:pb-3.5 bg-slate-50/70 dark:bg-zinc-950/60 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
               <span>Total de {data.consolidatedHistory?.length || 0} mês(es) com registros</span>
               <button
                 onClick={() => setHistoryModalOpen(false)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl transition-colors cursor-pointer font-extrabold"
+                className="px-4 py-2 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 rounded-md transition-colors cursor-pointer font-medium"
               >
                 Fechar
               </button>
@@ -1624,54 +1694,49 @@ export function DashboardOverview() {
         return (
           <div
             onClick={() => !quickPaying && setQuickPayBill(null)}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
+              className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-2xl sm:rounded-xl max-w-md w-full shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150"
             >
               <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden" />
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
-                <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200/60 dark:border-emerald-500/25 shrink-0">
-                    <Check className="w-4 h-4 stroke-[3]" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-zinc-100 truncate">
-                      Pagar – {quickPayBill.descricao}
-                    </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-                      Baixa rápida direto do Dashboard
-                    </p>
-                  </div>
+              <div className="flex items-start justify-between pb-3.5 border-b border-slate-100 dark:border-white/[0.06] mb-4">
+                <div className="min-w-0 pr-2">
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight truncate">
+                    Pagar – {quickPayBill.descricao}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                    Baixa rápida direto do Dashboard
+                  </p>
                 </div>
                 <button
                   type="button"
                   disabled={quickPaying}
                   onClick={() => setQuickPayBill(null)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1 rounded-lg cursor-pointer"
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="bg-slate-50 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-white/[0.08] rounded-xl p-4 text-center mb-4">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 block mb-1">
-                  Valor da Conta
+              <div className="bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg p-4 text-center mb-4">
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400 block mb-1">
+                  Valor da conta
                 </span>
-                <span className="text-2xl font-bold text-slate-900 dark:text-zinc-100 tabular-nums">
+                <span className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-zinc-100 tabular-nums">
                   <CurrencyValue value={quickPayBill.valor} />
                 </span>
               </div>
 
               <div className="mb-5">
-                <label className="text-[11px] font-bold uppercase text-slate-600 dark:text-zinc-400 block mb-1.5">
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
                   De qual conta saiu o pagamento?
                 </label>
                 <select
                   value={quickPayWalletId || bankList[0]?.id || ""}
                   onChange={(e) => setQuickPayWalletId(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-3 rounded-xl text-sm font-medium focus:outline-none focus:border-emerald-500 cursor-pointer"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2.5 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                 >
                   {bankList.map((conta: any) => {
                     const bankName = conta.bankName || conta.title || "Conta";
@@ -1685,12 +1750,12 @@ export function DashboardOverview() {
                 </select>
               </div>
 
-              <div className="flex gap-2.5">
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
                 <button
                   type="button"
                   disabled={quickPaying}
                   onClick={() => setQuickPayBill(null)}
-                  className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] rounded-xl text-slate-700 dark:text-zinc-300 font-semibold hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors cursor-pointer text-xs"
+                  className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 rounded-md text-slate-700 dark:text-zinc-300 font-medium hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer text-xs"
                 >
                   Cancelar
                 </button>
@@ -1698,10 +1763,10 @@ export function DashboardOverview() {
                   type="button"
                   disabled={quickPaying || bankList.length === 0}
                   onClick={handleConfirmQuickPay}
-                  className="w-1/2 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50 shadow-sm text-xs flex items-center justify-center gap-1.5"
+                  className="w-1/2 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50 text-xs flex items-center justify-center gap-1.5"
                 >
-                  <Check className="w-4 h-4" strokeWidth={2.5} />
-                  <span>{quickPaying ? "Pagando..." : "Confirmar Pagamento"}</span>
+                  <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                  <span>{quickPaying ? "Pagando..." : "Confirmar pagamento"}</span>
                 </button>
               </div>
             </div>

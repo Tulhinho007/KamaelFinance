@@ -436,80 +436,79 @@ export default function ContaSimplesPage() {
   const bankStyle = getBankStyle(bankName);
 
   return (
-    <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 text-slate-900 dark:text-zinc-100">
+    <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-5 text-slate-900 dark:text-zinc-100">
       {/* ── VOLTAR ───────────────────────────────────────────────────────── */}
       <div>
         <Link
           href="/contas"
-          className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
+          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
         >
           ← Voltar para Contas
         </Link>
       </div>
 
-      {/* ── CARD ÚNICO: DADOS DA CONTA + SALDO ATUAL + AÇÃO ──────────────── */}
-      <div className="bg-white dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-white/[0.08] rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm shadow-slate-200/40 dark:shadow-lg dark:shadow-black/20">
-        <div className="flex items-center gap-4">
-          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-white font-extrabold text-xl tracking-wider shrink-0 shadow-sm ${bankStyle.iconBg}`}>
-            {bankStyle.initials}
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900 dark:text-zinc-100">
-                {bankName}
-              </h1>
-              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${bankStyle.badgeColor}`}>
-                CONTA CORRENTE
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 dark:text-zinc-400 mt-0.5">
-              Titular: {titular}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-6 self-end md:self-auto">
-          <div className="text-right">
-            <span className="text-xs font-semibold text-slate-400 dark:text-zinc-400 block uppercase tracking-wider">
-              Saldo Atual
-            </span>
-            <span className={`text-2xl font-bold tabular-nums ${saldoAtual >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-              <CurrencyValue value={saldoAtual} />
+      {/* ── CABEÇALHO LIMPO DA CONTA + AÇÃO PRIMÁRIA ─────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-zinc-100">
+              {bankName}
+            </h1>
+            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              Conta corrente
             </span>
           </div>
-
-          {/* Botão que abre o modal de ajuste */}
-          <button
-            type="button"
-            onClick={handleOpenModal}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm shadow-emerald-600/20 cursor-pointer"
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            <span>Ajustar Saldo</span>
-          </button>
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+            Titular: {titular}
+          </p>
         </div>
+
+        <button
+          type="button"
+          onClick={handleOpenModal}
+          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 transition-colors cursor-pointer self-start sm:self-auto"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5" />
+          <span>Ajustar saldo</span>
+        </button>
       </div>
 
-      {/* ── FILTRO SIMPLES POR ANO ────────────────────────────────────────── */}
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-bold text-slate-400 dark:text-zinc-400 uppercase tracking-wider mr-2">
-          Ano:
-        </span>
-        <div className="inline-flex rounded-xl bg-slate-100 dark:bg-zinc-900 p-1 border border-slate-200/80 dark:border-white/[0.08]">
-          {anosDisponiveis.map((a) => (
-            <button
-              key={a}
-              type="button"
-              onClick={() => setSelectedYear(a)}
-              className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
-                selectedYear === a
-                  ? "bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-2xs"
-                  : "text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-              }`}
-            >
-              {a}
-            </button>
-          ))}
+      {/* ── CARD DE SALDO ATUAL + FILTRO DE ANO ─────────────────────────── */}
+      <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span className="text-xs font-medium text-slate-500 dark:text-zinc-400 block">
+            Saldo atual
+          </span>
+          <span
+            className={`text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] tabular-nums mt-1 block leading-none ${
+              saldoAtual >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+            }`}
+          >
+            <CurrencyValue value={saldoAtual} />
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+            Ano
+          </span>
+          <div className="inline-flex rounded-md bg-slate-100 dark:bg-zinc-950 p-0.5 border border-slate-200 dark:border-white/[0.08]">
+            {anosDisponiveis.map((a) => (
+              <button
+                key={a}
+                type="button"
+                onClick={() => setSelectedYear(a)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-sm transition-colors cursor-pointer tabular-nums ${
+                  selectedYear === a
+                    ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 shadow-2xs"
+                    : "text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                }`}
+              >
+                {a}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
