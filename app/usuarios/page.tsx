@@ -404,101 +404,97 @@ export default function UsuariosPage() {
   };
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 md:p-8 max-w-7xl mx-auto space-y-6">
       {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Usuários e Permissões
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+            Usuários e permissões
           </h1>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">
-            {users.length} {users.length === 1 ? "USUÁRIO ENCONTRADO" : "USUÁRIOS ENCONTRADOS"}
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 tabular-nums">
+            {users.length} {users.length === 1 ? "usuário encontrado" : "usuários encontrados"}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Botão de Convidar Novo Usuário (Rola até convites) */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={handleScrollToInvites}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl shadow-sm shadow-indigo-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
+            className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs px-3.5 py-2 rounded-md flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
-            <Mail className="w-4 h-4" />
-            <span>Convidar por E-mail</span>
+            <Mail className="w-3.5 h-3.5" />
+            <span>Convidar / códigos</span>
           </button>
 
-          {/* Botão Cadastrar Direto */}
           <button
             onClick={handleOpenAdd}
-            className="bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-800 dark:text-slate-200 font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+            className="border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 font-medium text-xs px-3.5 py-2 rounded-md transition-colors cursor-pointer flex items-center gap-1.5"
             title="Cadastrar usuário manualmente sem convite"
           >
-            <UserPlus className="w-4 h-4 text-slate-500" />
-            <span>Cadastro Direto</span>
+            <UserPlus className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" />
+            <span>Cadastro direto</span>
           </button>
         </div>
       </div>
 
       {/* Barra de Busca e Filtro de Status */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-        {/* Campo de Pesquisa */}
         <div className="md:col-span-8 relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Pesquisar por nome ou email..."
+            placeholder="Pesquisar por nome ou e-mail..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-full pl-10 pr-4 py-2.5 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-sm"
+            className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md pl-9 pr-3 py-2 text-xs text-slate-800 dark:text-zinc-200 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
           />
         </div>
 
-        {/* Filtro de Status */}
-        <div className="md:col-span-4 relative">
-          <div className="flex items-center bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-full px-4 py-2.5 shadow-sm text-xs font-bold text-slate-500 uppercase tracking-wider">
-            <Filter className="w-3.5 h-3.5 text-slate-400 mr-2 shrink-0" />
-            <span className="mr-1 text-slate-400">STATUS:</span>
+        <div className="md:col-span-4">
+          <div className="flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md px-3 py-2 text-xs text-slate-500 dark:text-zinc-400">
+            <Filter className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 mr-2 shrink-0" />
+            <span className="mr-1.5 shrink-0">Status:</span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-transparent text-slate-800 dark:text-slate-200 font-bold focus:outline-none cursor-pointer w-full text-xs"
+              className="bg-transparent text-slate-800 dark:text-zinc-100 font-medium focus:outline-none cursor-pointer w-full text-xs"
             >
-              <option value="TODOS">TODOS</option>
-              <option value="ATIVO">ATIVO</option>
-              <option value="PENDENTE">PENDENTE</option>
-              <option value="INATIVO">INATIVO</option>
+              <option value="TODOS" className="bg-white dark:bg-zinc-900">Todos</option>
+              <option value="ATIVO" className="bg-white dark:bg-zinc-900">Ativo</option>
+              <option value="PENDENTE" className="bg-white dark:bg-zinc-900">Pendente</option>
+              <option value="INATIVO" className="bg-white dark:bg-zinc-900">Inativo</option>
             </select>
           </div>
         </div>
       </div>
 
       {/* 1. Visão Desktop: Tabela de Usuários */}
-      <div className="hidden md:block bg-white dark:bg-zinc-900/70 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] shadow-sm overflow-hidden">
+      <div className="hidden md:block bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/50 dark:bg-zinc-950/50 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                <th className="py-4 px-6">USUÁRIO</th>
-                <th className="py-4 px-4">TELEFONE</th>
-                <th className="py-4 px-4">STATUS</th>
-                <th className="py-4 px-4">CARGO</th>
-                <th className="py-4 px-4">CADASTRO</th>
-                <th className="py-4 px-6 text-center">AÇÕES</th>
+              <tr className="border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-zinc-950/50 text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
+                <th className="py-3 px-5">Usuário</th>
+                <th className="py-3 px-4">Telefone</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Cargo</th>
+                <th className="py-3 px-4">Cadastro</th>
+                <th className="py-3 px-5 text-right">Ações</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-xs">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
+                  <td colSpan={6} className="py-12 text-center text-slate-400 dark:text-zinc-500">
                     <div className="flex flex-col items-center justify-center gap-2">
-                      <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-                      <p className="text-xs font-medium">Carregando usuários...</p>
+                      <div className="w-5 h-5 border-2 border-slate-400 border-t-transparent rounded-full animate-spin" />
+                      <p className="text-xs">Carregando usuários...</p>
                     </div>
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400 font-medium">
+                  <td colSpan={6} className="py-12 text-center text-slate-400 dark:text-zinc-500">
                     Nenhum usuário encontrado.
                   </td>
                 </tr>
@@ -510,37 +506,37 @@ export default function UsuariosPage() {
                   return (
                     <tr
                       key={user.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                      className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors"
                     >
-                      {/* USUÁRIO (Avatar + Nome + E-mail) */}
-                      <td className="py-4 px-6">
+                      {/* USUÁRIO */}
+                      <td className="py-3.5 px-5">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-extrabold flex items-center justify-center text-xs shrink-0 shadow-sm">
+                          <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-zinc-200 font-semibold flex items-center justify-center text-xs shrink-0">
                             {getInitial(user.name)}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-bold text-slate-900 dark:text-white text-xs truncate flex items-center gap-1.5">
+                            <p className="font-semibold text-slate-900 dark:text-zinc-100 text-xs truncate flex items-center gap-1.5">
                               {user.name}
                               {user.id === currentUserId && (
-                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-extrabold border border-indigo-200/50">
-                                  Você
+                                <span className="text-[10px] font-medium text-slate-400 dark:text-zinc-500">
+                                  (Você)
                                 </span>
                               )}
                             </p>
-                            <p className="text-[10px] font-medium text-slate-400 lowercase tracking-tight truncate">
+                            <p className="text-[11px] text-slate-400 dark:text-zinc-500 lowercase truncate">
                               {user.email}
                             </p>
                           </div>
                         </div>
                       </td>
 
-                      {/* TELEFONE COM MÁSCARA */}
-                      <td className="py-4 px-4 font-semibold">
+                      {/* TELEFONE */}
+                      <td className="py-3.5 px-4">
                         <span
                           className={
                             phoneInfo.isPlaceholder
-                              ? "text-slate-400 italic text-[11px]"
-                              : "text-slate-700 dark:text-slate-300 font-semibold text-xs"
+                              ? "text-slate-400 dark:text-zinc-500 italic text-[11px]"
+                              : "text-slate-700 dark:text-zinc-300 font-medium text-xs tabular-nums"
                           }
                         >
                           {phoneInfo.formatted}
@@ -548,7 +544,7 @@ export default function UsuariosPage() {
                       </td>
 
                       {/* STATUS */}
-                      <td className="py-4 px-4">
+                      <td className="py-3.5 px-4">
                         {user.status === "ATIVO" ? (
                           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-zinc-200">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -567,30 +563,29 @@ export default function UsuariosPage() {
                         )}
                       </td>
 
-                      {/* CARGO (DESTAQUES VISUAIS ESTRUTURADOS) */}
-                      <td className="py-4 px-4">
+                      {/* CARGO */}
+                      <td className="py-3.5 px-4">
                         {user.role === "MASTER" ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800 uppercase tracking-wide shadow-2xs">
-                            <ShieldCheck className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
-                            MASTER
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-900 dark:text-zinc-100">
+                            <ShieldCheck className="w-3.5 h-3.5 text-slate-500 dark:text-zinc-400" />
+                            Master
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 uppercase tracking-wide">
-                            <User className="w-3 h-3 text-slate-400" />
-                            MEMBRO
+                          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400">
+                            <User className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
+                            Membro
                           </span>
                         )}
                       </td>
 
                       {/* CADASTRO */}
-                      <td className="py-4 px-4 font-bold text-slate-700 dark:text-slate-300">
+                      <td className="py-3.5 px-4 text-slate-600 dark:text-zinc-400 tabular-nums">
                         {formatDate(user.createdAt)}
                       </td>
 
-                      {/* AÇÕES COM PROTEÇÃO MASTER */}
-                      <td className="py-4 px-6">
-                        <div className="flex items-center justify-center gap-2">
-                          {/* Botão de Aprovar cadastro pendente */}
+                      {/* AÇÕES */}
+                      <td className="py-3.5 px-5">
+                        <div className="flex items-center justify-end gap-1.5">
                           {isMaster && user.status === "PENDENTE" && (
                             <button
                               onClick={() => handleApproveUser(user.id)}
@@ -603,7 +598,6 @@ export default function UsuariosPage() {
                             </button>
                           )}
 
-                          {/* Botão de Gerenciar (Exclusivo MASTER, exceto na própria conta) */}
                           {isMaster && user.id !== currentUserId && user.status === "ATIVO" && (
                             <button
                               onClick={() => {
@@ -611,36 +605,34 @@ export default function UsuariosPage() {
                                 setImpersonateError("");
                               }}
                               title={`Gerenciar conta de ${user.name}`}
-                              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 text-indigo-700 dark:text-indigo-300 font-bold text-[11px] transition-all cursor-pointer shadow-2xs border border-indigo-200/60 dark:border-indigo-800/60 group"
+                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 font-medium text-[11px] transition-colors cursor-pointer"
                             >
-                              <LogIn className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 group-hover:text-white transition-colors" />
+                              <LogIn className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" />
                               <span>Gerenciar</span>
                             </button>
                           )}
 
-                          {/* Botão de Editar */}
                           <button
                             onClick={() => handleOpenEdit(user)}
-                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-zinc-800 hover:bg-slate-900 hover:text-white dark:hover:bg-indigo-600 text-slate-700 dark:text-slate-300 font-bold text-[11px] transition-all cursor-pointer shadow-2xs"
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 font-medium text-[11px] transition-colors cursor-pointer"
                           >
-                            <Pencil className="w-3.5 h-3.5 text-indigo-500 hover:text-white" />
+                            <Pencil className="w-3 h-3 text-slate-400 dark:text-zinc-400" />
                             <span>Editar</span>
                           </button>
 
-                          {/* Botão de Excluir com Proteção do MASTER e Autoexclusão */}
                           {protectedUser ? (
                             <button
                               disabled
                               title="Usuário MASTER ou conta logada protegida contra autoexclusão"
-                              className="p-1.5 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-300 dark:text-slate-600 opacity-50 cursor-not-allowed"
+                              className="p-1.5 rounded-md text-slate-300 dark:text-zinc-700 opacity-50 cursor-not-allowed"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           ) : (
                             <button
                               onClick={() => setDeleteUserId(user.id)}
-                              title="Excluir Usuário"
-                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-500 hover:text-white transition-colors cursor-pointer shadow-2xs"
+                              title="Excluir usuário"
+                              className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -659,14 +651,14 @@ export default function UsuariosPage() {
       {/* 2. Visão Mobile: Cards de Usuários */}
       <div className="md:hidden space-y-3">
         {loading ? (
-          <div className="py-12 text-center text-slate-400">
+          <div className="py-12 text-center text-slate-400 dark:text-zinc-500">
             <div className="flex flex-col items-center justify-center gap-2">
-              <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-              <p className="text-xs font-medium">Carregando usuários...</p>
+              <div className="w-5 h-5 border-2 border-slate-400 border-t-transparent rounded-full animate-spin" />
+              <p className="text-xs">Carregando usuários...</p>
             </div>
           </div>
         ) : users.length === 0 ? (
-          <div className="bg-white dark:bg-zinc-900/70 p-8 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] text-center text-slate-400 text-xs">
+          <div className="bg-white dark:bg-zinc-900/70 p-8 rounded-lg border border-slate-200 dark:border-white/[0.08] text-center text-slate-400 dark:text-zinc-500 text-xs">
             Nenhum usuário encontrado.
           </div>
         ) : (
@@ -677,75 +669,75 @@ export default function UsuariosPage() {
             return (
               <div
                 key={user.id}
-                className="bg-white dark:bg-zinc-900/70 p-4 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-3"
+                className="bg-white dark:bg-zinc-900/70 p-4 rounded-lg border border-slate-200 dark:border-white/[0.08] space-y-3"
               >
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-extrabold flex items-center justify-center text-sm shrink-0 shadow-sm">
+                    <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-zinc-200 font-semibold flex items-center justify-center text-xs shrink-0">
                       {getInitial(user.name)}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-bold text-slate-900 dark:text-white text-sm truncate flex items-center gap-1.5">
+                      <p className="font-semibold text-slate-900 dark:text-zinc-100 text-sm truncate flex items-center gap-1.5">
                         {user.name}
                         {user.id === currentUserId && (
-                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-extrabold border border-indigo-200/50">
-                            Você
+                          <span className="text-[11px] font-normal text-slate-400 dark:text-zinc-500">
+                            (Você)
                           </span>
                         )}
                       </p>
-                      <p className="text-[11px] font-medium text-slate-400 lowercase tracking-tight truncate">
+                      <p className="text-xs text-slate-400 dark:text-zinc-500 lowercase truncate">
                         {user.email}
                       </p>
                     </div>
                   </div>
 
                   {user.status === "ATIVO" ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-zinc-200">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-zinc-200 shrink-0">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                       Ativo
                     </span>
                   ) : user.status === "PENDENTE" ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400 shrink-0">
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                       Pendente
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 shrink-0">
                       <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                       Inativo
                     </span>
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-zinc-900/80 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800/80 text-xs">
+                <div className="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-zinc-950/60 p-2.5 rounded-md border border-slate-200/80 dark:border-white/[0.06] text-xs">
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Telefone</span>
-                    <span className={phoneInfo.isPlaceholder ? "text-slate-400 italic text-[11px]" : "font-semibold text-slate-700 dark:text-slate-300"}>
+                    <span className="text-[11px] text-slate-400 dark:text-zinc-500 block">Telefone</span>
+                    <span className={phoneInfo.isPlaceholder ? "text-slate-400 dark:text-zinc-500 italic text-[11px]" : "font-medium text-slate-700 dark:text-zinc-300 tabular-nums"}>
                       {phoneInfo.formatted}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Cargo</span>
+                    <span className="text-[11px] text-slate-400 dark:text-zinc-500 block">Cargo</span>
                     {user.role === "MASTER" ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-indigo-600 dark:text-indigo-400">
-                        <ShieldCheck className="w-3 h-3" />
-                        MASTER
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-900 dark:text-zinc-100">
+                        <ShieldCheck className="w-3 h-3 text-slate-500 dark:text-zinc-400" />
+                        Master
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
-                        <User className="w-3 h-3 text-slate-400" />
-                        MEMBRO
+                      <span className="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-zinc-400">
+                        <User className="w-3 h-3 text-slate-400 dark:text-zinc-500" />
+                        Membro
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/[0.06]/80">
-                  <span className="text-[11px] font-medium text-slate-400">
-                    Cadastrado em {formatDate(user.createdAt)}
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                    {formatDate(user.createdAt)}
                   </span>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
                     {isMaster && user.status === "PENDENTE" && (
                       <button
                         onClick={() => handleApproveUser(user.id)}
@@ -764,25 +756,25 @@ export default function UsuariosPage() {
                           setImpersonateError("");
                         }}
                         title={`Gerenciar conta de ${user.name}`}
-                        className="min-h-[38px] px-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 text-indigo-700 dark:text-indigo-300 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer border border-indigo-200/60 dark:border-indigo-800/60"
+                        className="min-h-[36px] px-3 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 font-medium text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                       >
-                        <LogIn className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                        <LogIn className="w-3.5 h-3.5 text-slate-400" />
                         <span>Gerenciar</span>
                       </button>
                     )}
 
                     <button
                       onClick={() => handleOpenEdit(user)}
-                      className="min-h-[38px] px-3.5 rounded-xl bg-slate-100 dark:bg-zinc-800 hover:bg-slate-900 hover:text-white dark:hover:bg-indigo-600 text-slate-700 dark:text-slate-300 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[36px] px-3 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 font-medium text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Pencil className="w-3.5 h-3.5 text-indigo-500" />
+                      <Pencil className="w-3 h-3 text-slate-400" />
                       <span>Editar</span>
                     </button>
 
                     {!protectedUser && (
                       <button
                         onClick={() => setDeleteUserId(user.id)}
-                        className="min-w-[38px] min-h-[38px] flex items-center justify-center p-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-500 hover:text-white transition-colors cursor-pointer"
+                        className="min-w-[36px] min-h-[36px] flex items-center justify-center p-2 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
                         title="Excluir"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -796,35 +788,40 @@ export default function UsuariosPage() {
         )}
       </div>
 
-      {/* Modal Adicionar/Editar Usuário (Formato Bottom Sheet Mobile) */}
+      {/* Modal Adicionar/Editar Usuário */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-t-3xl sm:rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
-            {/* Header Modal */}
+        <div
+          onClick={() => setIsModalOpen(false)}
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl w-full max-w-md shadow-xl overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto"
+          >
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mt-3 sm:hidden shrink-0" />
             <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-white/[0.06]">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                {editingUser ? "Editar Usuário" : "Novo Usuário (Cadastro Direto)"}
+              <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                {editingUser ? "Editar usuário" : "Novo usuário (cadastro direto)"}
               </h2>
               <button
                 onClick={() => setIsModalOpen(false)}
                 aria-label="Fechar"
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Body Modal */}
-            <form onSubmit={handleSubmit} className="p-5 space-y-4">
+            <form onSubmit={handleSubmit} className="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5 space-y-4">
               {formError && (
-                <div className="bg-rose-50 border border-rose-200 text-rose-600 text-xs rounded-lg p-3 font-medium">
+                <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs rounded-md p-3 font-medium">
                   {formError}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  Nome Completo *
+                <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400 mb-1.5">
+                  Nome completo
                 </label>
                 <input
                   type="text"
@@ -832,13 +829,13 @@ export default function UsuariosPage() {
                   placeholder="Ex: Victtor Gabriel"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] rounded-md px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  E-mail *
+                <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400 mb-1.5">
+                  E-mail
                 </label>
                 <input
                   type="email"
@@ -846,12 +843,12 @@ export default function UsuariosPage() {
                   placeholder="exemplo@gmail.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] rounded-md px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400 mb-1.5">
                   Telefone (com DDD)
                 </label>
                 <input
@@ -861,27 +858,27 @@ export default function UsuariosPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, phone: applyPhoneInputMask(e.target.value) })
                   }
-                  className="w-full bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] rounded-md px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400 mb-1.5">
                     Status
                   </label>
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-lg px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
+                    className="w-full bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] rounded-md px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none cursor-pointer"
                   >
-                    <option value="ATIVO">ATIVO</option>
-                    <option value="INATIVO">INATIVO</option>
+                    <option value="ATIVO">Ativo</option>
+                    <option value="INATIVO">Inativo</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400 mb-1.5">
                     Cargo
                   </label>
                   <select
@@ -892,56 +889,52 @@ export default function UsuariosPage() {
                         role: e.target.value as "MASTER" | "MEMBRO",
                       })
                     }
-                    className="w-full bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-lg px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
+                    className="w-full bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] rounded-md px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none cursor-pointer"
                   >
-                    <option value="MEMBRO">MEMBRO</option>
-                    <option value="MASTER">MASTER</option>
+                    <option value="MEMBRO">Membro</option>
+                    <option value="MASTER">Master</option>
                   </select>
                 </div>
               </div>
 
-              {/* Campo Senha */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  {editingUser ? "Nova Senha" : "Senha Inicial"}
+                <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400 mb-1.5">
+                  {editingUser ? "Nova senha" : "Senha inicial"}
                   {editingUser && (
-                    <span className="text-slate-400 font-normal normal-case ml-1">
-                      (deixe em branco para não alterar)
+                    <span className="text-slate-400 dark:text-zinc-500 font-normal ml-1">
+                      (deixe em branco para manter)
                     </span>
                   )}
                 </label>
-                <div className="relative">
-                  <input
-                    type="password"
-                    placeholder={editingUser ? "••••••••  (opcional)" : "Mínimo 6 caracteres"}
-                    value={formData.newPassword || ""}
-                    onChange={(e) => setFormData({ ...formData, newPassword: e.target.value })}
-                    minLength={formData.newPassword ? 6 : undefined}
-                    className="w-full bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                  />
-                </div>
+                <input
+                  type="password"
+                  placeholder={editingUser ? "••••••••  (opcional)" : "Mínimo 6 caracteres"}
+                  value={formData.newPassword || ""}
+                  onChange={(e) => setFormData({ ...formData, newPassword: e.target.value })}
+                  minLength={formData.newPassword ? 6 : undefined}
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] rounded-md px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
+                />
                 {editingUser && (
-                  <p className="text-[10px] text-slate-400 mt-1">
-                    ⚠️ Redefinir a senha atualizará o acesso do usuário.
+                  <p className="text-[11px] text-slate-400 dark:text-zinc-500 mt-1">
+                    Redefinir a senha atualizará o acesso do usuário imediatamente.
                   </p>
                 )}
               </div>
 
-              {/* Botões do Modal com Touch Targets amplos */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+              <div className="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-medium text-slate-700 dark:text-zinc-300 transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="min-h-[40px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                  className="flex-1 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs py-2.5 rounded-md transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {isPending ? "Salvando..." : editingUser ? "Salvar Alterações" : "Criar Usuário"}
+                  {isPending ? "Salvando..." : editingUser ? "Salvar alterações" : "Criar usuário"}
                 </button>
               </div>
             </form>
@@ -949,42 +942,47 @@ export default function UsuariosPage() {
         </div>
       )}
 
-      {/* Modal Confirmar Exclusão (Formato Bottom Sheet Mobile) */}
+      {/* Modal Confirmar Exclusão */}
       {deleteUserId && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-t-3xl sm:rounded-2xl w-full max-w-sm p-5 sm:p-6 shadow-2xl space-y-4 animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-150">
-            <div className="flex items-center gap-3 text-rose-600">
-              <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200/50">
-                <ShieldAlert className="w-5 h-5" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Excluir Usuário?
+        <div
+          onClick={() => { setDeleteUserId(null); setDeleteError(""); }}
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl w-full max-w-sm p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-xl space-y-4 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150"
+          >
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
+                Excluir usuário?
               </h3>
             </div>
-            <p className="text-xs text-slate-500 font-medium">
+            <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
               Esta ação removerá permanentemente o usuário e seus vínculos de acesso do sistema.
             </p>
 
             {deleteError && (
-              <div className="bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold p-3 rounded-lg">
+              <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-medium p-3 rounded-md">
                 {deleteError}
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
               <button
                 onClick={() => {
                   setDeleteUserId(null);
                   setDeleteError("");
                 }}
-                className="px-4 py-2 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-medium text-slate-700 dark:text-zinc-300 transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleDeleteConfirm}
                 disabled={isPending}
-                className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-4 py-2 rounded-lg shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs py-2.5 rounded-md transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isPending ? "Excluindo..." : "Excluir"}
               </button>
@@ -995,50 +993,52 @@ export default function UsuariosPage() {
 
       {/* Modal de Confirmação para Gerenciar Conta (Exclusivo MASTER) */}
       {impersonatingTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
-                <LogIn className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                  Gerenciar Conta de Usuário
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Acesso administrativo MASTER direto
-                </p>
-              </div>
+        <div
+          onClick={() => { if (!impersonatingLoading) { setImpersonatingTarget(null); setImpersonateError(""); } }}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] p-0 sm:p-4 animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl w-full max-w-md p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-xl space-y-4 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150"
+          >
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto sm:hidden" />
+            <div>
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                Gerenciar conta de usuário
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                Acesso administrativo Master direto
+              </p>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/[0.08] text-xs space-y-2">
+            <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] text-xs space-y-2">
               <div className="flex justify-between items-center">
-                <span className="text-slate-500 font-medium">Usuário:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{impersonatingTarget.name}</span>
+                <span className="text-slate-500 dark:text-zinc-400">Usuário:</span>
+                <span className="font-semibold text-slate-900 dark:text-zinc-100">{impersonatingTarget.name}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-slate-500 font-medium">E-mail:</span>
-                <span className="font-semibold text-slate-700 dark:text-slate-300">{impersonatingTarget.email}</span>
+                <span className="text-slate-500 dark:text-zinc-400">E-mail:</span>
+                <span className="text-slate-700 dark:text-zinc-300">{impersonatingTarget.email}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-slate-500 font-medium">Cargo:</span>
-                <span className="font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider text-[11px]">
-                  {impersonatingTarget.role}
+                <span className="text-slate-500 dark:text-zinc-400">Cargo:</span>
+                <span className="font-medium text-slate-900 dark:text-zinc-100">
+                  {impersonatingTarget.role === "MASTER" ? "Master" : "Membro"}
                 </span>
               </div>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Você entrará na visão completa deste usuário. Poderá navegar pelo Dashboard, Extrato, Cartões, Contas e realizar lançamentos ou alterações em nome dele, sem precisar da senha.
+            <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
+              Você entrará na visão completa deste usuário e poderá navegar pelo Dashboard, Cartões, Contas e realizar lançamentos sem precisar da senha.
             </p>
 
             {impersonateError && (
-              <div className="p-3 rounded-lg bg-rose-50 text-rose-600 text-xs font-semibold">
+              <div className="p-3 rounded-md bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-medium">
                 {impersonateError}
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2.5 pt-2">
+            <div className="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
               <button
                 type="button"
                 onClick={() => {
@@ -1046,7 +1046,7 @@ export default function UsuariosPage() {
                   setImpersonateError("");
                 }}
                 disabled={impersonatingLoading}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-medium text-slate-700 dark:text-zinc-300 transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1054,10 +1054,10 @@ export default function UsuariosPage() {
                 type="button"
                 onClick={handleExecuteImpersonate}
                 disabled={impersonatingLoading}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition-all shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="flex-1 py-2.5 rounded-md text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>{impersonatingLoading ? "Entrando..." : "Acessar Conta Agora"}</span>
+                <span>{impersonatingLoading ? "Entrando..." : "Acessar conta"}</span>
               </button>
             </div>
           </div>

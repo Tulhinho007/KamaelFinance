@@ -39,19 +39,14 @@ export default async function AnotacoesPage({ searchParams }: PageProps) {
   const anosDisponiveis = [anoAtual - 1, anoAtual, anoAtual + 1];
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-w-[1600px] mx-auto space-y-6 text-slate-900 dark:text-slate-100">
+    <div className="p-4 sm:p-6 md:p-8 max-w-[1600px] mx-auto space-y-6 text-slate-900 dark:text-zinc-100">
       {/* ── CABEÇALHO DA PÁGINA ───────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-              Anotações Financeiras
-            </h1>
-            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60 uppercase tracking-wider">
-              ANO {anoSelecionado}
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-50 tracking-tight">
+            Anotações financeiras
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
             Estratégias de corte de custos, planejamento anual, regras de gastos e registros de decisões financeiras.
           </p>
         </div>

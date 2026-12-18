@@ -336,35 +336,30 @@ export default function ConfiguracoesPage() {
   };
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in duration-300">
+    <div className="p-4 sm:p-6 md:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
       
       {/* ── HEADER ───────────────────────────────────────────────────────────── */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/80 pb-6">
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 dark:border-white/[0.08] pb-5">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-indigo-50 text-indigo-600 px-3 py-1 text-[10px] font-bold tracking-widest uppercase border border-indigo-100">
-              Enterprise Control
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight mt-2">
-            Configurações do Sistema
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+            Configurações do sistema
           </h1>
-          <p className="text-xs font-medium text-slate-500 mt-1">
-            Gerencie seu perfil, preferências de exibição, categorias e relatórios.
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+            Gerencie seu perfil, preferências de exibição, categorias e exportação de dados.
           </p>
         </div>
       </header>
 
       {/* ── CONTEÚDO COM NAVEGAÇÃO LATERAL DE ABAS ──────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
         {/* Sidebar Interna de Abas (3 colunas) */}
-        <nav className="lg:col-span-3 bg-white rounded-2xl border border-slate-200/80 p-2 shadow-sm flex flex-col gap-1">
+        <nav className="lg:col-span-3 bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-1.5 flex flex-row lg:flex-col gap-1 overflow-x-auto">
           {[
-            { id: "profile", label: "Perfil & Conta", icon: User, desc: "Dados e senha" },
-            { id: "preferences", label: "Preferências Globais", icon: Settings, desc: "Tema e privacidade" },
+            { id: "profile", label: "Perfil e conta", icon: User, desc: "Dados e senha" },
+            { id: "preferences", label: "Preferências", icon: Settings, desc: "Tema e aparência" },
             { id: "categories", label: "Categorias", icon: Tag, desc: "Gestão de despesas" },
-            { id: "export", label: "Dados & Exportação", icon: Download, desc: "CSV e PDF" },
+            { id: "export", label: "Exportação", icon: Download, desc: "CSV e PDF" },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -372,18 +367,16 @@ export default function ConfiguracoesPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`w-full flex items-start gap-3.5 p-3.5 rounded-xl text-left transition-all cursor-pointer ${
+                className={`shrink-0 lg:w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-left transition-colors cursor-pointer ${
                   active
-                    ? "bg-slate-900 text-white shadow-sm font-semibold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    ? "bg-slate-100 dark:bg-zinc-800 text-slate-950 dark:text-zinc-100 font-medium"
+                    : "text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-slate-900 dark:hover:text-zinc-200"
                 }`}
               >
-                <div className={`p-2 rounded-lg ${active ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-500"}`}>
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold leading-tight">{tab.label}</p>
-                  <p className={`text-[10px] mt-0.5 font-medium ${active ? "text-slate-400" : "text-slate-400"}`}>
+                <Icon className={`w-4 h-4 shrink-0 ${active ? "text-slate-900 dark:text-zinc-100" : "text-slate-400 dark:text-zinc-500"}`} />
+                <div className="min-w-0">
+                  <p className="text-xs font-medium leading-tight whitespace-nowrap">{tab.label}</p>
+                  <p className="hidden lg:block text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5">
                     {tab.desc}
                   </p>
                 </div>
@@ -395,72 +388,69 @@ export default function ConfiguracoesPage() {
         {/* Área Principal de Conteúdo da Aba (9 colunas) */}
         <main className="lg:col-span-9">
           
-          {/* ── ABA 1: PERFIL & CONTA (2 CARDS INDEPENDENTES) ──────────────── */}
+          {/* ── ABA 1: PERFIL & CONTA ──────────────── */}
           {activeTab === "profile" && (
-            <div className="space-y-6 animate-in fade-in duration-200">
+            <div className="space-y-5 animate-in fade-in duration-200">
               
               {/* CARD 1: DADOS DO USUÁRIO & FOTO DE PERFIL */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-6">
-                <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      <User className="w-4 h-4 text-indigo-600" />
-                      Dados do Usuário
-                    </h3>
-                    <p className="text-xs font-medium text-slate-500 mt-0.5">
-                      Informações de identidade e exibição no sistema.
-                    </p>
-                  </div>
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-5">
+                <div className="border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                    Dados do usuário
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                    Informações de identidade e exibição no sistema.
+                  </p>
                 </div>
 
                 {dataSuccess && (
-                  <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-xs font-semibold flex items-center gap-2 animate-in fade-in">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Dados do usuário atualizados com sucesso!</span>
+                  <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 px-3.5 py-2.5 rounded-md text-xs font-medium flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>Dados do usuário atualizados com sucesso.</span>
                   </div>
                 )}
 
                 {dataError && (
-                  <div className="bg-rose-50 border border-rose-200 text-rose-600 px-4 py-3 rounded-xl text-xs font-semibold flex items-center gap-2 animate-in fade-in">
-                    <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+                  <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 px-3.5 py-2.5 rounded-md text-xs font-medium flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span>{dataError}</span>
                   </div>
                 )}
 
-                <form onSubmit={handleSaveUserData} className="space-y-6">
-                  {/* Seção de Avatar / Foto de Perfil */}
-                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-5 rounded-2xl border border-slate-200/80 bg-slate-50 dark:border-white/[0.08] dark:bg-zinc-900/70">
+                <form onSubmit={handleSaveUserData} className="space-y-5">
+                  {/* Seção de Avatar */}
+                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-4 rounded-lg border border-slate-200/80 bg-slate-50/70 dark:border-white/[0.08] dark:bg-zinc-950/50">
                     <div className="relative group shrink-0">
                       {userAvatar ? (
                         <img
                           src={userAvatar}
-                          alt="Foto de Perfil"
-                          className="w-20 h-20 rounded-full object-cover border-2 border-indigo-500 shadow-md"
+                          alt="Foto de perfil"
+                          className="w-16 h-16 rounded-full object-cover border border-slate-200 dark:border-white/[0.14]"
                         />
                       ) : (
-                        <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-500 text-white font-black text-xl flex items-center justify-center shadow-md border-2 border-white">
+                        <div className="w-16 h-16 rounded-full bg-slate-200 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 font-semibold text-lg flex items-center justify-center border border-slate-300/60 dark:border-white/[0.1]">
                           {getInitials(userName)}
                         </div>
                       )}
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        title="Alterar Imagem"
-                        className="absolute bottom-0 right-0 p-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full shadow-md transition-colors cursor-pointer"
+                        title="Alterar imagem"
+                        className="absolute -bottom-0.5 -right-0.5 p-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-full transition-colors cursor-pointer"
                       >
-                        <Camera className="w-3.5 h-3.5" />
+                        <Camera className="w-3 h-3" />
                       </button>
                     </div>
 
                     <div className="flex-1 text-center sm:text-left space-y-2">
                       <div>
-                        <h4 className="text-xs font-bold text-slate-800 dark:text-white">Foto de Perfil</h4>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          Formatos aceitos: JPG, PNG ou GIF. Tamanho máximo recomendado: 2MB.
+                        <h4 className="text-xs font-semibold text-slate-900 dark:text-zinc-100">Foto de perfil</h4>
+                        <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
+                          Formatos aceitos: JPG, PNG ou GIF (máximo 2MB).
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5">
                         <input
                           ref={fileInputRef}
                           type="file"
@@ -471,16 +461,16 @@ export default function ConfiguracoesPage() {
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="px-3 py-1.5 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                          className="px-3 py-1.5 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5"
                         >
-                          <ImageIcon className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                          <span>Alterar Foto</span>
+                          <ImageIcon className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" />
+                          <span>Alterar foto</span>
                         </button>
                         {userAvatar && (
                           <button
                             type="button"
                             onClick={handleRemoveAvatar}
-                            className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+                            className="px-3 py-1.5 border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span>Remover</span>
@@ -493,138 +483,134 @@ export default function ConfiguracoesPage() {
                   {/* Inputs Nome e E-mail */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                        Nome Completo *
+                      <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                        Nome completo
                       </label>
                       <input
                         type="text"
                         required
                         value={userName}
                         onChange={(e) => setUserName(e.target.value)}
-                        className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                        className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                         placeholder="Seu nome"
                       />
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                        Endereço de E-mail *
+                      <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                        Endereço de e-mail
                       </label>
                       <input
                         type="email"
                         required
                         value={userEmail}
                         onChange={(e) => setUserEmail(e.target.value)}
-                        className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                        className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                         placeholder="seu.email@dominio.com"
                       />
                     </div>
                   </div>
 
-                  <div className="flex justify-end pt-2">
+                  <div className="flex justify-end pt-2 border-t border-slate-100 dark:border-white/[0.06]">
                     <button
                       type="submit"
                       disabled={dataSaving}
-                      className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm shadow-indigo-600/20 transition-all cursor-pointer disabled:opacity-60"
+                      className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-4 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer disabled:opacity-50"
                     >
-                      <Save className="w-4 h-4" />
-                      {dataSaving ? "SALVANDO..." : "SALVAR DADOS"}
+                      <Save className="w-3.5 h-3.5" />
+                      {dataSaving ? "Salvando..." : "Salvar dados"}
                     </button>
                   </div>
                 </form>
               </div>
 
               {/* CARD 2: SEGURANÇA & SENHA */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-6">
-                <div className="border-b border-slate-100 pb-3">
-                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <Lock className="w-4 h-4 text-indigo-600" />
-                    Segurança & Senha
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-5">
+                <div className="border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                    Segurança e senha
                   </h3>
-                  <p className="text-xs font-medium text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
                     Atualize suas credenciais de acesso de forma independente.
                   </p>
                 </div>
 
                 {passwordSuccess && (
-                  <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-xs font-semibold flex items-center gap-2 animate-in fade-in">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Senha atualizada com sucesso!</span>
+                  <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 px-3.5 py-2.5 rounded-md text-xs font-medium flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>Senha atualizada com sucesso.</span>
                   </div>
                 )}
 
                 {passwordError && (
-                  <div className="bg-rose-50 border border-rose-200 text-rose-600 px-4 py-3 rounded-xl text-xs font-semibold flex items-center gap-2 animate-in fade-in">
-                    <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+                  <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 px-3.5 py-2.5 rounded-md text-xs font-medium flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span>{passwordError}</span>
                   </div>
                 )}
 
                 <form onSubmit={handleUpdatePassword} className="space-y-5">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {/* Senha Atual */}
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                        Senha Atual
+                      <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                        Senha atual
                       </label>
                       <div className="relative">
                         <input
                           type={showCurrentPass ? "text" : "password"}
                           value={currentPassword}
                           onChange={(e) => setCurrentPassword(e.target.value)}
-                          className="w-full rounded-xl bg-slate-50 border border-slate-200 pl-3.5 pr-10 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                          className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] pl-3 pr-9 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                           placeholder="••••••••"
                         />
                         <button
                           type="button"
                           onClick={() => setShowCurrentPass(!showCurrentPass)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 transition-colors cursor-pointer"
                         >
                           {showCurrentPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
                       </div>
                     </div>
 
-                    {/* Nova Senha */}
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                        Nova Senha
+                      <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                        Nova senha
                       </label>
                       <div className="relative">
                         <input
                           type={showNewPass ? "text" : "password"}
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
-                          className="w-full rounded-xl bg-slate-50 border border-slate-200 pl-3.5 pr-10 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                          className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] pl-3 pr-9 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                           placeholder="Mínimo 8 caracteres"
                         />
                         <button
                           type="button"
                           onClick={() => setShowNewPass(!showNewPass)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 transition-colors cursor-pointer"
                         >
                           {showNewPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
                       </div>
                     </div>
 
-                    {/* Confirmar Nova Senha */}
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                        Confirmar Nova Senha
+                      <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                        Confirmar nova senha
                       </label>
                       <div className="relative">
                         <input
                           type={showConfirmPass ? "text" : "password"}
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
-                          className="w-full rounded-xl bg-slate-50 border border-slate-200 pl-3.5 pr-10 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                          className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] pl-3 pr-9 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                           placeholder="••••••••"
                         />
                         <button
                           type="button"
                           onClick={() => setShowConfirmPass(!showConfirmPass)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 transition-colors cursor-pointer"
                         >
                           {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
@@ -632,18 +618,17 @@ export default function ConfiguracoesPage() {
                     </div>
                   </div>
 
-                  {/* Validador de Força da Nova Senha em Tempo Real */}
+                  {/* Validador de Força da Nova Senha */}
                   {newPassword && (
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3 animate-in fade-in">
+                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] space-y-3">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-700">Força da Senha:</span>
-                        <span className={`font-black ${getStrengthLabel().color}`}>
+                        <span className="font-medium text-slate-700 dark:text-zinc-300">Força da senha:</span>
+                        <span className={`font-semibold ${getStrengthLabel().color}`}>
                           {getStrengthLabel().text}
                         </span>
                       </div>
 
-                      {/* Barra de Progresso */}
-                      <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden flex gap-1">
+                      <div className="w-full bg-slate-200 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden flex gap-1">
                         <div
                           className={`h-full transition-all duration-300 ${
                             passwordScore >= 1 ? getStrengthLabel().bg : "bg-transparent"
@@ -664,70 +649,31 @@ export default function ConfiguracoesPage() {
                         />
                       </div>
 
-                      {/* Checklist de Critérios */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
-                        <div
-                          className={`flex items-center gap-1.5 font-semibold ${
-                            passwordCriteria.minLength ? "text-emerald-600" : "text-slate-400"
-                          }`}
-                        >
-                          <div
-                            className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
-                              passwordCriteria.minLength
-                                ? "bg-emerald-100 text-emerald-700"
-                                : "bg-slate-200 text-slate-500"
-                            }`}
-                          >
-                            {passwordCriteria.minLength ? <Check className="w-2.5 h-2.5" /> : "•"}
-                          </div>
+                        <div className={`flex items-center gap-1.5 font-medium ${passwordCriteria.minLength ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-zinc-500"}`}>
+                          <Check className="w-3.5 h-3.5 shrink-0" />
                           <span>Mínimo 8 caracteres</span>
                         </div>
-
-                        <div
-                          className={`flex items-center gap-1.5 font-semibold ${
-                            passwordCriteria.hasNumber ? "text-emerald-600" : "text-slate-400"
-                          }`}
-                        >
-                          <div
-                            className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
-                              passwordCriteria.hasNumber
-                                ? "bg-emerald-100 text-emerald-700"
-                                : "bg-slate-200 text-slate-500"
-                            }`}
-                          >
-                            {passwordCriteria.hasNumber ? <Check className="w-2.5 h-2.5" /> : "•"}
-                          </div>
+                        <div className={`flex items-center gap-1.5 font-medium ${passwordCriteria.hasNumber ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-zinc-500"}`}>
+                          <Check className="w-3.5 h-3.5 shrink-0" />
                           <span>Contém números (0-9)</span>
                         </div>
-
-                        <div
-                          className={`flex items-center gap-1.5 font-semibold ${
-                            passwordCriteria.hasSpecialOrUpper ? "text-emerald-600" : "text-slate-400"
-                          }`}
-                        >
-                          <div
-                            className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
-                              passwordCriteria.hasSpecialOrUpper
-                                ? "bg-emerald-100 text-emerald-700"
-                                : "bg-slate-200 text-slate-500"
-                            }`}
-                          >
-                            {passwordCriteria.hasSpecialOrUpper ? <Check className="w-2.5 h-2.5" /> : "•"}
-                          </div>
+                        <div className={`flex items-center gap-1.5 font-medium ${passwordCriteria.hasSpecialOrUpper ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-zinc-500"}`}>
+                          <Check className="w-3.5 h-3.5 shrink-0" />
                           <span>Símbolos ou maiúsculas</span>
                         </div>
                       </div>
                     </div>
                   )}
 
-                  <div className="flex justify-end pt-2">
+                  <div className="flex justify-end pt-2 border-t border-slate-100 dark:border-white/[0.06]">
                     <button
                       type="submit"
                       disabled={passwordSaving || !newPassword}
-                      className="flex items-center gap-2 bg-slate-900 hover:bg-black text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                      className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-4 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer disabled:opacity-50"
                     >
-                      <Lock className="w-4 h-4 text-indigo-400" />
-                      {passwordSaving ? "ATUALIZANDO..." : "ATUALIZAR SENHA"}
+                      <Lock className="w-3.5 h-3.5" />
+                      {passwordSaving ? "Atualizando..." : "Atualizar senha"}
                     </button>
                   </div>
                 </form>
@@ -737,87 +683,84 @@ export default function ConfiguracoesPage() {
 
           {/* ── ABA 2: PREFERÊNCIAS GLOBAIS ─────────────────────────────────── */}
           {activeTab === "preferences" && (
-            <div className="space-y-6 animate-in fade-in duration-200">
-              
-              {/* Tema Escuro / Claro */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm flex items-center justify-between">
+            <div className="space-y-4 animate-in fade-in duration-200">
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 flex items-center justify-between gap-4">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    {theme === "dark" ? <Moon className="w-4 h-4 text-indigo-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
-                    Aparência da Plataforma
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
+                    {theme === "dark" ? <Moon className="w-4 h-4 text-zinc-400" /> : <Sun className="w-4 h-4 text-slate-500" />}
+                    Aparência da plataforma
                   </h3>
-                  <p className="text-xs font-medium text-slate-500 mt-1">
-                    Alternar entre Modo Escuro executivo e Modo Claro.
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                    Alternar entre Modo Escuro grafite neutro e Modo Claro.
                   </p>
                 </div>
 
                 <button
                   onClick={toggleTheme}
-                  className={`relative inline-flex h-7 w-13 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
-                    theme === "dark" ? "bg-indigo-600" : "bg-slate-300"
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none cursor-pointer shrink-0 ${
+                    theme === "dark" ? "bg-zinc-100" : "bg-slate-300"
                   }`}
                 >
                   <span
-                    className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
-                      theme === "dark" ? "translate-x-7" : "translate-x-1"
+                    className={`inline-block h-4 w-4 transform rounded-full transition-transform ${
+                      theme === "dark" ? "translate-x-6 bg-zinc-950" : "translate-x-1 bg-white"
                     }`}
                   />
                 </button>
               </div>
-
             </div>
           )}
 
           {/* ── ABA 3: CATEGORIAS DE DESPESAS ──────────────────────────────── */}
           {activeTab === "categories" && (
-            <div className="space-y-6 animate-in fade-in duration-200">
+            <div className="space-y-4 animate-in fade-in duration-200">
               
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm flex items-center justify-between">
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Categorias de Despesas</h3>
-                  <p className="text-xs font-medium text-slate-500 mt-0.5">
-                    Gerencie a lista de categorias e suas respectivas cores de identificação.
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">Categorias de despesas</h3>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                    Gerencie a lista de categorias e suas cores de identificação.
                   </p>
                 </div>
                 <button
                   onClick={openCategoryCreate}
-                  className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-3.5 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer self-start sm:self-auto"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Nova Categoria</span>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Nova categoria</span>
                 </button>
               </div>
 
               {catLoading ? (
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-xs font-semibold text-slate-400">
+                <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-12 text-center text-xs text-slate-400 dark:text-zinc-500">
                   Carregando categorias...
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                   {categories.map((cat) => (
                     <div
                       key={cat.id}
-                      className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow group"
+                      className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] px-4 py-3 flex items-center justify-between hover:border-slate-300 dark:hover:border-white/[0.16] transition-colors group"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <div
-                          className="w-4 h-4 rounded-full flex-shrink-0 shadow-xs"
+                          className="w-3 h-3 rounded-full shrink-0"
                           style={{ backgroundColor: cat.color }}
                         />
-                        <span className="text-xs font-bold text-slate-900">{cat.name}</span>
+                        <span className="text-xs font-medium text-slate-900 dark:text-zinc-100 truncate">{cat.name}</span>
                       </div>
 
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
                         <button
                           onClick={() => openCategoryEdit(cat)}
-                          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-indigo-600 transition-colors"
+                          className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
                           title="Editar"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteCategory(cat.id)}
-                          className="p-1.5 hover:bg-rose-50 rounded-lg text-slate-400 hover:text-rose-600 transition-colors"
+                          className="p-1.5 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
                           title="Excluir"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -833,16 +776,16 @@ export default function ConfiguracoesPage() {
 
           {/* ── ABA 4: DADOS & EXPORTAÇÃO ────────────────────────────────────── */}
           {activeTab === "export" && (
-            <div className="space-y-6 animate-in fade-in duration-200">
+            <div className="space-y-4 animate-in fade-in duration-200">
               
               {/* Exportar CSV */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm flex items-center justify-between">
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                    Exportar Relatório em CSV / Excel
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
+                    <FileSpreadsheet className="w-4 h-4 text-slate-400 dark:text-zinc-400" />
+                    Exportar relatório em CSV / Excel
                   </h3>
-                  <p className="text-xs font-medium text-slate-500 mt-1">
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
                     Gere um arquivo estruturado com todas as transações, receitas e despesas registradas.
                   </p>
                 </div>
@@ -850,31 +793,31 @@ export default function ConfiguracoesPage() {
                 <button
                   onClick={handleExportCSV}
                   disabled={exportingCSV}
-                  className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all cursor-pointer disabled:opacity-60"
+                  className="flex items-center justify-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-3.5 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                 >
-                  <Download className="w-4 h-4" />
-                  <span>{exportingCSV ? "GERANDO..." : "EXPORTAR CSV"}</span>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{exportingCSV ? "Gerando..." : "Exportar CSV"}</span>
                 </button>
               </div>
 
               {/* Exportar PDF */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm flex items-center justify-between">
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-indigo-600" />
-                    Exportar Extrato em PDF
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-slate-400 dark:text-zinc-400" />
+                    Exportar extrato em PDF
                   </h3>
-                  <p className="text-xs font-medium text-slate-500 mt-1">
-                    Imprima ou salve em formato PDF a visualização completa do relatório executivo.
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                    Imprima ou salve em formato PDF a visualização completa do relatório.
                   </p>
                 </div>
 
                 <button
                   onClick={handleExportPDF}
-                  className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 px-3.5 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer shrink-0"
                 >
-                  <Download className="w-4 h-4" />
-                  <span>EXPORTAR PDF</span>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Exportar PDF</span>
                 </button>
               </div>
 
@@ -886,60 +829,70 @@ export default function ConfiguracoesPage() {
 
       {/* ── MODAL CRIAR / EDITAR CATEGORIA ───────────────────────────────── */}
       {catModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-sm flex flex-col gap-5 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-bold text-slate-900">
-                {editingCat ? "Editar Categoria" : "Nova Categoria"}
+        <div
+          onClick={() => setCatModalOpen(false)}
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-sm flex flex-col gap-5 shadow-xl border border-slate-200 dark:border-white/[0.1] animate-in slide-in-from-bottom sm:zoom-in-95 duration-150"
+          >
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden" />
+            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                {editingCat ? "Editar categoria" : "Nova categoria"}
               </h3>
-              <button onClick={() => setCatModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-600">
+              <button
+                onClick={() => setCatModalOpen(false)}
+                className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSaveCategory} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-700">Nome da Categoria *</label>
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Nome da categoria</label>
                 <input
                   required
                   type="text"
                   value={catNameInput}
                   onChange={e => setCatNameInput(e.target.value)}
                   placeholder="Ex: Investimentos, Lazer..."
-                  className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-700">Cor de Identificação</label>
-                <div className="flex items-center gap-3">
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Cor de identificação</label>
+                <div className="flex items-center gap-2.5">
                   <input
                     type="color"
                     value={catColorInput}
                     onChange={e => setCatColorInput(e.target.value)}
-                    className="w-10 h-10 rounded-xl cursor-pointer border border-slate-200 p-0.5 bg-slate-50"
+                    className="w-9 h-9 rounded-md cursor-pointer border border-slate-200 dark:border-white/[0.1] p-0.5 bg-white dark:bg-zinc-950"
                   />
                   <input
                     type="text"
                     value={catColorInput}
                     onChange={e => setCatColorInput(e.target.value)}
-                    className="flex-1 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    className="flex-1 rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm font-mono text-slate-900 dark:text-zinc-100 uppercase focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
                 </div>
               </div>
 
-              <div className="flex gap-2 mt-2">
+              <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => setCatModalOpen(false)}
-                  className="flex-1 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl"
+                  className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={catSaving}
-                  className="flex-1 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm disabled:opacity-60"
+                  className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {catSaving ? "Salvando..." : "Salvar"}
                 </button>

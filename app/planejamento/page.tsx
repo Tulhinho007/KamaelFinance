@@ -80,36 +80,31 @@ const CATEGORY_ORDER = [
   "Outros Gastos"
 ];
 
-const CATEGORY_META: Record<string, { icon: string; title: string; colorClass: string; badgeBg: string }> = {
+const CATEGORY_META: Record<string, { dotClass: string; title: string; colorClass: string }> = {
   "Hospedagem": {
-    icon: "🏨",
+    dotClass: "bg-blue-500",
     title: "Hospedagem",
-    colorClass: "text-blue-600 dark:text-blue-400",
-    badgeBg: "bg-blue-50 dark:bg-blue-500/15 border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-blue-300"
+    colorClass: "text-slate-800 dark:text-zinc-200",
   },
   "Transporte": {
-    icon: "🚌",
+    dotClass: "bg-amber-500",
     title: "Transporte",
-    colorClass: "text-amber-600 dark:text-amber-400",
-    badgeBg: "bg-amber-50 dark:bg-amber-500/15 border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300"
+    colorClass: "text-slate-800 dark:text-zinc-200",
   },
   "Ingressos / Eventos": {
-    icon: "🎟️",
+    dotClass: "bg-violet-500",
     title: "Ingressos / Eventos",
-    colorClass: "text-purple-600 dark:text-purple-400",
-    badgeBg: "bg-purple-50 dark:bg-purple-500/15 border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-300"
+    colorClass: "text-slate-800 dark:text-zinc-200",
   },
   "Gastos no Local": {
-    icon: "🍔",
+    dotClass: "bg-rose-500",
     title: "Gastos no Local",
-    colorClass: "text-rose-600 dark:text-rose-400",
-    badgeBg: "bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300"
+    colorClass: "text-slate-800 dark:text-zinc-200",
   },
   "Outros Gastos": {
-    icon: "🎒",
+    dotClass: "bg-slate-400 dark:bg-zinc-500",
     title: "Outros Gastos",
-    colorClass: "text-slate-600 dark:text-slate-400",
-    badgeBg: "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+    colorClass: "text-slate-800 dark:text-zinc-200",
   }
 };
 
@@ -152,7 +147,7 @@ function EditableCurrencyCell({
   if (isEditing) {
     return (
       <div className="flex items-center justify-end gap-1">
-        <span className="text-[10px] font-black text-slate-400 select-none">R$</span>
+        <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 select-none">R$</span>
         <input
           autoFocus
           type="text"
@@ -173,7 +168,7 @@ function EditableCurrencyCell({
             }
           }}
           placeholder={placeholder}
-          className={`w-24 bg-white dark:bg-slate-950 border border-indigo-500 rounded-lg px-2 py-1 text-xs text-right font-black ${colorClass} focus:outline-none shadow-xs font-tnum`}
+          className={`w-24 bg-white dark:bg-zinc-950 border border-zinc-900 dark:border-zinc-300 rounded-md px-2 py-1 text-xs text-right font-semibold tabular-nums ${colorClass} focus:outline-none`}
         />
       </div>
     );
@@ -189,10 +184,10 @@ function EditableCurrencyCell({
       type="button"
       onClick={() => setIsEditing(true)}
       title="Clique para editar o valor"
-      className={`group px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors text-right font-black font-tnum text-xs cursor-pointer inline-flex items-center justify-end gap-1 ${colorClass}`}
+      className={`group px-2 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors text-right font-semibold tabular-nums text-xs cursor-pointer inline-flex items-center justify-end gap-1 ${colorClass}`}
     >
       <span>{displayStr}</span>
-      <span className="text-[10px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">✎</span>
+      <Edit2 className="w-3 h-3 text-slate-400 dark:text-zinc-500 opacity-0 group-hover:opacity-100 transition-opacity" />
     </button>
   );
 }
@@ -829,75 +824,63 @@ export default function PlanningPage() {
 
   if (loading && projects.length === 0) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F4F7F5] dark:bg-slate-950 p-6">
+      <div className="min-h-[60vh] flex items-center justify-center p-6">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 text-indigo-500 dark:text-indigo-400 animate-spin" />
-          <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Carregando planejamento de viagens...</p>
+          <Loader2 className="w-6 h-6 text-slate-400 dark:text-zinc-500 animate-spin" />
+          <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">Carregando planejamento de viagens...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen p-4 sm:p-6 lg:p-8 space-y-6 select-none text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen p-4 sm:p-6 lg:p-8 space-y-6 select-none text-slate-900 dark:text-zinc-100">
       
       {/* ── 1. HEADER DA PÁGINA & SELEÇÃO DE VIAGEM ─────────────────────────── */}
-      <div className="card-glow p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-500/20 border border-indigo-200 dark:border-indigo-400/30 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 shadow-xs">
-            <Plane className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">
-                Planejamento de Viagens & Eventos
-              </h1>
-              {activeProject && (
-                <span className="px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-400/30 rounded-full shadow-2xs">
-                  {activeProject.title}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-              Controle direto de custos previstos, pagamentos realizados e pendências.
-            </p>
-          </div>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-zinc-50">
+            Planejamento de viagens e eventos
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+            Controle direto de custos previstos, pagamentos realizados e pendências.
+          </p>
         </div>
 
         {/* Seleção de Projetos e Ações */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="relative min-w-[200px] flex-1 sm:flex-initial">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="relative min-w-[210px] flex-1 sm:flex-initial">
             <select
               value={selectedProjectId}
               onChange={e => handleSelectProject(e.target.value)}
-              className="w-full appearance-none rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 pr-8 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-xs"
+              className="w-full appearance-none rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-2 pr-8 text-xs font-medium text-slate-800 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 cursor-pointer"
             >
-              <option value="" className="bg-white dark:bg-slate-900 text-slate-500">Selecione uma Viagem...</option>
+              <option value="" className="bg-white dark:bg-zinc-900 text-slate-500">Selecione uma viagem...</option>
               {projects.map(p => (
-                <option key={p.id} value={p.id} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
-                  {p.title} ({p.status === "COMPLETED" || p.status === "Concluído" ? "✓ Concluído" : p.status})
+                <option key={p.id} value={p.id} className="bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100">
+                  {p.title} ({p.status === "COMPLETED" || p.status === "Concluído" ? "Concluído" : p.status})
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-3 pointer-events-none" />
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 absolute right-2.5 top-2.5 pointer-events-none" />
           </div>
 
           <button
             onClick={() => setIsNewProjectModalOpen(true)}
-            className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs shrink-0"
+            className="px-3 py-2 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
             title="Cadastrar nova viagem"
           >
-            <Plus className="w-4 h-4 text-indigo-500" />
-            <span className="hidden sm:inline">Nova Viagem</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>Nova viagem</span>
           </button>
 
           {activeProject && (
             <button
               onClick={() => setIsNewItemModalOpen(true)}
-              className="btn-primary-glow py-2.5 px-4 text-xs font-black flex items-center gap-1.5 shrink-0"
+              className="px-3.5 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
             >
-              <Plus className="w-4 h-4 text-white" />
-              <span>+ Adicionar Despesa</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Adicionar despesa</span>
             </button>
           )}
         </div>
@@ -905,22 +888,20 @@ export default function PlanningPage() {
 
       {/* ── ESTADO VAZIO (NENHUM PROJETO SELECIONADO) ────────────────────── */}
       {!activeProject && (
-        <div className="card-glow p-12 text-center flex flex-col items-center justify-center gap-4 bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] rounded-2xl shadow-sm dark:shadow-lg dark:shadow-black/20 my-6">
-          <div className="p-4 bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 rounded-2xl border border-indigo-200 dark:border-indigo-400/30">
-            <Plane className="w-8 h-8" />
-          </div>
+        <div className="p-12 text-center flex flex-col items-center justify-center gap-3 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg my-6">
+          <Plane className="w-7 h-7 text-slate-400 dark:text-zinc-500" />
           <div>
-            <h3 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-wider">Selecione ou Crie uma Viagem</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1 max-w-md">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">Selecione ou crie uma viagem</h3>
+            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 max-w-md">
               Escolha uma viagem no menu acima para gerenciar os custos ou clique no botão abaixo para planejar um novo destino.
             </p>
           </div>
           <button
             onClick={() => setIsNewProjectModalOpen(true)}
-            className="btn-primary-glow py-2.5 px-5 text-xs mt-2"
+            className="inline-flex items-center gap-1.5 py-2 px-4 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium mt-1 cursor-pointer transition-colors"
           >
-            <Plus className="w-4 h-4 text-white" />
-            <span>+ Nova Viagem</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>Nova viagem</span>
           </button>
         </div>
       )}
@@ -930,9 +911,9 @@ export default function PlanningPage() {
         <div className="space-y-6">
           
           {/* Header Unificado do Projeto Selecionado */}
-          <div className="card-glow p-5 sm:p-6 space-y-4">
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 space-y-5">
             
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-white/[0.08]">
               
               {/* Título, Status e Datas */}
               <div className="flex-1 space-y-2.5">
@@ -942,36 +923,39 @@ export default function PlanningPage() {
                     value={editTitle}
                     onChange={e => setEditTitle(e.target.value)}
                     onBlur={e => handleUpdateProjectHeader("title", e.target.value)}
-                    placeholder="Nome da Viagem"
-                    className="text-lg sm:text-xl font-black bg-transparent text-slate-900 dark:text-white border-b border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 focus:outline-none transition-colors px-1 py-0.5 rounded"
+                    placeholder="Nome da viagem"
+                    className="text-lg font-semibold bg-transparent text-slate-900 dark:text-zinc-50 border-b border-transparent hover:border-slate-300 dark:hover:border-zinc-700 focus:border-zinc-900 dark:focus:border-zinc-300 focus:outline-none transition-colors px-1 py-0.5"
                   />
 
-                  {/* Badge de Status */}
-                  <select
-                    value={editStatus === "COMPLETED" || editStatus === "Concluído" ? "COMPLETED" : editStatus}
-                    onChange={e => {
-                      setEditStatus(e.target.value);
-                      handleUpdateProjectHeader("status", e.target.value);
-                    }}
-                    className={`text-xs font-black px-3 py-1 rounded-full border cursor-pointer focus:outline-none transition-all ${
-                      editStatus === "Confirmado"
-                        ? "bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/40"
-                        : editStatus === "Concluído" || editStatus === "COMPLETED"
-                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40 font-bold"
-                        : "bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-400/40"
-                    }`}
-                  >
-                    <option value="Em Planejamento" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">Em Planejamento</option>
-                    <option value="Confirmado" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">Confirmado</option>
-                    <option value="COMPLETED" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">✓ Concluído</option>
-                  </select>
+                  {/* Status */}
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-zinc-950">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        editStatus === "Confirmado" || editStatus === "Concluído" || editStatus === "COMPLETED"
+                          ? "bg-emerald-500"
+                          : "bg-blue-500"
+                      }`}
+                    />
+                    <select
+                      value={editStatus === "COMPLETED" || editStatus === "Concluído" ? "COMPLETED" : editStatus}
+                      onChange={e => {
+                        setEditStatus(e.target.value);
+                        handleUpdateProjectHeader("status", e.target.value);
+                      }}
+                      className="text-xs font-medium bg-transparent text-slate-700 dark:text-zinc-200 cursor-pointer focus:outline-none"
+                    >
+                      <option value="Em Planejamento" className="bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100">Em planejamento</option>
+                      <option value="Confirmado" className="bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100">Confirmado</option>
+                      <option value="COMPLETED" className="bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100">Concluído</option>
+                    </select>
+                  </div>
                 </div>
 
                 {/* Período e Duração */}
-                <div className="flex items-center gap-2.5 flex-wrap text-xs">
-                  <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900/90 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 font-bold">
-                    <Calendar className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                    <span>Início:</span>
+                <div className="flex items-center gap-2 flex-wrap text-xs">
+                  <div className="flex items-center gap-2 text-slate-600 dark:text-zinc-300 bg-slate-50 dark:bg-zinc-950 px-3 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.08] font-medium flex-wrap">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 shrink-0" />
+                    <span className="text-slate-500 dark:text-zinc-400">Início:</span>
                     <input
                       type="date"
                       value={editStartDate}
@@ -979,10 +963,10 @@ export default function PlanningPage() {
                         setEditStartDate(e.target.value);
                         handleUpdateProjectHeader("startDate", e.target.value);
                       }}
-                      className="bg-transparent border-none text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+                      className="bg-transparent border-none text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none [color-scheme:light] dark:[color-scheme:dark]"
                     />
-                    <span className="text-slate-400">até</span>
-                    <span>Fim:</span>
+                    <span className="text-slate-400 dark:text-zinc-500">até</span>
+                    <span className="text-slate-500 dark:text-zinc-400">Fim:</span>
                     <input
                       type="date"
                       value={editEndDate}
@@ -990,13 +974,13 @@ export default function PlanningPage() {
                         setEditEndDate(e.target.value);
                         handleUpdateProjectHeader("endDate", e.target.value);
                       }}
-                      className="bg-transparent border-none text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+                      className="bg-transparent border-none text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none [color-scheme:light] dark:[color-scheme:dark]"
                     />
                   </div>
 
                   {tripDays !== null && tripDays > 0 && (
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-400/30 rounded-xl font-extrabold shadow-2xs">
-                      <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                    <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-50 dark:bg-zinc-950 text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.08] rounded-md font-medium tabular-nums">
+                      <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
                       <span>{tripDays} {tripDays === 1 ? "dia" : "dias"}</span>
                     </div>
                   )}
@@ -1007,111 +991,91 @@ export default function PlanningPage() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setIsNewItemModalOpen(true)}
-                  className="btn-primary-glow py-2 px-3.5 text-xs font-bold flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <Plus className="w-3.5 h-3.5 text-white" />
-                  <span>Nova Despesa</span>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Nova despesa</span>
                 </button>
                 <button
                   onClick={handleDeleteProject}
-                  className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-all cursor-pointer"
-                  title="Excluir Viagem"
+                  className="p-2 text-slate-400 dark:text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md border border-slate-200 dark:border-white/[0.1] transition-colors cursor-pointer"
+                  title="Excluir viagem"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            {/* ── 3 CARDS RESUMO OBJETIVOS (SEM DUPLICAÇÕES) ───────────────────── */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+            {/* ── 3 CARDS RESUMO OBJETIVOS ───────────────────── */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               
-              {/* Card 1: CUSTO TOTAL DA VIAGEM (TOTAL REAL CONSOLIDADO) */}
-              <div className="card-glow p-5 bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] shadow-sm dark:shadow-lg dark:shadow-black/20 flex flex-col justify-between space-y-3 rounded-2xl">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black text-slate-800 dark:text-slate-200 uppercase tracking-widest">
-                    Custo Total da Viagem
-                  </span>
-                  <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-200 dark:border-indigo-500/30">
-                    <TrendingUp className="w-4 h-4" />
-                  </div>
-                </div>
+              {/* Card 1: CUSTO TOTAL DA VIAGEM */}
+              <div className="p-4 bg-slate-50/70 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/[0.08] flex flex-col justify-between space-y-2 rounded-lg">
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                  Custo total da viagem
+                </span>
                 <div>
-                  <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400 tracking-tight font-tnum">
+                  <p className="text-2xl font-semibold text-slate-900 dark:text-zinc-50 tracking-tight tabular-nums">
                     {formatCurrency(custoTotalReal)}
                   </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-1">
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 tabular-nums">
                     {diferencaPrevisto > 0 ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">
+                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">
                         Economia de {formatCurrency(diferencaPrevisto)}
                       </span>
                     ) : diferencaPrevisto < 0 ? (
-                      <span className="text-amber-600 dark:text-amber-400 font-extrabold">
+                      <span className="text-amber-600 dark:text-amber-400 font-medium">
                         +{formatCurrency(Math.abs(diferencaPrevisto))} acima do previsto
                       </span>
                     ) : (
                       <span>Dentro da estimativa</span>
                     )}
-                    <span className="text-slate-400 font-normal"> (Previsto: {formatCurrency(custoTotalPrevisto)})</span>
+                    <span className="text-slate-400 dark:text-zinc-500"> (previsto: {formatCurrency(custoTotalPrevisto)})</span>
                   </p>
                 </div>
               </div>
 
-              {/* Card 2: TOTAL JÁ PAGO com mini-barra de progresso embutida */}
-              <div className="card-glow p-5 bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] shadow-sm dark:shadow-lg dark:shadow-black/20 flex flex-col justify-between space-y-3 rounded-2xl">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black text-slate-800 dark:text-slate-200 uppercase tracking-widest">
-                    Total Já Pago
-                  </span>
-                  <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200 dark:border-emerald-500/30">
-                    <CheckCircle2 className="w-4 h-4" />
-                  </div>
-                </div>
+              {/* Card 2: TOTAL JÁ PAGO */}
+              <div className="p-4 bg-slate-50/70 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/[0.08] flex flex-col justify-between space-y-2 rounded-lg">
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                  Total já pago
+                </span>
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight font-tnum">
+                    <p className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">
                       {formatCurrency(totalJaPago)}
                     </p>
-                    <span className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/20 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/30">
+                    <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
                       {percentualPago}% pago
                     </span>
                   </div>
-                  {/* Mini-barra de progresso embutida */}
-                  <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                  <div className="w-full bg-slate-200/80 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-500 bg-emerald-500"
                       style={{ width: `${percentualPago}%` }}
                     />
                   </div>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
                     {itensPagos} de {totalItens} {totalItens === 1 ? "item quitado" : "itens quitados"}
                   </p>
                 </div>
               </div>
 
               {/* Card 3: RESTANTE A PAGAR */}
-              <div className="card-glow p-5 bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] shadow-sm dark:shadow-lg dark:shadow-black/20 flex flex-col justify-between space-y-3 rounded-2xl">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black text-slate-800 dark:text-slate-200 uppercase tracking-widest">
-                    Restante a Pagar
-                  </span>
-                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center border ${
-                    restanteAPagar === 0
-                      ? "bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30"
-                      : "bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-500/30"
-                  }`}>
-                    {restanteAPagar === 0 ? <Check className="w-4 h-4 stroke-[3]" /> : <DollarSign className="w-4 h-4" />}
-                  </div>
-                </div>
+              <div className="p-4 bg-slate-50/70 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/[0.08] flex flex-col justify-between space-y-2 rounded-lg">
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                  Restante a pagar
+                </span>
                 <div>
-                  <p className={`text-2xl font-black tracking-tight font-tnum ${
+                  <p className={`text-2xl font-semibold tracking-tight tabular-nums ${
                     restanteAPagar === 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                   }`}>
                     {formatCurrency(restanteAPagar)}
                   </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-1">
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
                     {restanteAPagar === 0 ? (
-                      <span className="text-emerald-600 dark:text-emerald-400">
-                        ✓ Tudo quitado! Nenhuma despesa pendente
+                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                        Tudo quitado — nenhuma despesa pendente
                       </span>
                     ) : (
                       <span>
@@ -1127,101 +1091,92 @@ export default function PlanningPage() {
           </div>
 
           {/* ── 3. TABELA DE ORÇAMENTO ENXUTA E OBJETIVA ─────────────────────────── */}
-          <div className="card-glow p-5 sm:p-6 space-y-4">
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 space-y-4">
             
-            {/* Header da Tabela com Abas de Filtros Rápidos e Botão + Adicionar Despesa */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-100 dark:border-slate-800">
+            {/* Header da Tabela */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-white/[0.08]">
               <div>
-                <h2 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                  Despesas da Viagem
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-50">
+                  Despesas da viagem
                 </h2>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                  Marque o check para registrar como pago ou edite valores com um clique
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Marque o status para registrar como pago ou clique nos valores para editar
                 </p>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 flex-wrap">
                 {/* Abas Rápidas: Todos / Pendentes / Pagos */}
-                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900/90 rounded-xl border border-slate-200 dark:border-slate-800">
+                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-zinc-950 rounded-md border border-slate-200 dark:border-white/[0.08]">
                   <button
                     type="button"
                     onClick={() => setFilterTab("todos")}
-                    className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-2.5 py-1 text-xs font-medium rounded-sm transition-colors cursor-pointer tabular-nums ${
                       filterTab === "todos"
-                        ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs border border-slate-200/80 dark:border-slate-700"
-                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                        ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-50 border border-slate-200/80 dark:border-white/[0.08]"
+                        : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100"
                     }`}
                   >
-                    <span>Todos</span>
-                    <span className="px-1.5 py-0.2 text-[10px] rounded-full bg-slate-200 dark:bg-slate-700 font-black">
-                      {items.length}
-                    </span>
+                    Todos ({items.length})
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setFilterTab("pendentes")}
-                    className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-2.5 py-1 text-xs font-medium rounded-sm transition-colors cursor-pointer tabular-nums ${
                       filterTab === "pendentes"
-                        ? "bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-xs border border-slate-200/80 dark:border-slate-700"
-                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                        ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-50 border border-slate-200/80 dark:border-white/[0.08]"
+                        : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100"
                     }`}
                   >
-                    <span>Pendentes</span>
-                    <span className="px-1.5 py-0.2 text-[10px] rounded-full bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 font-black">
-                      {items.filter(i => !i.isPaid).length}
-                    </span>
+                    Pendentes ({items.filter(i => !i.isPaid).length})
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setFilterTab("pagos")}
-                    className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-2.5 py-1 text-xs font-medium rounded-sm transition-colors cursor-pointer tabular-nums ${
                       filterTab === "pagos"
-                        ? "bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-xs border border-slate-200/80 dark:border-slate-700"
-                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                        ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-50 border border-slate-200/80 dark:border-white/[0.08]"
+                        : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100"
                     }`}
                   >
-                    <span>Pagos</span>
-                    <span className="px-1.5 py-0.2 text-[10px] rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 font-black">
-                      {items.filter(i => i.isPaid).length}
-                    </span>
+                    Pagos ({items.filter(i => i.isPaid).length})
                   </button>
                 </div>
 
                 <button
                   onClick={() => setIsNewItemModalOpen(true)}
-                  className="btn-primary-glow py-1.5 px-3 text-xs font-black flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors"
                 >
-                  <Plus className="w-3.5 h-3.5 text-white" />
-                  <span>Novo Item</span>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Novo item</span>
                 </button>
               </div>
             </div>
 
             {/* Tabela Direta e Limpa (5 Colunas) */}
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-white/[0.08]">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-slate-100/80 dark:bg-slate-900 text-slate-600 dark:text-slate-300 uppercase font-black tracking-wider text-[10px] border-b border-slate-200 dark:border-slate-800">
-                    <th className="py-3 px-3 w-12 text-center">Status</th>
-                    <th className="py-3 px-4">Item / Descrição</th>
-                    <th className="py-3 px-4 text-right w-40 text-indigo-700 dark:text-indigo-400">Valor Estimado</th>
-                    <th className="py-3 px-4 text-right w-40 text-emerald-700 dark:text-emerald-400">Valor Pago</th>
-                    <th className="py-3 px-4 text-center w-32">Ações</th>
+                  <tr className="bg-slate-50 dark:bg-zinc-950/60 text-slate-500 dark:text-zinc-400 uppercase font-medium tracking-wider text-[11px] border-b border-slate-200 dark:border-white/[0.08]">
+                    <th className="py-2.5 px-3 w-24 text-center">Status</th>
+                    <th className="py-2.5 px-4">Item / Descrição</th>
+                    <th className="py-2.5 px-4 text-right w-36">Estimado</th>
+                    <th className="py-2.5 px-4 text-right w-36">Valor pago</th>
+                    <th className="py-2.5 px-4 text-center w-36">Ações</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-medium">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                   {filteredItems.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-12 text-center text-slate-400 text-xs">
+                      <td colSpan={5} className="py-12 text-center text-slate-400 dark:text-zinc-500 text-xs">
                         <div className="flex flex-col items-center justify-center gap-2">
                           <p>Nenhuma despesa encontrada no filtro &quot;{filterTab}&quot;.</p>
                           <button
                             onClick={() => setIsNewItemModalOpen(true)}
-                            className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline cursor-pointer"
+                            className="text-slate-900 dark:text-zinc-100 font-medium underline underline-offset-2 cursor-pointer"
                           >
-                            + Adicionar primeira despesa
+                            Adicionar primeira despesa
                           </button>
                         </div>
                       </td>
@@ -1230,21 +1185,21 @@ export default function PlanningPage() {
                     itemsByCategory.map(group => (
                       <React.Fragment key={group.category}>
                         {/* Subtítulo da Categoria */}
-                        <tr className="bg-slate-50/80 dark:bg-slate-900/90 border-t-2 border-b border-slate-200 dark:border-slate-800">
+                        <tr className="bg-slate-50/90 dark:bg-zinc-950/50 border-t border-b border-slate-200 dark:border-white/[0.08]">
                           <td colSpan={5} className="py-2 px-4">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
-                                <span className="text-sm">{group.meta.icon}</span>
-                                <span className={`text-[11px] font-black uppercase tracking-wider ${group.meta.colorClass}`}>
+                                <span className={`w-2 h-2 rounded-full ${group.meta.dotClass}`} />
+                                <span className={`text-xs font-semibold ${group.meta.colorClass}`}>
                                   {group.meta.title}
                                 </span>
-                                <span className="text-[10px] font-extrabold px-2 py-0.2 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 shadow-2xs">
-                                  {group.items.length} {group.items.length === 1 ? "item" : "itens"}
+                                <span className="text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
+                                  ({group.items.length})
                                 </span>
                               </div>
-                              <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                                Subtotal Previsto:{" "}
-                                <span className="font-black text-slate-800 dark:text-slate-200 font-tnum">
+                              <div className="text-xs text-slate-500 dark:text-zinc-400">
+                                Subtotal previsto:{" "}
+                                <span className="font-semibold text-slate-800 dark:text-zinc-200 tabular-nums">
                                   {formatCurrency(group.items.reduce((s, i) => s + i.maxAmount, 0))}
                                 </span>
                               </div>
@@ -1256,63 +1211,57 @@ export default function PlanningPage() {
                         {group.items.map((item: EventItem) => (
                           <tr
                             key={item.id}
-                            className={`transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40 ${
-                              item.isPaid ? "bg-emerald-50/30 dark:bg-emerald-500/5" : ""
-                            }`}
+                            className="transition-colors hover:bg-slate-50/70 dark:hover:bg-zinc-800/30"
                           >
-                            {/* Status de Pagamento (Check) */}
+                            {/* Status de Pagamento */}
                             <td className="py-3 px-3 text-center">
                               <button
                                 type="button"
                                 onClick={() => handleTogglePaid(item)}
-                                className={`inline-flex items-center justify-center p-1.5 rounded-xl border transition-all cursor-pointer ${
+                                className={`inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
                                   item.isPaid
-                                    ? "bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/50 shadow-2xs"
-                                    : "bg-slate-100 dark:bg-slate-800/60 text-slate-400 border-slate-200 dark:border-slate-700 hover:text-emerald-600 dark:hover:text-emerald-400"
+                                    ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/30"
+                                    : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-dashed border-slate-300 dark:border-zinc-700 hover:border-slate-400 dark:hover:border-zinc-500"
                                 }`}
-                                title={item.isPaid ? "Desmarcar Pago (voltar para pendente)" : "Marcar como Pago"}
+                                title={item.isPaid ? "Desmarcar pago (voltar para pendente)" : "Marcar como pago"}
                               >
-                                <CheckCircle2 className={`w-4 h-4 ${item.isPaid ? "text-emerald-600 dark:text-emerald-300" : "text-slate-400"}`} />
+                                {item.isPaid ? (
+                                  <>
+                                    <Check className="w-3 h-3" />
+                                    <span>Pago</span>
+                                  </>
+                                ) : (
+                                  <span>Pagar</span>
+                                )}
                               </button>
                             </td>
 
-                            {/* Item / Descrição com ícone e notas */}
+                            {/* Item / Descrição com notas */}
                             <td className="py-3 px-4">
                               <div className="flex flex-col gap-0.5">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-bold text-slate-900 dark:text-slate-100 text-xs">
+                                  <span className="font-medium text-slate-900 dark:text-zinc-100 text-xs">
                                     {item.description}
                                   </span>
 
-                                  {/* Badges de Status */}
-                                  {item.transactionId ? (
-                                    <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wider bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-400/30">
-                                      <Check className="w-2.5 h-2.5 stroke-[3]" />
-                                      No Extrato
-                                    </span>
-                                  ) : item.isPaid ? (
-                                    <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wider bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/30">
-                                      <Check className="w-2.5 h-2.5 stroke-[3]" />
-                                      Pago
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
-                                      <Clock className="w-2.5 h-2.5" />
-                                      Pendente
+                                  {item.transactionId && (
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                      No extrato
                                     </span>
                                   )}
                                 </div>
 
                                 {item.notes && (
-                                  <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 max-w-md truncate">
+                                  <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400 max-w-md truncate">
                                     <span className="truncate">{item.notes}</span>
                                     {item.notes.startsWith("http") && (
                                       <a
                                         href={item.notes}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 inline-flex items-center gap-0.5 shrink-0"
-                                        title="Abrir Link"
+                                        className="text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-zinc-100 inline-flex items-center gap-0.5 shrink-0"
+                                        title="Abrir link"
                                       >
                                         <ExternalLink className="w-3 h-3" />
                                       </a>
@@ -1327,12 +1276,12 @@ export default function PlanningPage() {
                               <EditableCurrencyCell
                                 value={item.maxAmount}
                                 onChange={valStr => handleItemValueChange(item.id, "maxAmount", valStr)}
-                                colorClass="text-indigo-600 dark:text-indigo-400"
+                                colorClass="text-slate-800 dark:text-zinc-200"
                                 placeholder="0,00"
                               />
                             </td>
 
-                            {/* VALOR PAGO: Se pago, exibe o valor; se pendente, traço (—) com edição direta */}
+                            {/* VALOR PAGO */}
                             <td className="py-3 px-4 text-right">
                               <EditableCurrencyCell
                                 value={item.isPaid ? Number(item.paidAmount > 0 ? item.paidAmount : item.maxAmount) : (Number(item.paidAmount) > 0 ? Number(item.paidAmount) : null)}
@@ -1344,32 +1293,32 @@ export default function PlanningPage() {
                               />
                             </td>
 
-                            {/* AÇÕES (Lançar, Editar, Excluir) */}
+                            {/* AÇÕES */}
                             <td className="py-3 px-4 text-center whitespace-nowrap">
-                              <div className="flex items-center justify-center gap-1.5">
+                              <div className="flex items-center justify-center gap-1">
                                 {!item.transactionId && (
                                   <button
                                     onClick={() => setConvertModalItem(item)}
-                                    className="px-2 py-1 bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white border border-indigo-300/40 dark:border-indigo-400/30 rounded-lg transition-all text-[10px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs"
+                                    className="px-2 py-1 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 transition-colors text-[11px] font-medium flex items-center gap-1 cursor-pointer"
                                     title="Lançar com débito automático no extrato ou cartão"
                                   >
-                                    <ArrowUpRight className="w-3.5 h-3.5" />
+                                    <ArrowUpRight className="w-3 h-3" />
                                     <span>Lançar</span>
                                   </button>
                                 )}
 
                                 <button
                                   onClick={() => openEditItemModal(item)}
-                                  className="p-1.5 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-                                  title="Editar Despesa"
+                                  className="p-1.5 text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"
+                                  title="Editar despesa"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
                                 </button>
 
                                 <button
                                   onClick={() => handleDeleteItem(item.id)}
-                                  className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
-                                  title="Excluir Despesa"
+                                  className="p-1.5 text-slate-400 dark:text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md transition-colors cursor-pointer"
+                                  title="Excluir despesa"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -1384,29 +1333,30 @@ export default function PlanningPage() {
 
                 {items.length > 0 && (
                   <tfoot>
-                    <tr className="bg-slate-100 dark:bg-slate-900 font-extrabold text-slate-900 dark:text-white border-t-2 border-slate-200 dark:border-slate-800">
-                      <td colSpan={2} className="py-3.5 px-4 uppercase text-[10px] tracking-wider text-slate-600 dark:text-slate-400">
+                    <tr className="bg-slate-50 dark:bg-zinc-950/60 font-semibold text-slate-900 dark:text-zinc-100 border-t border-slate-200 dark:border-white/[0.08]">
+                      <td colSpan={2} className="py-3 px-4 text-xs text-slate-700 dark:text-zinc-300">
                         Totais ({items.length} {items.length === 1 ? "item" : "itens"})
-                        <span className="block text-[10px] font-bold text-slate-400 dark:text-slate-500 normal-case">
-                          Custo Real Consolidado: <strong className="text-indigo-600 dark:text-indigo-400">{formatCurrency(custoTotalReal)}</strong>
+                        <span className="block text-[11px] font-normal text-slate-500 dark:text-zinc-400 mt-0.5 tabular-nums">
+                          Custo real consolidado: <strong className="font-semibold text-slate-900 dark:text-zinc-100">{formatCurrency(custoTotalReal)}</strong>
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-right text-indigo-600 dark:text-indigo-400 font-black font-tnum text-sm">
+                      <td className="py-3 px-4 text-right text-slate-900 dark:text-zinc-100 font-semibold tabular-nums text-xs">
                         {formatCurrency(custoTotalPrevisto)}
-                        <span className="block text-[9px] font-semibold text-slate-400 normal-case">Previsto</span>
+                        <span className="block text-[10px] font-normal text-slate-500 dark:text-zinc-400">Previsto</span>
                       </td>
-                      <td className="py-3.5 px-4 text-right text-emerald-600 dark:text-emerald-400 font-black font-tnum text-sm">
+                      <td className="py-3 px-4 text-right text-emerald-600 dark:text-emerald-400 font-semibold tabular-nums text-xs">
                         {formatCurrency(totalJaPago)}
-                        <span className="block text-[9px] font-semibold text-slate-400 normal-case">Total Pago</span>
+                        <span className="block text-[10px] font-normal text-slate-500 dark:text-zinc-400">Total pago</span>
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3 px-4 text-center">
                         {restanteAPagar === 0 ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/20 px-2.5 py-1 rounded-lg border border-emerald-300 dark:border-emerald-500/30">
-                            <Check className="w-3 h-3 stroke-[3]" />
-                            <span>{diferencaPrevisto > 0 ? `Economia: ${formatCurrency(diferencaPrevisto)}` : "Tudo Quitado"}</span>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            <span>{diferencaPrevisto > 0 ? `Economia: ${formatCurrency(diferencaPrevisto)}` : "Tudo quitado"}</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400 font-black font-tnum bg-rose-50 dark:bg-rose-500/15 px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-500/30">
+                          <span className="inline-flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400 font-medium tabular-nums">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                             Falta: {formatCurrency(restanteAPagar)}
                           </span>
                         )}
@@ -1419,28 +1369,25 @@ export default function PlanningPage() {
           </div>
 
           {/* ── 4. CHECKLIST INTERATIVO (ANTES DE SAIR VS ROTEIRO) ───────────── */}
-          <div className="card-glow p-5 sm:p-6 space-y-6">
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 space-y-5">
             
             {/* Cabeçalho da Seção de Notas & Status */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
-              <div className="flex items-center gap-2">
-                <ListTodo className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                      Checklist & Roteiro da Viagem
-                    </h3>
-                    {isCompleted && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30">
-                        <Check className="w-3 h-3 text-emerald-500 stroke-[3]" />
-                        Viagem Concluída
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
-                    Organize mala, documentos e programação horária de forma categorizada
-                  </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-white/[0.08] pb-4">
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-50">
+                    Checklist e roteiro da viagem
+                  </h3>
+                  {isCompleted && (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      Viagem concluída
+                    </span>
+                  )}
                 </div>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Organize mala, documentos e programação horária de forma categorizada
+                </p>
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
@@ -1449,24 +1396,20 @@ export default function PlanningPage() {
                   type="button"
                   onClick={handleToggleProjectCompletion}
                   disabled={statusToggling}
-                  className={`px-3.5 py-2 text-xs font-black rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 shadow-xs ${
-                    isCompleted
-                      ? "bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700"
-                      : "bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40"
-                  }`}
+                  className="px-3 py-2 text-xs font-medium rounded-md border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer flex items-center gap-1.5"
                   title={isCompleted ? "Reabrir projeto de viagem para planejamento" : "Marcar viagem como concluída"}
                 >
                   {statusToggling ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-500" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : isCompleted ? (
                     <>
-                      <RotateCcw className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                      <span>Reabrir Viagem</span>
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Reabrir viagem</span>
                     </>
                   ) : (
                     <>
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                      <span>Concluir Viagem</span>
+                      <span>Concluir viagem</span>
                     </>
                   )}
                 </button>
@@ -1475,19 +1418,19 @@ export default function PlanningPage() {
                 <button
                   onClick={handleSaveNotes}
                   disabled={notesSaving}
-                  className="btn-primary-glow px-4 py-2 text-xs font-black disabled:opacity-60 flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium disabled:opacity-60 flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   {notesSaving ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-white" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : notesSavedSuccess ? (
                     <>
-                      <Check className="w-4 h-4 text-emerald-300" />
-                      <span>Salvo com Sucesso!</span>
+                      <Check className="w-3.5 h-3.5 text-emerald-400 dark:text-emerald-600" />
+                      <span>Salvo</span>
                     </>
                   ) : (
                     <>
-                      <Save className="w-4 h-4 text-white" />
-                      <span>Salvar Alterações</span>
+                      <Save className="w-3.5 h-3.5" />
+                      <span>Salvar alterações</span>
                     </>
                   )}
                 </button>
@@ -1495,23 +1438,23 @@ export default function PlanningPage() {
             </div>
 
             {/* Checklist Dividido em 2 Colunas */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               
               {/* Coluna 1: Antes de Sair / Mala & Documentos */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div className="p-4 rounded-lg bg-slate-50/70 dark:bg-zinc-950/50 border border-slate-200 dark:border-white/[0.08] space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/[0.08]">
                   <div className="flex items-center gap-2">
-                    <Luggage className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <Luggage className="w-4 h-4 text-slate-500 dark:text-zinc-400" />
                     <div>
-                      <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                        Antes de Sair / Mala & Documentos
+                      <h4 className="text-xs font-semibold text-slate-900 dark:text-zinc-100">
+                        Antes de sair — mala e documentos
                       </h4>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                        Documentos, passagens impressas/QR, remédios, carregador, roupas
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                        Documentos, passagens, remédios, carregador, roupas
                       </p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-400/30">
+                  <span className="text-xs font-medium text-slate-600 dark:text-zinc-400 tabular-nums">
                     {beforeTasks.filter(t => Boolean(t.completed ?? t.done)).length}/{beforeTasks.length}
                   </span>
                 </div>
@@ -1522,12 +1465,12 @@ export default function PlanningPage() {
                     type="text"
                     value={newBeforeTaskText}
                     onChange={e => setNewBeforeTaskText(e.target.value)}
-                    placeholder="Adicionar item (ex: RG/CNH atualizado, carregador portátil)..."
-                    className="flex-1 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                    placeholder="Adicionar item (ex: RG/CNH, carregador portátil)..."
+                    className="flex-1 rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300"
                   />
                   <button
                     type="submit"
-                    className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer flex items-center gap-1 shrink-0 transition-colors"
+                    className="px-3 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs rounded-md cursor-pointer flex items-center gap-1 shrink-0 transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add</span>
@@ -1535,10 +1478,10 @@ export default function PlanningPage() {
                 </form>
 
                 {/* Lista da Coluna 1 */}
-                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
                   {beforeTasks.length === 0 ? (
-                    <div className="py-6 text-center border border-dashed border-slate-200 dark:border-slate-800 rounded-xl bg-white/50 dark:bg-slate-950/40">
-                      <p className="text-xs text-slate-400 dark:text-slate-500">
+                    <div className="py-6 text-center border border-dashed border-slate-200 dark:border-white/[0.08] rounded-md bg-white/60 dark:bg-zinc-950/30">
+                      <p className="text-xs text-slate-400 dark:text-zinc-500">
                         Nenhum item adicionado à mala ou documentos ainda.
                       </p>
                     </div>
@@ -1548,10 +1491,10 @@ export default function PlanningPage() {
                       return (
                         <div
                           key={task.id}
-                          className={`group flex items-center justify-between p-2.5 rounded-xl border transition-all ${
+                          className={`group flex items-center justify-between p-2.5 rounded-md border transition-colors ${
                             isTaskDone
-                              ? "border border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20 dark:border-emerald-800/40 text-emerald-600 dark:text-emerald-400"
-                              : "bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white hover:border-slate-300 dark:hover:border-slate-700"
+                              ? "border-emerald-200/80 dark:border-emerald-500/20 bg-emerald-50/40 dark:bg-emerald-500/5"
+                              : "bg-white dark:bg-zinc-900/80 border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.14]"
                           }`}
                         >
                           <label
@@ -1568,19 +1511,19 @@ export default function PlanningPage() {
                               className="sr-only"
                             />
                             <div
-                              className={`w-4 h-4 rounded flex items-center justify-center transition-all shrink-0 ${
+                              className={`w-4 h-4 rounded-sm flex items-center justify-center transition-colors shrink-0 ${
                                 isTaskDone
-                                  ? "bg-emerald-600 text-white shadow-xs"
-                                  : "border-2 border-slate-400 dark:border-slate-500 group-hover:border-indigo-500 bg-white dark:bg-slate-800"
+                                  ? "bg-emerald-600 text-white"
+                                  : "border border-slate-300 dark:border-zinc-600 bg-white dark:bg-zinc-950"
                               }`}
                             >
                               {isTaskDone && <Check className="w-3 h-3 stroke-[3]" />}
                             </div>
                             <span
-                              className={`text-xs font-semibold break-words transition-all ${
+                              className={`text-xs font-medium break-words ${
                                 isTaskDone
-                                  ? "line-through text-emerald-600 dark:text-emerald-400"
-                                  : "text-slate-800 dark:text-slate-100"
+                                  ? "line-through text-emerald-700 dark:text-emerald-400"
+                                  : "text-slate-800 dark:text-zinc-100"
                               }`}
                             >
                               {task.text}
@@ -1590,7 +1533,7 @@ export default function PlanningPage() {
                           <button
                             type="button"
                             onClick={() => handleDeleteChecklistTask(task.id)}
-                            className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer shrink-0 ml-2"
+                            className="text-slate-400 dark:text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-md hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0 ml-2"
                             title="Excluir item"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1603,20 +1546,20 @@ export default function PlanningPage() {
               </div>
 
               {/* Coluna 2: Roteiro / Programação & Horários */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div className="p-4 rounded-lg bg-slate-50/70 dark:bg-zinc-950/50 border border-slate-200 dark:border-white/[0.08] space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/[0.08]">
                   <div className="flex items-center gap-2">
-                    <Compass className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                    <Compass className="w-4 h-4 text-slate-500 dark:text-zinc-400" />
                     <div>
-                      <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                        Roteiro / Programação & Horários
+                      <h4 className="text-xs font-semibold text-slate-900 dark:text-zinc-100">
+                        Roteiro — programação e horários
                       </h4>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                        Horários de check-in (14h), saída do ônibus, eventos e passeios
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                        Check-in, saída do ônibus, eventos e passeios
                       </p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-400/30">
+                  <span className="text-xs font-medium text-slate-600 dark:text-zinc-400 tabular-nums">
                     {duringTasks.filter(t => Boolean(t.completed ?? t.done)).length}/{duringTasks.length}
                   </span>
                 </div>
@@ -1627,12 +1570,12 @@ export default function PlanningPage() {
                     type="text"
                     value={newDuringTaskText}
                     onChange={e => setNewDuringTaskText(e.target.value)}
-                    placeholder="Adicionar programação (ex: Check-in Hotel 14h, Saída Ônibus)..."
-                    className="flex-1 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/30"
+                    placeholder="Adicionar programação (ex: Check-in hotel 14h)..."
+                    className="flex-1 rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300"
                   />
                   <button
                     type="submit"
-                    className="px-3.5 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer flex items-center gap-1 shrink-0 transition-colors"
+                    className="px-3 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs rounded-md cursor-pointer flex items-center gap-1 shrink-0 transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add</span>
@@ -1640,10 +1583,10 @@ export default function PlanningPage() {
                 </form>
 
                 {/* Lista da Coluna 2 */}
-                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
                   {duringTasks.length === 0 ? (
-                    <div className="py-6 text-center border border-dashed border-slate-200 dark:border-slate-800 rounded-xl bg-white/50 dark:bg-slate-950/40">
-                      <p className="text-xs text-slate-400 dark:text-slate-500">
+                    <div className="py-6 text-center border border-dashed border-slate-200 dark:border-white/[0.08] rounded-md bg-white/60 dark:bg-zinc-950/30">
+                      <p className="text-xs text-slate-400 dark:text-zinc-500">
                         Nenhum horário ou evento programado ainda.
                       </p>
                     </div>
@@ -1653,10 +1596,10 @@ export default function PlanningPage() {
                       return (
                         <div
                           key={task.id}
-                          className={`group flex items-center justify-between p-2.5 rounded-xl border transition-all ${
+                          className={`group flex items-center justify-between p-2.5 rounded-md border transition-colors ${
                             isTaskDone
-                              ? "border border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20 dark:border-emerald-800/40 text-emerald-600 dark:text-emerald-400"
-                              : "bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white hover:border-slate-300 dark:hover:border-slate-700"
+                              ? "border-emerald-200/80 dark:border-emerald-500/20 bg-emerald-50/40 dark:bg-emerald-500/5"
+                              : "bg-white dark:bg-zinc-900/80 border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.14]"
                           }`}
                         >
                           <label
@@ -1673,19 +1616,19 @@ export default function PlanningPage() {
                               className="sr-only"
                             />
                             <div
-                              className={`w-4 h-4 rounded flex items-center justify-center transition-all shrink-0 ${
+                              className={`w-4 h-4 rounded-sm flex items-center justify-center transition-colors shrink-0 ${
                                 isTaskDone
-                                  ? "bg-emerald-600 text-white shadow-xs"
-                                  : "border-2 border-slate-400 dark:border-slate-500 group-hover:border-purple-500 bg-white dark:bg-slate-800"
+                                  ? "bg-emerald-600 text-white"
+                                  : "border border-slate-300 dark:border-zinc-600 bg-white dark:bg-zinc-950"
                               }`}
                             >
                               {isTaskDone && <Check className="w-3 h-3 stroke-[3]" />}
                             </div>
                             <span
-                              className={`text-xs font-semibold break-words transition-all ${
+                              className={`text-xs font-medium break-words ${
                                 isTaskDone
-                                  ? "line-through text-emerald-600 dark:text-emerald-400"
-                                  : "text-slate-800 dark:text-slate-100"
+                                  ? "line-through text-emerald-700 dark:text-emerald-400"
+                                  : "text-slate-800 dark:text-zinc-100"
                               }`}
                             >
                               {task.text}
@@ -1695,7 +1638,7 @@ export default function PlanningPage() {
                           <button
                             type="button"
                             onClick={() => handleDeleteChecklistTask(task.id)}
-                            className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer shrink-0 ml-2"
+                            className="text-slate-400 dark:text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-md hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0 ml-2"
                             title="Excluir item"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1710,20 +1653,20 @@ export default function PlanningPage() {
             </div>
 
             {/* Linha Divisória */}
-            <div className="border-t border-slate-100 dark:border-slate-800" />
+            <div className="border-t border-slate-200/80 dark:border-white/[0.08]" />
 
             {/* Área de Roteiro e Observações Gerais */}
             <div className="space-y-2">
-              <label className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                Observações do Roteiro & Vouchers
+              <label className="text-xs font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
+                Observações do roteiro e vouchers
               </label>
               <textarea
                 rows={4}
                 value={editNotes}
                 onChange={e => setEditNotes(e.target.value)}
                 placeholder="Digite aqui observações do roteiro, horários de voo, códigos de reserva, dicas de passeios ou lembretes importantes..."
-                className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all leading-relaxed"
+                className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] p-3.5 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 transition-colors leading-relaxed"
               />
             </div>
 
@@ -1734,18 +1677,14 @@ export default function PlanningPage() {
 
       {/* ── MODAL ADICIONAR DESPESA ─────────────────────────────────────────── */}
       {isNewItemModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 rounded-[28px] border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md p-6 space-y-5 text-slate-900 dark:text-white">
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                  <Plus className="w-4 h-4" />
-                </div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white">Adicionar Despesa</h3>
-              </div>
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] w-full max-w-md p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-5 text-slate-900 dark:text-zinc-100 max-h-[92vh] overflow-y-auto">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mt-1 sm:hidden" />
+            <div className="flex justify-between items-center pb-3 border-b border-slate-200 dark:border-white/[0.08]">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-50">Adicionar despesa</h3>
               <button 
                 onClick={() => setIsNewItemModalOpen(false)} 
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1754,26 +1693,26 @@ export default function PlanningPage() {
             <form onSubmit={handleAddItem} className="space-y-4">
               {/* Categoria */}
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                   Categoria
                 </label>
                 <select
                   value={newItemCategory}
                   onChange={e => setNewItemCategory(e.target.value)}
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 cursor-pointer"
                 >
-                  <option value="Hospedagem">🏨 Hospedagem</option>
-                  <option value="Transporte">🚌 Transporte</option>
-                  <option value="Ingressos / Eventos">🎟️ Ingressos / Eventos</option>
-                  <option value="Gastos no Local">🍔 Gastos no Local</option>
-                  <option value="Outros Gastos">🎒 Outros Gastos</option>
+                  <option value="Hospedagem">Hospedagem</option>
+                  <option value="Transporte">Transporte</option>
+                  <option value="Ingressos / Eventos">Ingressos / Eventos</option>
+                  <option value="Gastos no Local">Gastos no Local</option>
+                  <option value="Outros Gastos">Outros Gastos</option>
                 </select>
               </div>
 
               {/* Descrição */}
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                  Descrição do Item *
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Descrição do item
                 </label>
                 <input
                   type="text"
@@ -1782,14 +1721,14 @@ export default function PlanningPage() {
                   value={newItemDesc}
                   onChange={e => setNewItemDesc(e.target.value)}
                   placeholder="Ex: Hotel Ibis, Passagem aérea, Ingresso VIP..."
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300"
                 />
               </div>
 
               {/* Valor Estimado */}
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                  Valor Estimado (R$) *
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Valor estimado (R$)
                 </label>
                 <input
                   type="text"
@@ -1798,21 +1737,21 @@ export default function PlanningPage() {
                   value={newItemEstimated}
                   onChange={e => setNewItemEstimated(e.target.value.replace(/[^0-9.,]/g, ""))}
                   placeholder="0,00"
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-tnum"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300"
                 />
               </div>
 
               {/* Anotações / Link */}
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                  Anotações / Link (Opcional)
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Anotações / link (opcional)
                 </label>
                 <input
                   type="text"
                   value={newItemNotes}
                   onChange={e => setNewItemNotes(e.target.value)}
                   placeholder="Link da reserva, observação ou código..."
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300"
                 />
               </div>
 
@@ -1820,21 +1759,21 @@ export default function PlanningPage() {
                 <button
                   type="button"
                   onClick={() => setIsNewItemModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isAddingItem}
-                  className="btn-primary-glow flex-1 py-2.5 text-xs font-black disabled:opacity-60 flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium disabled:opacity-60 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   {isAddingItem ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-white" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
                     <>
-                      <Plus className="w-4 h-4 text-white" />
-                      <span>Adicionar Despesa</span>
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Adicionar despesa</span>
                     </>
                   )}
                 </button>
@@ -1846,18 +1785,14 @@ export default function PlanningPage() {
 
       {/* ── MODAL EDITAR DESPESA ───────────────────────────────────────────── */}
       {editingItem && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 rounded-[28px] border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md p-6 space-y-5 text-slate-900 dark:text-white">
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                  <Edit2 className="w-4 h-4" />
-                </div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white">Editar Despesa</h3>
-              </div>
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] w-full max-w-md p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-5 text-slate-900 dark:text-zinc-100 max-h-[92vh] overflow-y-auto">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mt-1 sm:hidden" />
+            <div className="flex justify-between items-center pb-3 border-b border-slate-200 dark:border-white/[0.08]">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-50">Editar despesa</h3>
               <button 
                 onClick={() => setEditingItem(null)} 
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1865,39 +1800,39 @@ export default function PlanningPage() {
 
             <form onSubmit={handleSaveItemEdit} className="space-y-4">
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                   Categoria
                 </label>
                 <select
                   value={editItemCategory}
                   onChange={e => setEditItemCategory(e.target.value)}
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 cursor-pointer"
                 >
-                  <option value="Hospedagem">🏨 Hospedagem</option>
-                  <option value="Transporte">🚌 Transporte</option>
-                  <option value="Ingressos / Eventos">🎟️ Ingressos / Eventos</option>
-                  <option value="Gastos no Local">🍔 Gastos no Local</option>
-                  <option value="Outros Gastos">🎒 Outros Gastos</option>
+                  <option value="Hospedagem">Hospedagem</option>
+                  <option value="Transporte">Transporte</option>
+                  <option value="Ingressos / Eventos">Ingressos / Eventos</option>
+                  <option value="Gastos no Local">Gastos no Local</option>
+                  <option value="Outros Gastos">Outros Gastos</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                  Descrição *
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Descrição
                 </label>
                 <input
                   type="text"
                   required
                   value={editItemDesc}
                   onChange={e => setEditItemDesc(e.target.value)}
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                    Valor Estimado (R$) *
+                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                    Valor estimado (R$)
                   </label>
                   <input
                     type="text"
@@ -1906,12 +1841,12 @@ export default function PlanningPage() {
                     value={editItemEstimated}
                     onChange={e => setEditItemEstimated(e.target.value.replace(/[^0-9.,]/g, ""))}
                     placeholder="0,00"
-                    className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-tnum"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                    Valor Pago (R$)
+                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                    Valor pago (R$)
                   </label>
                   <input
                     type="text"
@@ -1926,7 +1861,7 @@ export default function PlanningPage() {
                       }
                     }}
                     placeholder="0,00"
-                    className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-tnum"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300"
                   />
                 </div>
               </div>
@@ -1949,23 +1884,23 @@ export default function PlanningPage() {
                       setEditItemPaidAmount("");
                     }
                   }}
-                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  className="rounded border-slate-300 dark:border-zinc-700 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                 />
-                <label htmlFor="editItemPaidCheckbox" className="text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none">
-                  Marcar como Pago (quitado)
+                <label htmlFor="editItemPaidCheckbox" className="text-xs font-medium text-slate-700 dark:text-zinc-300 cursor-pointer select-none">
+                  Marcar como pago (quitado)
                 </label>
               </div>
 
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                  Anotações / Link
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Anotações / link
                 </label>
                 <input
                   type="text"
                   value={editItemNotes}
                   onChange={e => setEditItemNotes(e.target.value)}
                   placeholder="Link da reserva ou observação..."
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300"
                 />
               </div>
 
@@ -1973,16 +1908,16 @@ export default function PlanningPage() {
                 <button
                   type="button"
                   onClick={() => setEditingItem(null)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="btn-primary-glow flex-1 py-2.5 text-xs font-black flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <Save className="w-4 h-4 text-white" />
-                  <span>Salvar Alterações</span>
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Salvar alterações</span>
                 </button>
               </div>
             </form>
@@ -1992,19 +1927,23 @@ export default function PlanningPage() {
 
       {/* ── MODAL NOVO PROJETO ─────────────────────────────────────────────── */}
       {isNewProjectModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 rounded-[28px] border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md p-6 space-y-5 text-slate-900 dark:text-white">
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="text-base font-black text-slate-900 dark:text-white">Novo Projeto de Viagem / Evento</h3>
-              <button onClick={() => setIsNewProjectModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] w-full max-w-md p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-5 text-slate-900 dark:text-zinc-100 max-h-[92vh] overflow-y-auto">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mt-1 sm:hidden" />
+            <div className="flex justify-between items-center pb-3 border-b border-slate-200 dark:border-white/[0.08]">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-50">Novo projeto de viagem</h3>
+              <button
+                onClick={() => setIsNewProjectModalOpen(false)}
+                className="text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleCreateProject} className="space-y-4">
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                  Nome do Projeto / Viagem *
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Nome do projeto / viagem
                 </label>
                 <input
                   type="text"
@@ -2013,56 +1952,65 @@ export default function PlanningPage() {
                   value={newProjectTitle}
                   onChange={e => setNewProjectTitle(e.target.value)}
                   placeholder="Ex: Viagem Imagine Legend, Férias de Verão"
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                    Data de Início
+                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                    Data de início
                   </label>
                   <input
                     type="date"
                     value={newProjectStartDate}
                     onChange={e => setNewProjectStartDate(e.target.value)}
-                    className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 [color-scheme:light] dark:[color-scheme:dark]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                    Data de Fim
+                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                    Data de fim
                   </label>
                   <input
                     type="date"
                     value={newProjectEndDate}
                     onChange={e => setNewProjectEndDate(e.target.value)}
-                    className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 [color-scheme:light] dark:[color-scheme:dark]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                  Status Inicial
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Status inicial
                 </label>
                 <select
                   value={newProjectStatus}
                   onChange={e => setNewProjectStatus(e.target.value)}
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white cursor-pointer"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 cursor-pointer"
                 >
-                  <option value="Em Planejamento">Em Planejamento</option>
+                  <option value="Em Planejamento">Em planejamento</option>
                   <option value="Confirmado">Confirmado</option>
                   <option value="Concluído">Concluído</option>
                 </select>
               </div>
 
-              <button
-                type="submit"
-                className="btn-primary-glow w-full py-3 text-xs font-extrabold"
-              >
-                Criar Projeto
-              </button>
+              <div className="flex items-center gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsNewProjectModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium cursor-pointer transition-colors"
+                >
+                  Criar projeto
+                </button>
+              </div>
             </form>
           </div>
         </div>

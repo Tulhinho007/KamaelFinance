@@ -301,23 +301,23 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
   return (
     <div className="space-y-6">
       
-      {/* ── 1. HEADER COM RESUMO & BOTÃO + NOVO VALOR A RECEBER ─────────────── */}
+      {/* ── 1. HEADER COM RESUMO & BOTÃO NOVO VALOR A RECEBER ─────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <HandCoins className="w-5 h-5 text-emerald-500" /> Valores a Receber & Cobranças
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-zinc-50 tracking-tight">
+            Valores a receber e cobranças
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
             Acompanhe vendas parceladas, empréstimos a terceiros e abata parcelas com crédito automático em conta.
           </p>
         </div>
 
         <button
           onClick={() => setIsCreateModalOpen(true)}
-          className="btn-primary-glow py-2.5 px-4 text-xs font-black flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
+          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
         >
-          <Plus className="w-4 h-4 text-white" />
-          <span>+ Novo Valor a Receber</span>
+          <Plus className="w-3.5 h-3.5" />
+          <span>Novo valor a receber</span>
         </button>
       </div>
 
@@ -325,45 +325,35 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         
         {/* Card 1: Total Acordado */}
-        <div className="card-glow p-5 bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] shadow-sm dark:shadow-lg dark:shadow-black/20 flex flex-col justify-between space-y-2 rounded-2xl">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-800 dark:text-slate-200 uppercase tracking-widest">
-              Total Acordado
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-200 dark:border-indigo-500/30">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-          </div>
+        <div className="p-5 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] flex flex-col justify-between space-y-2 rounded-lg">
+          <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+            Total acordado
+          </span>
           <div>
-            <p className="text-2xl font-black text-slate-900 dark:text-white tracking-tight font-tnum">
+            <p className="text-2xl font-semibold text-slate-900 dark:text-zinc-50 tracking-tight tabular-nums">
               {brl(totalGeralAcordado)}
             </p>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-1">
-              Soma de todas as cobranças ({receivables.length} {receivables.length === 1 ? "registro" : "registros"})
+            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+              {receivables.length} {receivables.length === 1 ? "cobrança registrada" : "cobranças registradas"}
             </p>
           </div>
         </div>
 
         {/* Card 2: Já Recebido com Barra Embutida */}
-        <div className="card-glow p-5 bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] shadow-sm dark:shadow-lg dark:shadow-black/20 flex flex-col justify-between space-y-2 rounded-2xl">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-800 dark:text-slate-200 uppercase tracking-widest">
-              Total Já Recebido
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200 dark:border-emerald-500/30">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="space-y-1.5">
+        <div className="p-5 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] flex flex-col justify-between space-y-2 rounded-lg">
+          <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+            Total já recebido
+          </span>
+          <div className="space-y-2">
             <div className="flex items-baseline justify-between gap-2">
-              <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight font-tnum">
+              <p className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">
                 {brl(totalGeralRecebido)}
               </p>
-              <span className="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/20 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/30">
+              <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
                 {percentualGeral}% quitado
               </span>
             </div>
-            <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+            <div className="w-full bg-slate-100 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-500 bg-emerald-500"
                 style={{ width: `${percentualGeral}%` }}
@@ -373,20 +363,15 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
         </div>
 
         {/* Card 3: Saldo Restante Pendente */}
-        <div className="card-glow p-5 bg-white dark:bg-zinc-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] shadow-sm dark:shadow-lg dark:shadow-black/20 flex flex-col justify-between space-y-2 rounded-2xl">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-800 dark:text-slate-200 uppercase tracking-widest">
-              Saldo Restante a Receber
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-200 dark:border-amber-500/30">
-              <Clock className="w-4 h-4" />
-            </div>
-          </div>
+        <div className="p-5 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] flex flex-col justify-between space-y-2 rounded-lg">
+          <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+            Saldo restante a receber
+          </span>
           <div>
-            <p className="text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight font-tnum">
+            <p className="text-2xl font-semibold text-amber-600 dark:text-amber-400 tracking-tight tabular-nums">
               {brl(totalGeralRestante)}
             </p>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-1">
+            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
               {receivables.filter(r => r.remainingAmount > 0).length} cobranças com saldo em aberto
             </p>
           </div>
@@ -396,25 +381,25 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
 
       {/* ── 3. FILTROS & BUSCA ──────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900/90 rounded-xl border border-slate-200 dark:border-slate-800 self-start">
+        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-zinc-900 rounded-md border border-slate-200 dark:border-white/[0.08] self-start">
           <button
             type="button"
             onClick={() => setFilterTab("ativos")}
-            className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer ${
               filterTab === "ativos"
-                ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs border border-slate-200/80 dark:border-slate-700"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-50 border border-slate-200/80 dark:border-white/[0.08]"
+                : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100"
             }`}
           >
-            Em Aberto ({receivables.filter(r => r.remainingAmount > 0).length})
+            Em aberto ({receivables.filter(r => r.remainingAmount > 0).length})
           </button>
           <button
             type="button"
             onClick={() => setFilterTab("quitados")}
-            className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer ${
               filterTab === "quitados"
-                ? "bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-xs border border-slate-200/80 dark:border-slate-700"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-50 border border-slate-200/80 dark:border-white/[0.08]"
+                : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100"
             }`}
           >
             Quitados ({receivables.filter(r => r.status === "COMPLETED" || r.remainingAmount <= 0).length})
@@ -422,10 +407,10 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
           <button
             type="button"
             onClick={() => setFilterTab("todos")}
-            className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer ${
               filterTab === "todos"
-                ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-200/80 dark:border-slate-700"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-50 border border-slate-200/80 dark:border-white/[0.08]"
+                : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100"
             }`}
           >
             Todos ({receivables.length})
@@ -434,13 +419,13 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
 
         {/* Campo de Busca */}
         <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 absolute left-3 top-2.5 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             placeholder="Buscar por descrição ou pessoa..."
-            className="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 pl-9 pr-3.5 py-2 text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] pl-8 pr-3 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 transition-colors"
           />
         </div>
       </div>
@@ -448,27 +433,28 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
       {/* ── 4. LISTA DE CARDS DE ACOMPANHAMENTO ───────────────────────────────── */}
       {loading ? (
         <div className="py-16 flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-7 h-7 text-indigo-500 animate-spin" />
-          <p className="text-xs font-bold text-slate-400">Carregando cobranças...</p>
+          <Loader2 className="w-6 h-6 text-slate-400 dark:text-zinc-500 animate-spin" />
+          <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">Carregando cobranças...</p>
         </div>
       ) : filteredReceivables.length === 0 ? (
-        <div className="card-glow p-12 text-center flex flex-col items-center justify-center gap-3 bg-white dark:bg-zinc-900/60 rounded-3xl border border-slate-200/80 dark:border-white/[0.08]">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-            <HandCoins className="w-6 h-6" />
+        <div className="p-10 text-center flex flex-col items-center justify-center gap-3 bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08]">
+          <HandCoins className="w-7 h-7 text-slate-400 dark:text-zinc-500" />
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">Nenhum registro encontrado</h3>
+            <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-sm mt-1">
+              {searchTerm
+                ? "Nenhum valor a receber corresponde à sua pesquisa."
+                : filterTab === "quitados"
+                ? "Você ainda não possui valores totalmente quitados."
+                : "Cadastre parcelamentos de vendas ou cobranças para controlar pagamentos parciais."}
+            </p>
           </div>
-          <h3 className="text-sm font-black text-slate-900 dark:text-white">Nenhum registro encontrado</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm">
-            {searchTerm
-              ? "Nenhum valor a receber corresponde à sua pesquisa."
-              : filterTab === "quitados"
-              ? "Você ainda não possui valores totalmente quitados."
-              : "Cadastre parcelamentos de vendas ou cobranças para controlar pagamentos parciais."}
-          </p>
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="btn-primary-glow py-2 px-4 text-xs font-bold mt-2"
+            className="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium mt-1 cursor-pointer transition-colors"
           >
-            + Novo Valor a Receber
+            <Plus className="w-3.5 h-3.5" />
+            <span>Novo valor a receber</span>
           </button>
         </div>
       ) : (
@@ -480,56 +466,40 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
             return (
               <div
                 key={item.id}
-                className={`card-glow p-5 bg-white dark:bg-zinc-900/70 backdrop-blur-md rounded-3xl border transition-all space-y-4 ${
+                className={`p-5 bg-white dark:bg-zinc-900/70 rounded-lg border transition-colors space-y-4 ${
                   isCompleted
-                    ? "border-emerald-500/30 bg-emerald-50/10 dark:bg-emerald-950/10"
-                    : "border-slate-200/80 dark:border-white/[0.08] hover:border-indigo-400/50"
+                    ? "border-emerald-500/30 dark:border-emerald-500/20"
+                    : "border-slate-200 dark:border-white/[0.08]"
                 }`}
               >
                 {/* Header do Card */}
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${
-                      isCompleted
-                        ? "bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30"
-                        : "bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-500/30"
-                    }`}>
-                      <HandCoins className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
-                        {item.title}
-                      </h3>
-                      <div className="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-slate-400" />
-                          Início: {formatDateDisplay(item.startDate)}
-                        </span>
-                        {item.dueDate && (
-                          <span>• Limite: {formatDateDisplay(item.dueDate)}</span>
-                        )}
-                      </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-50 tracking-tight truncate">
+                      {item.title}
+                    </h3>
+                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 mt-1 flex-wrap">
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3 h-3 text-slate-400 dark:text-zinc-500" />
+                        Início: {formatDateDisplay(item.startDate)}
+                      </span>
+                      {item.dueDate && (
+                        <span>• Limite: {formatDateDisplay(item.dueDate)}</span>
+                      )}
                     </div>
                   </div>
 
-                  {/* Status Badge & Ações */}
-                  <div className="flex items-center gap-1.5">
-                    {isCompleted ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/30">
-                        <CheckCircle2 className="w-3 h-3" />
-                        Quitado
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-500/30">
-                        <Clock className="w-3 h-3" />
-                        Em Aberto
-                      </span>
-                    )}
+                  {/* Status & Ações */}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-zinc-300">
+                      <span className={`w-1.5 h-1.5 rounded-full ${isCompleted ? "bg-emerald-500" : "bg-amber-500"}`} />
+                      {isCompleted ? "Quitado" : "Em aberto"}
+                    </span>
 
                     <button
                       onClick={() => handleDeleteReceivable(item)}
-                      className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
-                      title="Excluir Registro"
+                      className="p-1.5 text-slate-400 dark:text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md transition-colors cursor-pointer"
+                      title="Excluir registro"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -538,99 +508,99 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
 
                 {/* Barra de Progresso Visual */}
                 <div className="space-y-1.5">
-                  <div className="flex justify-between items-center text-[10px] font-extrabold">
-                    <span className="text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      Progresso de Quitação
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-slate-500 dark:text-zinc-400">
+                      Progresso de quitação
                     </span>
-                    <span className="text-emerald-600 dark:text-emerald-400 font-black">
-                      {item.pct}% quitado
+                    <span className="text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
+                      {item.pct}%
                     </span>
                   </div>
-                  <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                  <div className="w-full bg-slate-100 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden">
                     <div
-                      className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-emerald-500 to-teal-400"
+                      className="h-full rounded-full transition-all duration-500 bg-emerald-500"
                       style={{ width: `${item.pct}%` }}
                     />
                   </div>
                 </div>
 
                 {/* 3 Valores em Destaque no Card */}
-                <div className="grid grid-cols-3 gap-2 p-3 bg-slate-50/80 dark:bg-slate-900/60 rounded-2xl border border-slate-100 dark:border-slate-800/80 text-center">
+                <div className="grid grid-cols-3 gap-2 p-3 bg-slate-50 dark:bg-zinc-950/60 rounded-md border border-slate-200/80 dark:border-white/[0.06] text-center">
                   <div>
-                    <span className="text-[9px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block">
                       Total
                     </span>
-                    <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white font-tnum">
+                    <span className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
                       {brl(item.totalAmount)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[9px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block">
-                      Já Recebido
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block">
+                      Recebido
                     </span>
-                    <span className="text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400 font-tnum">
+                    <span className="text-xs sm:text-sm font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                       {brl(item.receivedAmount)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[9px] font-black uppercase tracking-wider text-rose-500 dark:text-rose-400 block">
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block">
                       Restante
                     </span>
-                    <span className="text-xs sm:text-sm font-black text-rose-600 dark:text-rose-400 font-tnum">
+                    <span className="text-xs sm:text-sm font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
                       {brl(item.remainingAmount)}
                     </span>
                   </div>
                 </div>
 
-                {/* Botão de Ação: + Abater / Receber Parcela */}
+                {/* Botão de Ação: Abater / Receber Parcela */}
                 {!isCompleted && (
                   <button
                     onClick={() => openPaymentModal(item)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-2 px-3.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    <ArrowDownRight className="w-4 h-4 text-emerald-200" />
-                    <span>+ Abater / Receber Parcela</span>
+                    <ArrowDownRight className="w-3.5 h-3.5" />
+                    <span>Abater / receber parcela</span>
                   </button>
                 )}
 
                 {/* Mini-histórico Expansível */}
-                <div className="border-t border-slate-100 dark:border-slate-800/80 pt-2">
+                <div className="border-t border-slate-200/80 dark:border-white/[0.08] pt-2.5">
                   <button
                     type="button"
                     onClick={() => toggleExpand(item.id)}
-                    className="w-full flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-1 cursor-pointer transition-colors"
+                    className="w-full flex items-center justify-between text-xs font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 py-1 cursor-pointer transition-colors"
                   >
                     <span>
-                      Histórico de pagamentos ({item.history.length} {item.history.length === 1 ? "parcela recebida" : "parcelas recebidas"})
+                      Histórico de pagamentos ({item.history.length} {item.history.length === 1 ? "parcela" : "parcelas"})
                     </span>
                     {isExpanded ? (
-                      <ChevronUp className="w-4 h-4 text-slate-400" />
+                      <ChevronUp className="w-4 h-4 text-slate-400 dark:text-zinc-500" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-slate-400" />
+                      <ChevronDown className="w-4 h-4 text-slate-400 dark:text-zinc-500" />
                     )}
                   </button>
 
                   {isExpanded && (
-                    <div className="mt-2 space-y-1.5 animate-in fade-in duration-200">
+                    <div className="mt-2 space-y-1.5">
                       {item.history.length === 0 ? (
-                        <p className="text-[10px] text-slate-400 text-center py-2">
+                        <p className="text-xs text-slate-400 dark:text-zinc-500 text-center py-2">
                           Nenhuma parcela recebida ainda.
                         </p>
                       ) : (
                         item.history.map((h, idx) => (
                           <div
                             key={h.id}
-                            className="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 text-xs"
+                            className="flex items-center justify-between p-2.5 rounded-md bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.06] text-xs"
                           >
-                            <div className="flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-full bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-black flex items-center justify-center">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="w-5 h-5 rounded-full bg-slate-200/80 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-[10px] font-semibold flex items-center justify-center shrink-0 tabular-nums">
                                 {item.history.length - idx}
                               </span>
-                              <div>
-                                <span className="font-extrabold text-slate-800 dark:text-slate-200 font-tnum">
+                              <div className="min-w-0">
+                                <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                                   +{brl(h.amount)}
                                 </span>
-                                <span className="text-[10px] text-slate-400 font-medium block">
+                                <span className="text-[11px] text-slate-500 dark:text-zinc-400 block truncate">
                                   {formatDateDisplay(h.date)} • Creditado em {h.walletTitle}
                                 </span>
                               </div>
@@ -639,7 +609,7 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
                             <button
                               type="button"
                               onClick={() => handleDeleteInstallment(h.id, h.amount)}
-                              className="p-1 text-slate-400 hover:text-rose-500 rounded transition-colors cursor-pointer"
+                              className="p-1 text-slate-400 dark:text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-md transition-colors cursor-pointer shrink-0"
                               title="Estornar parcela"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -657,20 +627,16 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
         </div>
       )}
 
-      {/* ── MODAL: + NOVO VALOR A RECEBER ───────────────────────────────────── */}
+      {/* ── MODAL: NOVO VALOR A RECEBER ───────────────────────────────────── */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 rounded-[28px] border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md p-6 space-y-5 text-slate-900 dark:text-white">
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                  <HandCoins className="w-4 h-4" />
-                </div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white">Novo Valor a Receber</h3>
-              </div>
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] w-full max-w-md p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-5 text-slate-900 dark:text-zinc-100 max-h-[92vh] overflow-y-auto">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mt-1 sm:hidden" />
+            <div className="flex justify-between items-center pb-3 border-b border-slate-200 dark:border-white/[0.08]">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-50">Novo valor a receber</h3>
               <button
                 onClick={() => setIsCreateModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -679,8 +645,8 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
             <form onSubmit={handleCreateReceivable} className="space-y-4">
               {/* Descrição */}
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                  Descrição da Venda / Cobrança *
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Descrição da venda / cobrança
                 </label>
                 <input
                   type="text"
@@ -689,28 +655,28 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
                   value={newDesc}
                   onChange={e => setNewDesc(e.target.value)}
                   placeholder="Ex: Venda PC, Empréstimo, Freela Design..."
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 transition-colors"
                 />
               </div>
 
               {/* Devedor / Pessoa */}
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                  Devedor / Pessoa (Opcional)
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Devedor / pessoa (opcional)
                 </label>
                 <input
                   type="text"
                   value={newDebtor}
                   onChange={e => setNewDebtor(e.target.value)}
                   placeholder="Ex: Primo, João Silva, Cliente X..."
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 transition-colors"
                 />
               </div>
 
               {/* Valor Total Acordado */}
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                  Valor Total Acordado (R$) *
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Valor total acordado (R$)
                 </label>
                 <input
                   type="number"
@@ -720,33 +686,33 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
                   value={newTotal}
                   onChange={e => setNewTotal(e.target.value === "" ? "" : Number(e.target.value))}
                   placeholder="Ex: 1700,00"
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-black text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-tnum"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold tabular-nums text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 transition-colors"
                 />
               </div>
 
               {/* Datas */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                    Data da Venda / Início
+                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                    Data de início
                   </label>
                   <input
                     type="date"
                     required
                     value={newStartDate}
                     onChange={e => setNewStartDate(e.target.value)}
-                    className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 [color-scheme:light] dark:[color-scheme:dark]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                    Previsão / Limite
+                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                    Previsão / limite
                   </label>
                   <input
                     type="date"
                     value={newDueDate}
                     onChange={e => setNewDueDate(e.target.value)}
-                    className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 [color-scheme:light] dark:[color-scheme:dark]"
                   />
                 </div>
               </div>
@@ -755,21 +721,21 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingNew}
-                  className="btn-primary-glow flex-1 py-2.5 text-xs font-black disabled:opacity-60 flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium disabled:opacity-60 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   {isSubmittingNew ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-white" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
                     <>
-                      <Plus className="w-4 h-4 text-white" />
-                      <span>Cadastrar Cobrança</span>
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Cadastrar cobrança</span>
                     </>
                   )}
                 </button>
@@ -779,37 +745,30 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
         </div>
       )}
 
-      {/* ── MODAL: + ABATER / RECEBER PARCELA ─────────────────────────────────── */}
+      {/* ── MODAL: ABATER / RECEBER PARCELA ─────────────────────────────────── */}
       {selectedReceivable && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 rounded-[28px] border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md p-6 space-y-5 text-slate-900 dark:text-white">
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                  <ArrowDownRight className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">Receber Parcela</h3>
-                  <p className="text-[10px] text-slate-400 font-bold truncate max-w-xs">{selectedReceivable.title}</p>
-                </div>
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] w-full max-w-md p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-5 text-slate-900 dark:text-zinc-100 max-h-[92vh] overflow-y-auto">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mt-1 sm:hidden" />
+            <div className="flex justify-between items-center pb-3 border-b border-slate-200 dark:border-white/[0.08]">
+              <div className="min-w-0">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-50">Receber parcela</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 truncate max-w-xs mt-0.5">{selectedReceivable.title}</p>
               </div>
               <button
                 onClick={() => setSelectedReceivable(null)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Banner de Saldo Restante */}
-            <div className="p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20 rounded-2xl flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                <span className="text-xs font-bold text-amber-800 dark:text-amber-300">
-                  Saldo Restante:
-                </span>
-              </div>
-              <span className="text-xs font-black text-amber-900 dark:text-amber-200 font-tnum">
+            <div className="p-3 bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/[0.08] rounded-md flex items-center justify-between">
+              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                Saldo restante
+              </span>
+              <span className="text-sm font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
                 {brl(selectedReceivable.remainingAmount)}
               </span>
             </div>
@@ -817,17 +776,17 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
             <form onSubmit={handleConfirmPayment} className="space-y-4">
               {/* Valor Pago */}
               <div>
-                <div className="flex justify-between items-center mb-1">
-                  <label className="text-xs font-black uppercase text-slate-700 dark:text-slate-300">
-                    Valor Recebido (R$) *
+                <div className="flex justify-between items-center mb-1.5">
+                  <label className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+                    Valor recebido (R$)
                   </label>
                   {selectedReceivable.remainingAmount > 0 && (
                     <button
                       type="button"
                       onClick={() => setPaymentAmount(selectedReceivable.remainingAmount)}
-                      className="text-[10px] font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                      className="text-xs font-medium text-slate-700 dark:text-zinc-300 underline underline-offset-2 hover:text-slate-900 dark:hover:text-zinc-100 cursor-pointer tabular-nums"
                     >
-                      Quitar Tudo ({brl(selectedReceivable.remainingAmount)})
+                      Quitar tudo ({brl(selectedReceivable.remainingAmount)})
                     </button>
                   )}
                 </div>
@@ -840,20 +799,20 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
                   value={paymentAmount}
                   onChange={e => setPaymentAmount(e.target.value === "" ? "" : Number(e.target.value))}
                   placeholder="0,00"
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-black text-emerald-600 dark:text-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-tnum"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 transition-colors"
                 />
               </div>
 
               {/* Conta Bancária de Destino */}
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                  Conta de Destino (Onde o dinheiro caiu) *
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Conta de destino
                 </label>
                 <select
                   required
                   value={paymentWalletId}
                   onChange={e => setPaymentWalletId(e.target.value)}
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 cursor-pointer"
                 >
                   <option value="">Selecione a conta bancária...</option>
                   {wallets.map((account: any) => {
@@ -866,36 +825,36 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
                     );
                   })}
                 </select>
-                <p className="text-[10px] text-slate-400 mt-1">
-                  Este valor será injetado automaticamente como entrada (+ Receita) no extrato desta conta.
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                  O valor será lançado automaticamente como entrada no extrato desta conta.
                 </p>
               </div>
 
               {/* Data do Pagamento */}
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                  Data do Pagamento *
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Data do pagamento
                 </label>
                 <input
                   type="date"
                   required
                   value={paymentDate}
                   onChange={e => setPaymentDate(e.target.value)}
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 [color-scheme:light] dark:[color-scheme:dark]"
                 />
               </div>
 
               {/* Anotações */}
               <div>
-                <label className="block text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-1">
-                  Observações (Opcional)
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Observações (opcional)
                 </label>
                 <input
                   type="text"
                   value={paymentNotes}
                   onChange={e => setPaymentNotes(e.target.value)}
-                  placeholder="Ex: Parcela 2 via Pix, Pagamento parcial..."
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder="Ex: Parcela 2 via Pix, pagamento parcial..."
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 transition-colors"
                 />
               </div>
 
@@ -903,21 +862,21 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
                 <button
                   type="button"
                   onClick={() => setSelectedReceivable(null)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingPayment}
-                  className="btn-primary-glow flex-1 py-2.5 text-xs font-black disabled:opacity-60 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500"
+                  className="flex-1 py-2.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium disabled:opacity-60 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   {isSubmittingPayment ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-white" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
                     <>
-                      <CheckCircle2 className="w-4 h-4 text-white" />
-                      <span>Confirmar Recebimento</span>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Confirmar recebimento</span>
                     </>
                   )}
                 </button>

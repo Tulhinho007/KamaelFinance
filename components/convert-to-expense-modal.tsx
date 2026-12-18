@@ -93,57 +93,50 @@ export function ConvertToExpenseModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 rounded-[28px] border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md flex flex-col animate-in zoom-in-95 duration-200 overflow-hidden text-slate-900 dark:text-slate-100">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+      <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] w-full max-w-md flex flex-col overflow-hidden text-slate-900 dark:text-zinc-100 max-h-[92vh]">
+        <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mt-3 sm:hidden shrink-0" />
         
         {/* Header do Modal */}
-        <div className="flex justify-between items-center px-6 pt-6 pb-4 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-600/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20 shadow-sm">
-              <ArrowUpRight className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-                Lançar Item do Planejamento
-              </h3>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Lançar despesa no extrato / cartão de crédito
-              </p>
-            </div>
+        <div className="flex justify-between items-center px-5 pt-4 sm:pt-5 pb-4 border-b border-slate-200 dark:border-white/[0.08]">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-50 tracking-tight">
+              Lançar item do planejamento
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+              Registrar despesa no extrato ou cartão de crédito
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+            className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Resumo do Item */}
-        <div className="p-6 pb-0">
-          <div className="p-4 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 rounded-2xl flex items-center justify-between">
-            <div>
-              <p className="text-xs font-bold text-slate-900 dark:text-slate-100">{item.description}</p>
-              <p className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 mt-0.5">Item do Planejamento</p>
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5 overflow-y-auto">
+          
+          {/* Resumo do Item */}
+          <div className="p-3.5 bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/[0.08] rounded-lg flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-slate-900 dark:text-zinc-100 truncate">{item.description}</p>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Item do planejamento</p>
             </div>
-            <div className="text-right">
-              <span className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wider font-bold block text-[10px]">Estimativa Máxima</span>
-              <span className="text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+            <div className="text-right shrink-0">
+              <span className="text-[11px] text-slate-500 dark:text-zinc-400 block">Estimativa</span>
+              <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
                 {item.maxAmount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
               </span>
             </div>
           </div>
-        </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-6 overflow-y-auto max-h-[75vh]">
-          
           {/* Valor Real Pago */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-              <DollarSign className="w-3.5 h-3.5 text-emerald-500" />
-              <span>Valor Real Pago (R$) *</span>
+            <label className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+              Valor real pago (R$)
             </label>
             <input
               required
@@ -152,65 +145,64 @@ export function ConvertToExpenseModal({
               step="0.01"
               value={actualPaidAmount}
               onChange={e => setActualPaidAmount(e.target.value === "" ? "" : Number(e.target.value))}
-              placeholder="0.00"
-              className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-extrabold text-emerald-600 dark:text-emerald-400 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all shadow-sm"
+              placeholder="0,00"
+              className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 transition-colors"
             />
           </div>
 
           {/* Seletor de Conta / Cartão */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-              <Wallet className="w-3.5 h-3.5 text-indigo-500" />
-              <span>Conta / Cartão de Crédito *</span>
+            <label className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+              Conta ou cartão de crédito
             </label>
             <select
               required
               value={selectedWalletId}
               onChange={e => setSelectedWalletId(e.target.value)}
-              className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm cursor-pointer"
+              className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 transition-colors cursor-pointer"
             >
-              <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-400">
-                -- Selecione a conta ou cartão --
+              <option value="" disabled className="bg-white dark:bg-zinc-900 text-slate-400">
+                Selecione a conta ou cartão
               </option>
               {wallets.map(w => (
-                <option key={w.id} value={w.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option key={w.id} value={w.id} className="bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100">
                   {w.title} ({w.walletType === "CREDIT_CARD" ? "Cartão de Crédito" : w.walletType === "TICKET" ? "VA/VR" : "Conta Corrente"})
                 </option>
               ))}
             </select>
             {currentWallet && (
-              <p className={`text-[11px] font-semibold mt-0.5 ${isCredit ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+              <p className={`text-[11px] font-medium mt-0.5 ${isCredit ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
                 {isCredit 
-                  ? "💳 O lançamento entrará na fatura do cartão de crédito selecionado."
-                  : "🏦 O valor será debitado automaticamente do saldo desta conta corrente."}
+                  ? "O lançamento entrará na fatura do cartão de crédito selecionado."
+                  : "O valor será debitado automaticamente do saldo desta conta corrente."}
               </p>
             )}
           </div>
 
           {/* Forma de Pagamento (À Vista vs Parcelado) */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-              Forma de Pagamento
+            <label className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+              Forma de pagamento
             </label>
-            <div className="flex gap-1.5 bg-slate-100 dark:bg-slate-950 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
+            <div className="flex gap-1 bg-slate-100 dark:bg-zinc-950 p-1 rounded-md border border-slate-200 dark:border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => setFormType("vista")}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                className={`flex-1 py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer ${
                   formType === "vista"
-                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-900/50"
+                    ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                    : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100"
                 }`}
               >
-                À Vista (1x)
+                À vista (1x)
               </button>
               <button
                 type="button"
                 onClick={() => setFormType("parcelado")}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                className={`flex-1 py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer ${
                   formType === "parcelado"
-                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-900/50"
+                    ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                    : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100"
                 }`}
               >
                 Parcelado
@@ -220,15 +212,15 @@ export function ConvertToExpenseModal({
 
           {/* Cálculo e Opções de Parcelamento */}
           {formType === "parcelado" && (
-            <div className="flex flex-col gap-2 p-3 bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 rounded-2xl">
-              <div className="flex justify-between items-center">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                  Quantidade de Parcelas *
+            <div className="flex flex-col gap-2 p-3 bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/[0.08] rounded-lg">
+              <div className="flex justify-between items-center gap-2">
+                <label className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+                  Quantidade de parcelas
                 </label>
                 <select
                   value={installmentsCount}
                   onChange={e => setInstallmentsCount(Number(e.target.value))}
-                  className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                  className="rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-2.5 py-1.5 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 cursor-pointer"
                 >
                   {Array.from({ length: 23 }, (_, i) => i + 2).map(n => (
                     <option key={n} value={n}>
@@ -239,12 +231,12 @@ export function ConvertToExpenseModal({
               </div>
 
               {Number(actualPaidAmount || item.maxAmount) > 0 && (
-                <div className="text-center pt-2 border-t border-indigo-100 dark:border-indigo-900/40">
-                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block uppercase tracking-wide">
-                    Cálculo da Parcela
+                <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-white/[0.08]">
+                  <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                    Valor por parcela
                   </span>
-                  <p className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 font-tnum mt-0.5">
-                    {Number(actualPaidAmount || item.maxAmount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} em {installmentsCount}x de{" "}
+                  <p className="text-xs font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
+                    {installmentsCount}x de{" "}
                     <span className="text-emerald-600 dark:text-emerald-400">
                       {(Number(actualPaidAmount || item.maxAmount) / installmentsCount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                     </span>
@@ -256,51 +248,58 @@ export function ConvertToExpenseModal({
 
           {/* Categoria */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-              <Tag className="w-3.5 h-3.5 text-indigo-500" />
-              <span>Categoria da Despesa</span>
+            <label className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+              Categoria da despesa
             </label>
             <input
               type="text"
               value={category}
               onChange={e => setCategory(e.target.value)}
               placeholder="Ex: Lazer, Viagem, Hospedagem"
-              className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm"
+              className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 transition-colors"
             />
           </div>
 
           {/* Data da 1ª Parcela / Lançamento */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-indigo-500" />
-              <span>{formType === "parcelado" ? "Data da 1ª Parcela *" : "Data do Lançamento *"}</span>
+            <label className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+              {formType === "parcelado" ? "Data da 1ª parcela" : "Data do lançamento"}
             </label>
             <input
               type="date"
               value={date}
               onChange={e => setDate(e.target.value)}
-              className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 [color-scheme:light] dark:[color-scheme:dark] transition-all shadow-sm"
+              className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 [color-scheme:light] dark:[color-scheme:dark] transition-colors"
             />
           </div>
 
-          {/* Botão Submit */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-extrabold text-xs tracking-wider shadow-lg shadow-indigo-600/30 transition-all mt-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2 uppercase"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Lançando Despesa...</span>
-              </>
-            ) : (
-              <>
-                <Check className="w-4 h-4" />
-                <span>Confirmar & Lançar no Extrato</span>
-              </>
-            )}
-          </button>
+          {/* Ações */}
+          <div className="flex items-center gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex-1 py-2.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Lançando...</span>
+                </>
+              ) : (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Confirmar lançamento</span>
+                </>
+              )}
+            </button>
+          </div>
         </form>
       </div>
     </div>
