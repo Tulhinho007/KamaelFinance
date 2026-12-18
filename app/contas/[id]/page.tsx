@@ -768,60 +768,51 @@ export default function ContaSimplesPage() {
       {modalOpen && (
         <div
           onClick={() => setModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-t-3xl sm:rounded-3xl p-6 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200 shadow-2xl"
+            className="w-full sm:max-w-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-150 shadow-2xl"
           >
-            {/* Puxador decorativo para celular */}
-            <div className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden shrink-0" />
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-3 sm:hidden shrink-0" />
 
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
-              <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${bankStyle.iconBg} shadow-sm shrink-0`}>
-                  {bankStyle.initials}
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Ajustar Saldo - {bankName}
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Definir o saldo exato verificado no app do banco
-                  </p>
-                </div>
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                  Ajustar saldo · {bankName}
+                </h3>
+                <p className="text-xs text-slate-400 dark:text-zinc-500 mt-0.5">
+                  Definir o saldo exato verificado no app do banco
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-xl cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md cursor-pointer transition-colors"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Saldo Atual */}
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-white/[0.08] mb-4 flex items-center justify-between">
+            <div className="p-3.5 rounded-lg bg-slate-50/80 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.06] mb-4 flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Saldo Atual no Sistema
+                <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block">
+                  Saldo atual no sistema
                 </span>
-                <p className={`text-2xl font-black mt-0.5 tabular-nums ${saldoAtual >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                <p className={`text-xl font-semibold mt-0.5 tabular-nums tracking-[-0.025em] ${saldoAtual >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                   <CurrencyValue value={saldoAtual} />
                 </p>
               </div>
-              <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-full border border-emerald-200/60 dark:border-emerald-800/60">
-                Tempo Real
-              </span>
             </div>
 
-            <form onSubmit={handleSaveExactBalance} className="space-y-4">
+            <form onSubmit={handleSaveExactBalance} className="space-y-3.5">
               <div>
-                <label className="text-xs font-bold uppercase text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1">
                   Qual é o saldo atual no banco?
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">
                     R$
                   </span>
                   <input
@@ -830,46 +821,39 @@ export default function ContaSimplesPage() {
                     placeholder="Ex: 400,00"
                     value={exactBalanceInput}
                     onChange={(e) => setExactBalanceInput(e.target.value.replace(/[^0-9.,-]/g, ""))}
-                    className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 pl-11 pr-3 py-3 rounded-xl text-lg font-bold focus:outline-none focus:border-emerald-500 shadow-2xs"
+                    className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 dark:text-zinc-100 pl-9 pr-3 py-2 rounded-md text-base font-semibold tabular-nums focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
                     autoFocus
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold uppercase text-slate-700 dark:text-slate-300 block mb-1.5">
-                  Motivo / Observação (Opcional)
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1">
+                  Motivo / Observação (opcional)
                 </label>
                 <input
                   type="text"
                   placeholder="Ex: Conferência do extrato bancário"
                   value={motivoInput}
                   onChange={(e) => setMotivoInput(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 px-3 py-3 rounded-xl text-base sm:text-xs font-medium focus:outline-none focus:border-emerald-500"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 dark:text-zinc-100 px-3 py-2 rounded-md text-xs font-medium focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
                 />
               </div>
 
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex items-center gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="flex-1 min-h-[44px] py-3 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center justify-center"
+                  className="flex-1 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 font-medium text-xs rounded-md transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving || exactBalanceInput.trim() === ""}
-                  className="flex-1 min-h-[44px] py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-all cursor-pointer disabled:opacity-50 shadow-md flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs rounded-md transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {saving ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Salvando...</span>
-                    </>
-                  ) : (
-                    <span>Confirmar Saldo</span>
-                  )}
+                  {saving ? "Salvando..." : "Confirmar saldo"}
                 </button>
               </div>
             </form>
@@ -881,58 +865,52 @@ export default function ContaSimplesPage() {
       {editModalOpen && (
         <div
           onClick={() => setEditModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-t-3xl sm:rounded-3xl p-6 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200 shadow-2xl"
+            className="w-full sm:max-w-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-150 shadow-2xl"
           >
-            {/* Puxador decorativo para celular */}
-            <div className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden shrink-0" />
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-3 sm:hidden shrink-0" />
 
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
-              <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm bg-indigo-600 text-white shadow-sm shrink-0`}>
-                  <Pencil className="w-5 h-5 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Editar Lançamento
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Ajuste de saldo / abertura - {bankName}
-                  </p>
-                </div>
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                  Editar lançamento
+                </h3>
+                <p className="text-xs text-slate-400 dark:text-zinc-500 mt-0.5">
+                  Ajuste de saldo · {bankName}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditModalOpen(false)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-xl cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md cursor-pointer transition-colors"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveEditAjuste} className="space-y-4">
+            <form onSubmit={handleSaveEditAjuste} className="space-y-3.5">
               <div>
-                <label className="text-xs font-bold uppercase text-slate-700 dark:text-slate-300 block mb-1.5">
-                  Data do Lançamento
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1">
+                  Data do lançamento
                 </label>
                 <input
                   type="date"
                   value={editDateInput}
                   onChange={(e) => setEditDateInput(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 px-3 py-3 rounded-xl text-base sm:text-sm font-semibold focus:outline-none focus:border-indigo-500"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 dark:text-zinc-100 px-3 py-2 rounded-md text-xs font-medium focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold uppercase text-slate-700 dark:text-slate-300 block mb-1.5">
-                  Novo Saldo Definido / Valor
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1">
+                  Novo saldo definido
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">
                     R$
                   </span>
                   <input
@@ -941,46 +919,39 @@ export default function ContaSimplesPage() {
                     placeholder="Ex: 525,18"
                     value={editBalanceInput}
                     onChange={(e) => setEditBalanceInput(e.target.value.replace(/[^0-9.,-]/g, ""))}
-                    className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 pl-11 pr-3 py-3 rounded-xl text-lg font-bold focus:outline-none focus:border-indigo-500 shadow-2xs"
+                    className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 dark:text-zinc-100 pl-9 pr-3 py-2 rounded-md text-base font-semibold tabular-nums focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
                     autoFocus
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold uppercase text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1">
                   Motivo / Observação
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: Saldo Inicial de Abertura"
+                  placeholder="Ex: Saldo inicial de abertura"
                   value={editMotivoInput}
                   onChange={(e) => setEditMotivoInput(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 px-3 py-3 rounded-xl text-base sm:text-xs font-medium focus:outline-none focus:border-indigo-500"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 dark:text-zinc-100 px-3 py-2 rounded-md text-xs font-medium focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
                 />
               </div>
 
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex items-center gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setEditModalOpen(false)}
-                  className="flex-1 min-h-[44px] py-3 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center justify-center"
+                  className="flex-1 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 font-medium text-xs rounded-md transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={savingEdit || editBalanceInput.trim() === "" || !editDateInput}
-                  className="flex-1 min-h-[44px] py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition-all cursor-pointer disabled:opacity-50 shadow-md flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs rounded-md transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {savingEdit ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Salvando...</span>
-                    </>
-                  ) : (
-                    <span>Salvar Alterações</span>
-                  )}
+                  {savingEdit ? "Salvando..." : "Salvar alterações"}
                 </button>
               </div>
             </form>

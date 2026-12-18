@@ -343,45 +343,42 @@ export function NewPurchaseModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 rounded-t-[32px] sm:rounded-[28px] border border-slate-200 dark:border-slate-800 shadow-2xl w-full sm:max-w-lg flex flex-col animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 overflow-hidden text-slate-900 dark:text-slate-100 max-h-[92vh]">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] shadow-2xl w-full sm:max-w-lg flex flex-col animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-150 overflow-hidden text-slate-900 dark:text-zinc-100 max-h-[92vh] pb-[env(safe-area-inset-bottom)] sm:pb-0"
+      >
         {/* Puxador decorativo para celular */}
-        <div className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mt-3 sm:hidden shrink-0" />
+        <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mt-3 sm:hidden shrink-0" />
 
         {/* Header */}
-        <div className="flex justify-between items-center px-5 sm:px-6 pt-5 pb-4 border-b border-slate-100 dark:border-slate-800/80 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20">
-              {isEditMode ? (
-                <Edit3 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              ) : (
-                <DollarSign className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              )}
-            </div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-              {isEditMode
-                ? (operationType === "ESTORNO" ? "Editar Estorno / Crédito" : "Editar Despesa")
-                : (operationType === "ESTORNO" ? "Novo Estorno / Crédito na Fatura" : "Nova Despesa")
-              }
-            </h3>
-          </div>
+        <div className="flex justify-between items-center px-5 pt-4 pb-3.5 border-b border-slate-100 dark:border-white/[0.06] shrink-0">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+            {isEditMode
+              ? (operationType === "ESTORNO" ? "Editar estorno" : "Editar despesa")
+              : (operationType === "ESTORNO" ? "Novo estorno na fatura" : "Nova despesa")
+            }
+          </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar Modal"
-            className="min-w-[40px] min-h-[40px] rounded-full border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Formulário */}
-        <form onSubmit={handleSubmit} className="px-5 sm:px-6 py-4 flex flex-col gap-3.5 overflow-y-auto">
+        <form onSubmit={handleSubmit} className="px-5 py-4 flex flex-col gap-3.5 overflow-y-auto">
           
           {/* 1. Conta / Cartão */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-              Cartão ou Conta
+            <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              Cartão ou conta
             </label>
             <select
               value={selectedWalletId}
@@ -403,11 +400,11 @@ export function NewPurchaseModal({
                   setFormReferenceMonth(autoRef);
                 }
               }}
-              className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer transition-all shadow-sm"
+              className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer transition-colors"
             >
               {wallets.map(w => (
                 <option key={w.id} value={w.id}>
-                  {w.bankName ? `${w.bankName} - ` : ""}{w.title} ({w.walletType === "CREDIT_CARD" ? `Cartão de Crédito - Fecha dia ${w.diaFechamento ?? 1}, Vence dia ${w.diaVencimento ?? 10}` : "Conta Corrente / Carteira"})
+                  {w.bankName ? `${w.bankName} - ` : ""}{w.title} ({w.walletType === "CREDIT_CARD" ? `Cartão · Fecha dia ${w.diaFechamento ?? 1}, vence dia ${w.diaVencimento ?? 10}` : "Conta corrente"})
                 </option>
               ))}
             </select>
@@ -415,21 +412,21 @@ export function NewPurchaseModal({
 
           {/* Toggle: Tipo de Lançamento (Despesa vs Estorno / Crédito) */}
           {isCredit && (
-            <div className="flex flex-col gap-1.5 p-3 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800">
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                Tipo de Lançamento
+            <div className="flex flex-col gap-1.5 p-3 bg-slate-50/80 dark:bg-zinc-950/50 rounded-lg border border-slate-200/80 dark:border-white/[0.06]">
+              <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                Tipo de lançamento
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setOperationType("EXPENSE")}
-                  className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                  className={`flex-1 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
                     operationType === "EXPENSE"
-                      ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
-                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+                      : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800"
                   }`}
                 >
-                  <span>💳 Compra / Despesa</span>
+                  Compra / Despesa
                 </button>
                 <button
                   type="button"
@@ -437,44 +434,44 @@ export function NewPurchaseModal({
                     setOperationType("ESTORNO");
                     setFormType("vista");
                   }}
-                  className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                  className={`flex-1 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
                     operationType === "ESTORNO"
-                      ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
-                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      ? "bg-emerald-600 text-white border-emerald-600"
+                      : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800"
                   }`}
                 >
-                  <span>🔄 Estorno / Crédito</span>
+                  Estorno / Crédito
                 </button>
               </div>
 
               {operationType === "ESTORNO" && (
-                <div className="mt-1 p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-[11px] text-emerald-800 dark:text-emerald-300 leading-snug">
-                  ✨ <strong>Crédito na Fatura:</strong> O estorno subtrai do total da fatura selecionada e devolve limite imediatamente no cartão.
-                </div>
+                <p className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-400 leading-snug">
+                  O estorno subtrai do total da fatura selecionada e devolve limite imediatamente no cartão.
+                </p>
               )}
             </div>
           )}
 
           {/* 2. Descrição */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-              {operationType === "ESTORNO" ? "Descrição do Estorno / Crédito" : "Descrição da Despesa"}
+            <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              {operationType === "ESTORNO" ? "Descrição do estorno" : "Descrição"}
             </label>
             <input
               required
               type="text"
-              placeholder={operationType === "ESTORNO" ? "Ex: Estorno de compra cancelada, Devolução de produto..." : "Ex: Supermercado, Almoço, Gasolina..."}
+              placeholder={operationType === "ESTORNO" ? "Ex: Estorno de compra cancelada..." : "Ex: Supermercado, Almoço, Gasolina..."}
               value={formDescription}
               onChange={e => setFormDescription(e.target.value)}
-              className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-base sm:text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm placeholder:text-slate-400"
+              className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-base sm:text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors placeholder:text-slate-400"
             />
           </div>
 
           {/* 3. Valor + Categoria */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                {operationType === "ESTORNO" ? "Valor do Estorno (R$)" : "Valor (R$)"}
+              <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                {operationType === "ESTORNO" ? "Valor do estorno (R$)" : "Valor (R$)"}
               </label>
               <input
                 required
@@ -483,18 +480,18 @@ export function NewPurchaseModal({
                 placeholder="R$ 0,00"
                 value={formAmount}
                 onChange={e => setFormAmount(e.target.value)}
-                className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-base sm:text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm font-tnum"
+                className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-base sm:text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors tabular-nums"
               />
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
                 Categoria
               </label>
               <select
                 value={formCategory}
                 onChange={e => setFormCategory(e.target.value)}
-                className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-base sm:text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer transition-all shadow-sm"
+                className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-base sm:text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer transition-colors"
               >
                 {CATEGORIES.map(cat => (
                   <option key={cat} value={cat}>
@@ -507,29 +504,29 @@ export function NewPurchaseModal({
 
           {/* 4. Modo de Pagamento (À Vista ou Parcelado no Crédito) */}
           {isCredit && operationType !== "ESTORNO" && (
-            <div className="flex flex-col gap-1.5 p-3 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800">
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                Condição de Pagamento
+            <div className="flex flex-col gap-1.5 p-3 bg-slate-50/80 dark:bg-zinc-950/50 rounded-lg border border-slate-200/80 dark:border-white/[0.06]">
+              <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                Condição de pagamento
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setFormType("vista")}
-                  className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
+                  className={`flex-1 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
                     formType === "vista"
-                      ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
-                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100"
+                      ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+                      : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800"
                   }`}
                 >
-                  À Vista
+                  À vista
                 </button>
                 <button
                   type="button"
                   onClick={() => setFormType("parcelado")}
-                  className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
+                  className={`flex-1 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
                     formType === "parcelado"
-                      ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
-                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100"
+                      ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+                      : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800"
                   }`}
                 >
                   Parcelado
@@ -537,14 +534,14 @@ export function NewPurchaseModal({
               </div>
 
               {formType === "parcelado" && (
-                <div className="flex items-center gap-2 mt-2">
-                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                    Qtd. Parcelas:
+                <div className="flex items-center gap-2 mt-1.5">
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 whitespace-nowrap">
+                    Parcelas:
                   </label>
                   <select
                     value={formInstallmentsCount}
                     onChange={e => setFormInstallmentsCount(Number(e.target.value))}
-                    className="flex-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                    className="flex-1 rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-2.5 py-1.5 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 cursor-pointer tabular-nums"
                   >
                     {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24, 36, 48].map(n => (
                       <option key={n} value={n}>
@@ -557,45 +554,43 @@ export function NewPurchaseModal({
             </div>
           )}
 
-          {/* 5. Forma de Liquidação e Status do Pagamento (sempre disponível e editável) */}
+          {/* 5. Forma de Liquidação e Status do Pagamento */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                Forma de Pagamento
+              <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                Forma de pagamento
               </label>
               {isCredit ? (
-                <div className="w-full h-[38px] rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3.5 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  <span>Cartão de Crédito</span>
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/50">
-                    Crédito
-                  </span>
+                <div className="w-full h-[36px] rounded-md bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/[0.08] px-3 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-zinc-300">
+                  <span>Cartão de crédito</span>
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500">Crédito</span>
                 </div>
               ) : (
                 <select
                   value={formPaymentMethod}
                   onChange={e => setFormPaymentMethod(e.target.value)}
-                  className="w-full h-[38px] rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer transition-all shadow-sm"
+                  className="w-full h-[36px] rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 cursor-pointer transition-colors"
                 >
                   <option value="PIX">PIX</option>
-                  <option value="DEBITO">Débito em Conta</option>
-                  <option value="BOLETO">Boleto Bancário</option>
+                  <option value="DEBITO">Débito em conta</option>
+                  <option value="BOLETO">Boleto bancário</option>
                   <option value="DINHEIRO">Dinheiro</option>
                 </select>
               )}
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                Status do Pagamento
+              <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                Status
               </label>
-              <div className="flex items-center h-[38px] bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="flex items-center h-[36px] bg-slate-100 dark:bg-zinc-950 p-0.5 rounded-md border border-slate-200 dark:border-white/[0.08]">
                 <button
                   type="button"
                   onClick={() => setFormIsPaid(true)}
-                  className={`flex-1 h-full text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  className={`flex-1 h-full text-xs font-medium rounded transition-colors cursor-pointer ${
                     formIsPaid
-                      ? "bg-emerald-500 text-white shadow-xs"
-                      : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                      ? "bg-white dark:bg-zinc-800 text-emerald-700 dark:text-emerald-400"
+                      : "text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200"
                   }`}
                 >
                   Pago
@@ -603,10 +598,10 @@ export function NewPurchaseModal({
                 <button
                   type="button"
                   onClick={() => setFormIsPaid(false)}
-                  className={`flex-1 h-full text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  className={`flex-1 h-full text-xs font-medium rounded transition-colors cursor-pointer ${
                     !formIsPaid
-                      ? "bg-amber-500 text-white shadow-xs"
-                      : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                      ? "bg-white dark:bg-zinc-800 text-amber-700 dark:text-amber-400"
+                      : "text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200"
                   }`}
                 >
                   Pendente
@@ -615,12 +610,12 @@ export function NewPurchaseModal({
             </div>
           </div>
 
-          {/* 6. Campo de Data com Label Dinâmica (Data da Compra para Cartão de Crédito ou Data de Vencimento/Pagamento) */}
+          {/* 6. Campo de Data */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
               {formPaymentMethod === "CREDITO" || isCredit
-                ? "Data da Compra *"
-                : (formIsPaid ? "Data do Pagamento *" : "Data de Vencimento *")
+                ? "Data da compra"
+                : (formIsPaid ? "Data do pagamento" : "Data de vencimento")
               }
             </label>
             <input
@@ -628,25 +623,25 @@ export function NewPurchaseModal({
               type="date"
               value={formPurchaseDate}
               onChange={e => handlePurchaseDateChange(e.target.value)}
-              className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-base sm:text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 [color-scheme:light] dark:[color-scheme:dark] transition-all shadow-sm"
+              className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-base sm:text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 [color-scheme:light] dark:[color-scheme:dark] transition-colors"
             />
             {(formPaymentMethod === "CREDITO" || isCredit) && (
-              <span className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 block">
-                O vencimento será o da própria fatura ({currentWallet?.diaVencimento ? `Dia ${currentWallet.diaVencimento}` : "definido no cartão"}).
+              <span className="text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5 block">
+                O vencimento será o da própria fatura ({currentWallet?.diaVencimento ? `dia ${currentWallet.diaVencimento}` : "definido no cartão"}).
               </span>
             )}
           </div>
 
           {/* 7. Mês de Referência da Compra / Fatura de Destino */}
-          <div className="flex flex-col gap-1.5 p-3 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-indigo-500" />
-                <span>{formPaymentMethod === "CREDITO" || isCredit ? "Fatura de Destino (Competência)" : "Mês de Referência da Despesa"}</span>
+          <div className="flex flex-col gap-1.5 p-3 bg-slate-50/80 dark:bg-zinc-950/50 rounded-lg border border-slate-200/80 dark:border-white/[0.06]">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                <span>{formPaymentMethod === "CREDITO" || isCredit ? "Fatura de destino" : "Mês de referência"}</span>
               </label>
               {formReferenceMonth && (
-                <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
-                  {formPaymentMethod === "CREDITO" || isCredit ? `Fatura: ${getMonthYearLabel(formReferenceMonth)}` : getMonthYearLabel(formReferenceMonth)}
+                <span className="text-[11px] font-medium text-slate-600 dark:text-zinc-300">
+                  {getMonthYearLabel(formReferenceMonth)}
                 </span>
               )}
             </div>
@@ -654,65 +649,63 @@ export function NewPurchaseModal({
               type="month"
               value={formReferenceMonth}
               onChange={e => setFormReferenceMonth(e.target.value)}
-              className="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 [color-scheme:light] dark:[color-scheme:dark] transition-all shadow-xs"
+              className="w-full rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-1.5 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 [color-scheme:light] dark:[color-scheme:dark] transition-colors"
             />
-            <p className="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">
+            <p className="text-[11px] text-slate-400 dark:text-zinc-500 leading-tight">
               {formPaymentMethod === "CREDITO" || isCredit
-                ? `Fatura calculada automaticamente pelo fechamento (dia ${currentWallet?.diaFechamento ?? 1}) do cartão.`
-                : "Mês da competência a que a despesa pertence (padrão: mês do vencimento/pagamento)."}
+                ? `Calculada pelo fechamento do cartão (dia ${currentWallet?.diaFechamento ?? 1}).`
+                : "Mês de competência ao qual a despesa pertence."}
             </p>
           </div>
 
           {/* 8. Opção: Repetir despesa no próximo mês */}
-          <div className="p-3 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
-            <div className="flex items-start gap-2.5">
-              <div
-                className={`mt-0.5 w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                  formRepeatNextMonth
-                    ? "bg-purple-100 text-purple-600 dark:bg-purple-950/80 dark:text-purple-400 border border-purple-200 dark:border-purple-800"
-                    : "bg-slate-200/70 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
-                }`}
-              >
-                <Repeat className="w-3.5 h-3.5" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                  Repetir despesa no próximo mês
-                </span>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 leading-snug">
-                  Cria automaticamente um lançamento agendado no mês seguinte com o mesmo valor e categoria.
-                </span>
-              </div>
+          <div className="p-3 bg-slate-50/80 dark:bg-zinc-950/50 rounded-lg border border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-3">
+            <div className="flex flex-col">
+              <span className="text-xs font-medium text-slate-800 dark:text-zinc-200">
+                Repetir no próximo mês
+              </span>
+              <span className="text-[11px] text-slate-400 dark:text-zinc-500 leading-snug">
+                Cria um lançamento agendado no mês seguinte com o mesmo valor.
+              </span>
             </div>
-            <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
+            <label className="relative inline-flex items-center cursor-pointer shrink-0">
               <input
                 type="checkbox"
                 checked={formRepeatNextMonth}
                 onChange={e => setFormRepeatNextMonth(e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600"></div>
+              <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-zinc-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-zinc-600 peer-checked:bg-zinc-900 dark:peer-checked:bg-zinc-100"></div>
             </label>
           </div>
 
           {/* Submit */}
-          <button
-            type="submit"
-            disabled={saving}
-            className={`w-full py-3 rounded-xl text-white font-extrabold text-xs tracking-wider shadow-lg transition-all mt-1 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer uppercase ${
-              operationType === "ESTORNO"
-                ? "bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 shadow-emerald-600/30"
-                : "bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 shadow-indigo-600/30"
-            }`}
-          >
-            {saving
-              ? (isEditMode ? "SALVANDO..." : "REGISTRANDO...")
-              : (isEditMode
-                  ? (operationType === "ESTORNO" ? "SALVAR ESTORNO" : "SALVAR ALTERAÇÕES")
-                  : (operationType === "ESTORNO" ? "REGISTRAR ESTORNO NA FATURA" : "REGISTRAR DESPESA")
-                )
-            }
-          </button>
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3.5 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className={`flex-1 py-2.5 px-4 rounded-md font-medium text-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer ${
+                operationType === "ESTORNO"
+                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                  : "bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950"
+              }`}
+            >
+              {saving
+                ? (isEditMode ? "Salvando..." : "Registrando...")
+                : (isEditMode
+                    ? (operationType === "ESTORNO" ? "Salvar estorno" : "Salvar alterações")
+                    : (operationType === "ESTORNO" ? "Registrar estorno" : "Registrar despesa")
+                  )
+              }
+            </button>
+          </div>
 
         </form>
       </div>

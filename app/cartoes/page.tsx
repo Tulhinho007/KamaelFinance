@@ -1087,22 +1087,21 @@ export default function CartoesPage() {
 
       {/* Modal: Novo Cartão de Crédito */}
       {newCardModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
-          <div className="bg-white dark:bg-zinc-950 rounded-t-3xl sm:rounded-3xl border border-slate-200/80 dark:border-white/[0.1] shadow-2xl w-full max-w-md p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] shadow-xl w-full max-w-md p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
             <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden" />
-            <div className="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                  <CreditCard className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Novo Cartão de Crédito</h3>
-                  <p className="text-[11px] text-slate-400">Cadastre limites e datas de faturamento</p>
-                </div>
+            <div className="flex justify-between items-start pb-4 border-b border-slate-100 dark:border-white/[0.06]">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                  Novo cartão de crédito
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Cadastre limites e datas de faturamento
+                </p>
               </div>
               <button
                 onClick={() => setNewCardModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1110,35 +1109,35 @@ export default function CartoesPage() {
 
             <form onSubmit={handleCreateNewCard} className="flex flex-col gap-4 mt-4">
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                  Nome do Cartão / Instituição *
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                  Nome do cartão / instituição
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Ex: HyperCard, Nubank Mastercard, XP Visa Infinite"
+                  placeholder="Ex: HyperCard, Nubank Mastercard, XP Visa"
                   value={cardFormBank}
                   onChange={(e) => setCardFormBank(e.target.value)}
-                  className="w-full rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-white"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                  Titular (Opcional)
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                  Titular (opcional)
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: Nome no cartão"
+                  placeholder="Ex: Nome impresso no cartão"
                   value={cardFormHolder}
                   onChange={(e) => setCardFormHolder(e.target.value)}
-                  className="w-full rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-white"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                  Limite Total do Cartão (R$) *
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                  Limite total do cartão (R$)
                 </label>
                 <input
                   type="number"
@@ -1148,14 +1147,14 @@ export default function CartoesPage() {
                   placeholder="0,00"
                   value={cardFormLimit}
                   onChange={(e) => setCardFormLimit(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="w-full rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-white"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                    Dia de Fechamento *
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                    Dia de fechamento
                   </label>
                   <input
                     type="number"
@@ -1164,12 +1163,12 @@ export default function CartoesPage() {
                     required
                     value={cardFormDiaFech}
                     onChange={(e) => setCardFormDiaFech(Number(e.target.value))}
-                    className="w-full rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-white"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                    Dia de Vencimento *
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                    Dia de vencimento
                   </label>
                   <input
                     type="number"
@@ -1178,18 +1177,27 @@ export default function CartoesPage() {
                     required
                     value={cardFormDiaVenc}
                     onChange={(e) => setCardFormDiaVenc(Number(e.target.value))}
-                    className="w-full rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-white"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
                 </div>
               </div>
 
-              <button
-                type="submit"
-                disabled={cardFormSaving}
-                className="mt-2 w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md shadow-indigo-600/25 transition-all disabled:opacity-50 cursor-pointer"
-              >
-                {cardFormSaving ? "Cadastrando..." : "Confirmar Cadastro do Cartão"}
-              </button>
+              <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={() => setNewCardModalOpen(false)}
+                  className="flex-1 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-medium text-xs rounded-md transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={cardFormSaving}
+                  className="flex-1 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {cardFormSaving ? "Cadastrando..." : "Cadastrar cartão"}
+                </button>
+              </div>
             </form>
           </div>
         </div>
@@ -1197,50 +1205,63 @@ export default function CartoesPage() {
 
       {/* Modal: Exclusão com Suporte a Cascata para Parceladas */}
       {deleteModalOpen && txToDelete && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-zinc-950 rounded-3xl border border-slate-200/80 dark:border-white/[0.1] shadow-2xl w-full max-w-sm p-6 animate-in fade-in zoom-in-95 duration-200 text-center flex flex-col gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center text-rose-500 mx-auto">
-              <Trash2 className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Excluir Lançamento</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Deseja excluir a compra <strong className="text-slate-800 dark:text-slate-200">"{txToDelete.description}"</strong> de {brl(txToDelete.amount)}?
-              </p>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] shadow-xl w-full max-w-sm p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150 flex flex-col gap-4">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                    Excluir lançamento
+                  </h3>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1.5 leading-relaxed">
+                  Deseja excluir a compra <strong className="text-slate-800 dark:text-zinc-200 font-medium">"{txToDelete.description}"</strong> de{" "}
+                  <span className="tabular-nums font-medium text-slate-800 dark:text-zinc-200">{brl(txToDelete.amount)}</span>?
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setDeleteModalOpen(false); setTxToDelete(null); }}
+                className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
             {txToDelete.installmentGroupId || (txToDelete.installmentsCount && txToDelete.installmentsCount > 1) ? (
-              <div className="flex flex-col gap-2 pt-2">
+              <div className="flex flex-col gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
                 <button
                   type="button"
                   disabled={isDeleting}
                   onClick={() => handleConfirmDelete(true)}
-                  className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
+                  className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-md text-xs font-medium transition-colors disabled:opacity-50 cursor-pointer"
                 >
-                  {isDeleting ? "Excluindo..." : "Excluir Esta e Todas as Próximas Parcelas"}
+                  {isDeleting ? "Excluindo..." : "Excluir esta e todas as próximas parcelas"}
                 </button>
                 <button
                   type="button"
                   disabled={isDeleting}
                   onClick={() => handleConfirmDelete(false)}
-                  className="w-full py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  className="w-full py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 rounded-md text-xs font-medium transition-colors cursor-pointer"
                 >
-                  Excluir Apenas Esta Parcela
+                  Excluir apenas esta parcela
                 </button>
                 <button
                   type="button"
                   onClick={() => { setDeleteModalOpen(false); setTxToDelete(null); }}
-                  className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 py-1 cursor-pointer"
+                  className="w-full py-2 text-xs text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2 pt-2">
+              <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => { setDeleteModalOpen(false); setTxToDelete(null); }}
-                  className="flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  className="flex-1 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 rounded-md text-xs font-medium transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -1248,7 +1269,7 @@ export default function CartoesPage() {
                   type="button"
                   disabled={isDeleting}
                   onClick={() => handleConfirmDelete(false)}
-                  className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
+                  className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-md text-xs font-medium transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {isDeleting ? "Excluindo..." : "Excluir"}
                 </button>
@@ -1286,42 +1307,39 @@ export default function CartoesPage() {
         const progressPct = Math.round((scheduleData.current / scheduleData.total) * 100);
 
         return (
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-            <div className="bg-white dark:bg-zinc-950 rounded-3xl border border-slate-200/80 dark:border-white/[0.1] shadow-2xl w-full max-w-lg p-6 flex flex-col gap-5 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-hidden">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+            <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] shadow-xl w-full max-w-lg p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 flex flex-col gap-5 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150 max-h-[90vh] overflow-hidden">
+              <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
               {/* Header do Modal */}
-              <div className="flex items-start justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/50 shrink-0">
-                    <CalendarDays className="w-5 h-5" />
+              <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-100 dark:border-white/[0.06]">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight truncate">
+                      {viewingInstallmentTx.description}
+                    </h3>
+                    {scheduleData.current === scheduleData.total && (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 shrink-0">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        Última parcela
+                      </span>
+                    )}
                   </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
-                        {viewingInstallmentTx.description}
-                      </h3>
-                      {scheduleData.current === scheduleData.total && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 shrink-0">
-                          Última parcela
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                      <span>{viewingInstallmentTx.walletName}</span>
-                      <span>•</span>
-                      <span>{viewingInstallmentTx.category}</span>
-                      {viewingInstallmentTx.purchaseDate && (
-                        <>
-                          <span>•</span>
-                          <span>Comprado em {formatDateBR(viewingInstallmentTx.purchaseDate)}</span>
-                        </>
-                      )}
-                    </p>
-                  </div>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                    <span>{viewingInstallmentTx.walletName}</span>
+                    <span>•</span>
+                    <span>{viewingInstallmentTx.category}</span>
+                    {viewingInstallmentTx.purchaseDate && (
+                      <>
+                        <span>•</span>
+                        <span>Comprado em {formatDateBR(viewingInstallmentTx.purchaseDate)}</span>
+                      </>
+                    )}
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setViewingInstallmentTx(null)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1329,36 +1347,36 @@ export default function CartoesPage() {
 
               {/* Mini Cards de Resumo */}
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-100 dark:border-slate-800">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Valor da Parcela
+                <div className="bg-slate-50 dark:bg-zinc-950/60 p-3 rounded-lg border border-slate-200/80 dark:border-white/[0.06]">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block">
+                    Valor da parcela
                   </span>
-                  <span className="text-xs font-black text-slate-900 dark:text-white mt-0.5 block">
+                  <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-zinc-100 mt-0.5 block">
                     {brl(scheduleData.installmentAmount)}
                   </span>
-                  <span className="text-[10px] text-slate-400">
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
                     Total: {brl(scheduleData.totalAmount)}
                   </span>
                 </div>
-                <div className="bg-indigo-50/50 dark:bg-indigo-950/20 p-3 rounded-2xl border border-indigo-100/60 dark:border-indigo-900/30">
-                  <span className="text-[10px] font-bold text-indigo-500 uppercase tracking-wider block">
-                    Restante a Pagar
+                <div className="bg-slate-50 dark:bg-zinc-950/60 p-3 rounded-lg border border-slate-200/80 dark:border-white/[0.06]">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block">
+                    Restante a pagar
                   </span>
-                  <span className="text-xs font-black text-indigo-700 dark:text-indigo-300 mt-0.5 block">
+                  <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-zinc-100 mt-0.5 block">
                     {brl(scheduleData.remainingAmount)}
                   </span>
-                  <span className="text-[10px] text-indigo-600/70 dark:text-indigo-400/70">
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500">
                     {scheduleData.remainingCount} {scheduleData.remainingCount === 1 ? "parcela" : "parcelas"}
                   </span>
                 </div>
-                <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-100 dark:border-slate-800">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Término Previsto
+                <div className="bg-slate-50 dark:bg-zinc-950/60 p-3 rounded-lg border border-slate-200/80 dark:border-white/[0.06]">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block">
+                    Término previsto
                   </span>
-                  <span className="text-xs font-black text-slate-900 dark:text-white mt-0.5 block">
+                  <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 mt-0.5 block">
                     {scheduleData.endsAtLabel}
                   </span>
-                  <span className="text-[10px] text-slate-400">
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
                     {progressPct}% concluído
                   </span>
                 </div>
@@ -1366,14 +1384,16 @@ export default function CartoesPage() {
 
               {/* Barra de Progresso do Parcelamento */}
               <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-400">
-                  <span>Progresso do Parcelamento</span>
-                  <span>Parcela {scheduleData.current} de {scheduleData.total} ({progressPct}%)</span>
+                <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-zinc-400">
+                  <span>Progresso do parcelamento</span>
+                  <span className="tabular-nums">
+                    Parcela {scheduleData.current} de {scheduleData.total} ({progressPct}%)
+                  </span>
                 </div>
-                <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
                   <div
                     className={`h-full transition-all duration-500 ${
-                      progressPct === 100 ? "bg-emerald-500" : "bg-indigo-600"
+                      progressPct === 100 ? "bg-emerald-500" : "bg-zinc-900 dark:bg-zinc-100"
                     }`}
                     style={{ width: `${progressPct}%` }}
                   />
@@ -1382,59 +1402,62 @@ export default function CartoesPage() {
 
               {/* Lista Cronológica das Parcelas */}
               <div className="flex flex-col gap-2 flex-1 overflow-hidden">
-                <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                  Cronograma Mês a Mês
+                <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider">
+                  Cronograma mês a mês
                 </span>
-                <div className="overflow-y-auto max-h-56 pr-1 divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl">
+                <div className="overflow-y-auto max-h-56 divide-y divide-slate-100 dark:divide-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] rounded-lg">
                   {scheduleData.schedule.map((item) => (
                     <div
                       key={item.num}
-                      className={`flex items-center justify-between p-3 text-xs transition-colors ${
+                      className={`flex items-center justify-between px-3 py-2.5 text-xs transition-colors ${
                         item.isCurrent
-                          ? "bg-indigo-50/70 dark:bg-indigo-950/40 font-bold"
+                          ? "bg-slate-100/80 dark:bg-zinc-800/70 font-medium"
                           : item.isPast
-                          ? "bg-slate-50/40 dark:bg-slate-900/40 opacity-75"
-                          : "hover:bg-slate-50 dark:hover:bg-slate-800/30"
+                          ? "bg-slate-50/40 dark:bg-zinc-950/30 opacity-75"
+                          : "hover:bg-slate-50 dark:hover:bg-zinc-800/40"
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
                         <span
-                          className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black ${
+                          className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold ${
                             item.isCurrent
-                              ? "bg-indigo-600 text-white"
+                              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
                               : item.isPast
-                              ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400"
-                              : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                              ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/50"
+                              : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400"
                           }`}
                         >
                           {item.isPast ? <Check className="w-3.5 h-3.5" /> : item.num}
                         </span>
                         <div>
-                          <span className="text-slate-800 dark:text-slate-200 block">
+                          <span className="text-slate-800 dark:text-zinc-200 block font-medium">
                             Parcela {item.num} de {scheduleData.total}
                           </span>
-                          <span className="text-[10px] text-slate-400">
-                            Competência: {item.monthName} / {item.year}
+                          <span className="text-[11px] text-slate-400 dark:text-zinc-500">
+                            {item.monthName} / {item.year}
                           </span>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <span className="font-bold tabular-nums text-slate-900 dark:text-white">
+                        <span className="font-semibold tabular-nums text-slate-900 dark:text-zinc-100">
                           {brl(item.amount)}
                         </span>
                         {item.isCurrent && (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-600 text-white">
-                            Fatura Atual
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-900 dark:text-zinc-100">
+                            <span className="w-1.5 h-1.5 rounded-full bg-zinc-900 dark:bg-zinc-100" />
+                            Atual
                           </span>
                         )}
                         {item.isPast && (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                             Faturada
                           </span>
                         )}
                         {item.isFuture && (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 dark:text-zinc-500">
+                            <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-zinc-600" />
                             Futura
                           </span>
                         )}
@@ -1445,11 +1468,11 @@ export default function CartoesPage() {
               </div>
 
               {/* Footer do Modal */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+              <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] flex justify-end">
                 <button
                   type="button"
                   onClick={() => setViewingInstallmentTx(null)}
-                  className="px-5 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  className="px-4 py-2 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 rounded-md text-xs font-medium transition-colors cursor-pointer"
                 >
                   Fechar
                 </button>

@@ -1165,50 +1165,51 @@ export default function ReceitasPage() {
       {modalType && (
         <div 
           onClick={() => setModalType(null)}
-          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-4"
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150"
         >
           <div 
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-5 sm:p-6 rounded-[28px] shadow-2xl w-[95%] sm:w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 text-slate-900 dark:text-white animate-in fade-in zoom-in-95 duration-200"
+            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 rounded-t-2xl sm:rounded-xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-4 text-slate-900 dark:text-zinc-100 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-150"
           >
-            <div className="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-widest">
-                {modalType === "create" && "Nova Receita"}
-                {modalType === "edit" && "Editar Receita"}
-                {modalType === "delete" && "Excluir Receita"}
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mt-1 sm:hidden shrink-0" />
+            <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-white/[0.06]">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                {modalType === "create" && "Nova receita"}
+                {modalType === "edit" && "Editar receita"}
+                {modalType === "delete" && "Excluir receita"}
               </h3>
               <button 
                 type="button"
                 onClick={() => setModalType(null)}
-                className="p-1 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-all cursor-pointer"
+                className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {(modalType === "create" || modalType === "edit") && (
-              <form onSubmit={modalType === "create" ? handleCreate : handleEdit} noValidate className="flex flex-col gap-4">
+              <form onSubmit={modalType === "create" ? handleCreate : handleEdit} noValidate className="flex flex-col gap-3.5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Descrição</label>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Descrição</label>
                     <input
                       type="text"
                       value={formDescription}
                       onChange={(e) => handleDescriptionChange(e.target.value)}
-                      placeholder="Ex: Salário, Freelance, Comissão..."
-                      className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
+                      placeholder="Ex: Salário, Freelance..."
+                      className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 text-slate-900 dark:text-zinc-100 placeholder-slate-400"
                     />
                   </div>
 
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Categoria</label>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Categoria</label>
                     <select
                       value={formCategory}
                       onChange={(e) => handleCategoryChange(e.target.value)}
-                      className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white cursor-pointer"
+                      className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 text-slate-900 dark:text-zinc-100 cursor-pointer"
                     >
                       {CATEGORIES_LIST.map((cat) => (
-                        <option key={cat} value={cat} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                        <option key={cat} value={cat} className="bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100">
                           {cat}
                         </option>
                       ))}
@@ -1217,34 +1218,34 @@ export default function ReceitasPage() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Valor (R$)</label>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Valor (R$)</label>
                     <input
                       type="text"
                       inputMode="decimal"
                       value={formAmount}
                       onChange={(e) => setFormAmount(e.target.value)}
                       placeholder="Ex: 1500 ou 1500,50"
-                      className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
+                      className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium tabular-nums focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 text-slate-900 dark:text-zinc-100 placeholder-slate-400"
                     />
                   </div>
 
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Data de Recebimento</label>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data de recebimento</label>
                     <input
                       type="date"
                       value={formDate}
                       onChange={(e) => handleDateChange(e.target.value)}
-                      className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white"
+                      className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 text-slate-900 dark:text-zinc-100"
                     />
                   </div>
                 </div>
 
                 {/* Mês de Competência / Referência */}
-                <div className="flex flex-col gap-2 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/[0.08] shadow-xs">
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center justify-between">
-                    <span>Mês de Competência / Referência</span>
-                    <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold normal-case">(Regime de Competência)</span>
+                <div className="flex flex-col gap-2 p-3 rounded-lg bg-slate-50/80 dark:bg-zinc-950/50 border border-slate-200/80 dark:border-white/[0.06]">
+                  <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 flex items-center justify-between">
+                    <span>Mês de competência</span>
+                    <span className="text-[11px] text-slate-400 dark:text-zinc-500">Referência</span>
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <select
@@ -1253,13 +1254,13 @@ export default function ReceitasPage() {
                         setFormCompetenceMonth(Number(e.target.value));
                         setCompetenceSuggested(false);
                       }}
-                      className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all"
+                      className="w-full rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-1.5 text-xs font-medium text-slate-900 dark:text-zinc-100 cursor-pointer focus:outline-none focus:border-slate-400"
                     >
                       {[
                         "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
                         "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
                       ].map((m, idx) => (
-                        <option key={idx + 1} value={idx + 1} className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">{m}</option>
+                        <option key={idx + 1} value={idx + 1} className="bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100">{m}</option>
                       ))}
                     </select>
                     <select
@@ -1268,52 +1269,51 @@ export default function ReceitasPage() {
                         setFormCompetenceYear(Number(e.target.value));
                         setCompetenceSuggested(false);
                       }}
-                      className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all"
+                      className="w-full rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-3 py-1.5 text-xs font-medium text-slate-900 dark:text-zinc-100 cursor-pointer focus:outline-none focus:border-slate-400 tabular-nums"
                     >
                       {[2024, 2025, 2026, 2027, 2028, 2029, 2030].map(y => (
-                        <option key={y} value={y} className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">{y}</option>
+                        <option key={y} value={y} className="bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100">{y}</option>
                       ))}
                     </select>
                   </div>
                   {competenceSuggested && (
-                    <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold animate-in fade-in">
-                      <span>💡 Salário do 5º dia útil / início do mês: competência sugerida para o mês trabalhado anterior.</span>
-                    </div>
+                    <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                      Competência sugerida para o mês trabalhado anterior.
+                    </p>
                   )}
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium leading-tight">
-                    Mês/ano a que a receita pertence no balanço (ex: Salário trabalhado em Agosto e recebido em Setembro confronta com as despesas de Agosto).
+                  <p className="text-[11px] text-slate-400 dark:text-zinc-500 leading-tight">
+                    Mês/ano a que a receita pertence no balanço mensal.
                   </p>
                 </div>
 
                 {/* Conta de Destino */}
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <Wallet className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                    Conta de Destino
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                    Conta de destino
                   </label>
                   <select
                     value={formWalletId}
                     onChange={(e) => setFormWalletId(e.target.value)}
-                    className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white cursor-pointer"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 text-slate-900 dark:text-zinc-100 cursor-pointer"
                   >
-                    <option value="" className="bg-white dark:bg-slate-900 text-slate-500">
+                    <option value="" className="bg-white dark:bg-zinc-950 text-slate-500">
                       Conta padrão (automática)
                     </option>
-                    <optgroup label="Contas Bancárias" className="bg-white dark:bg-slate-900 font-bold text-slate-700 dark:text-slate-300">
+                    <optgroup label="Contas Bancárias" className="bg-white dark:bg-zinc-950 font-semibold text-slate-700 dark:text-zinc-300">
                       {wallets
                         .filter((w) => w.walletType !== "CREDIT_CARD" && (w as any).tipo !== "CREDITO" && !isBenefitWallet(w.walletType))
                         .map((conta) => (
-                          <option key={conta.id} value={conta.id} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-normal">
+                          <option key={conta.id} value={conta.id} className="bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 font-normal">
                             {conta.bankName || conta.title} - Saldo: {brl(conta.saldoCalculado ?? conta.currentTotal ?? conta.currentBalance ?? 0)}
                           </option>
                         ))}
                     </optgroup>
                     {wallets.some((w) => isBenefitWallet(w.walletType)) && (
-                      <optgroup label="Tickets / Benefícios" className="bg-white dark:bg-slate-900 font-bold text-slate-700 dark:text-slate-300">
+                      <optgroup label="Tickets / Benefícios" className="bg-white dark:bg-zinc-950 font-semibold text-slate-700 dark:text-zinc-300">
                         {wallets
                           .filter((w) => isBenefitWallet(w.walletType))
                           .map((ticket) => (
-                            <option key={ticket.id} value={ticket.id} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-normal">
+                            <option key={ticket.id} value={ticket.id} className="bg-white dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 font-normal">
                               {ticket.bankName || ticket.title} - Saldo: {brl(ticket.saldoCalculado ?? ticket.currentTotal ?? ticket.currentBalance ?? 0)}
                             </option>
                           ))}
@@ -1323,52 +1323,60 @@ export default function ReceitasPage() {
                 </div>
 
                 {/* Checkbox Opção 'Saldo já considerado' */}
-                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200">
+                <div className="flex items-start gap-2.5 p-3 rounded-lg bg-slate-50/80 dark:bg-zinc-950/50 border border-slate-200/80 dark:border-white/[0.06]">
                   <input
                     type="checkbox"
                     id="formSkipDeduction"
                     checked={formSkipDeduction}
                     onChange={(e) => setFormSkipDeduction(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
                   />
-                  <label htmlFor="formSkipDeduction" className="text-xs text-slate-700 dark:text-slate-300 font-medium cursor-pointer select-none">
-                    <strong className="block text-slate-900 dark:text-white font-bold mb-0.5">Saldo já considerado (não alterar saldo)</strong>
-                    <span className="text-slate-500 dark:text-slate-400 font-normal leading-relaxed block">
-                      Registra a receita como recebida apenas no histórico do mês sem somar novamente ao saldo da conta.
+                  <label htmlFor="formSkipDeduction" className="text-xs text-slate-700 dark:text-zinc-300 cursor-pointer select-none">
+                    <strong className="block text-slate-900 dark:text-zinc-100 font-medium mb-0.5">Saldo já considerado (não alterar saldo)</strong>
+                    <span className="text-[11px] text-slate-400 dark:text-zinc-500 leading-snug block">
+                      Registra apenas no histórico do mês sem somar novamente ao saldo da conta.
                     </span>
                   </label>
                 </div>
 
-                <button
-                  type="submit"
-                  className="btn-primary-glow w-full py-3.5 text-xs tracking-wider mt-2"
-                >
-                  {modalType === "create" ? "ADICIONAR RECEITA" : "SALVAR ALTERAÇÕES"}
-                </button>
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setModalType(null)}
+                    className="px-3.5 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 py-2.5 px-4 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium transition-colors cursor-pointer"
+                  >
+                    {modalType === "create" ? "Adicionar receita" : "Salvar alterações"}
+                  </button>
+                </div>
               </form>
             )}
 
             {modalType === "delete" && selectedRevenue && (
-              <div className="flex flex-col gap-4 text-center">
-                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Tem certeza que deseja excluir a receita <strong className="text-slate-900 dark:text-white font-bold">"{selectedRevenue.description}"</strong>?<br/>
-                  Isso removerá definitivamente o lançamento financeiro da carteira.
+              <div className="flex flex-col gap-4">
+                <p className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                  Tem certeza que deseja excluir a receita <strong className="text-slate-900 dark:text-zinc-100 font-semibold">"{selectedRevenue.description}"</strong>? Isso removerá definitivamente o lançamento da carteira.
                 </p>
 
-                <div className="flex gap-3 mt-2">
+                <div className="flex items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setModalType(null)}
-                    className="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-extrabold text-xs tracking-wider transition-all cursor-pointer"
+                    className="px-3.5 py-2 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 font-medium text-xs transition-colors cursor-pointer"
                   >
-                    CANCELAR
+                    Cancelar
                   </button>
                   <button
                     type="button"
                     onClick={handleDelete}
-                    className="flex-1 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs tracking-wider shadow-lg shadow-rose-600/30 transition-all cursor-pointer"
+                    className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs transition-colors cursor-pointer"
                   >
-                    EXCLUIR
+                    Excluir
                   </button>
                 </div>
               </div>

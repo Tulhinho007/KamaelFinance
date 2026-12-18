@@ -914,21 +914,33 @@ export default function MetasPage() {
 
       {/* ── MODAIS INTERATIVOS ───────────────────────────────────────────────── */}
       {modalType && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.08] p-5 sm:p-6 rounded-[28px] shadow-2xl w-[95%] sm:w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 text-slate-900 dark:text-white animate-in fade-in zoom-in-95 duration-200">
+        <div
+          onClick={() => setModalType(null)}
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 text-slate-900 dark:text-zinc-100 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150"
+          >
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
             
             {/* Header do Modal */}
-            <div className="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-white/[0.06]">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                {modalType === "create" && "Nova Meta Financeira"}
-                {modalType === "edit" && "Editar Meta"}
-                {modalType === "aporte" && "Fazer Aporte"}
-                {modalType === "history" && "Histórico de Aportes"}
-                {modalType === "delete" && "Excluir Meta"}
-              </h3>
+            <div className="flex justify-between items-center pb-3.5 border-b border-slate-100 dark:border-white/[0.06]">
+              <div className="flex items-center gap-2">
+                {modalType === "delete" && (
+                  <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                )}
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                  {modalType === "create" && "Nova meta financeira"}
+                  {modalType === "edit" && "Editar meta"}
+                  {modalType === "aporte" && "Fazer aporte"}
+                  {modalType === "history" && "Histórico de aportes"}
+                  {modalType === "delete" && "Excluir meta"}
+                </h3>
+              </div>
               <button 
                 onClick={() => setModalType(null)}
-                className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white transition-all cursor-pointer"
+                className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -939,42 +951,42 @@ export default function MetasPage() {
               <form onSubmit={modalType === "create" ? handleCreate : handleEdit} className="flex flex-col gap-4">
                 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Título da Meta *</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Título da meta</label>
                   <input
                     type="text"
                     required
                     value={formTitle}
                     onChange={(e) => setFormTitle(e.target.value)}
-                    placeholder="Ex: Viagem Japão, Novo Computador..."
-                    className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                    placeholder="Ex: Viagem, Reserva, Notebook..."
+                    className="rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Data Início *</label>
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data de início</label>
                     <input
                       type="date"
                       required
                       value={formDataInicio}
                       onChange={(e) => setFormDataInicio(e.target.value)}
-                      className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                      className="rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Data Fim *</label>
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data final</label>
                     <input
                       type="date"
                       required
                       value={formDataFim}
                       onChange={(e) => setFormDataFim(e.target.value)}
-                      className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                      className="rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                     />
                   </div>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Valor Objetivo (R$) *</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Valor objetivo (R$)</label>
                   <input
                     type="text"
                     inputMode="decimal"
@@ -982,61 +994,57 @@ export default function MetasPage() {
                     value={formObjetivo}
                     onChange={(e) => setFormObjetivo(e.target.value)}
                     placeholder="Ex: 15000 ou 15000,50"
-                    className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                    className="rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
                 </div>
 
                 {/* Tipo de Meta: Planejamento vs Cofrinho Real */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Tipo da Meta *</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Tipo da meta</label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setFormTipo("VISUAL")}
-                      className={`p-2.5 rounded-xl border flex flex-col items-center gap-1 text-center transition-all cursor-pointer ${
+                      className={`p-3 rounded-lg border flex flex-col items-center gap-1 text-center transition-colors cursor-pointer ${
                         formTipo === "VISUAL"
-                          ? "bg-indigo-500/10 border-indigo-500 text-indigo-600 dark:text-indigo-400 font-bold shadow-xs"
-                          : "bg-slate-50 dark:bg-zinc-900/70 border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          ? "bg-slate-900/[0.04] dark:bg-white/[0.06] border-slate-900 dark:border-zinc-200 text-slate-900 dark:text-zinc-100"
+                          : "bg-white dark:bg-zinc-950 border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800/60"
                       }`}
                     >
                       <Target className="w-4 h-4" />
-                      <span className="text-[11px] font-bold leading-tight">Planejamento</span>
-                      <span className="text-[9px] opacity-75 leading-none">Marcador visual</span>
+                      <span className="text-xs font-medium leading-tight">Planejamento</span>
+                      <span className="text-[11px] text-slate-400 dark:text-zinc-500 leading-none">Marcador visual</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setFormTipo("COFRINHO")}
-                      className={`p-2.5 rounded-xl border flex flex-col items-center gap-1 text-center transition-all cursor-pointer ${
+                      className={`p-3 rounded-lg border flex flex-col items-center gap-1 text-center transition-colors cursor-pointer ${
                         formTipo === "COFRINHO"
-                          ? "bg-emerald-500/15 border-emerald-500 text-emerald-600 dark:text-emerald-400 font-black shadow-xs"
-                          : "bg-slate-50 dark:bg-zinc-900/70 border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          ? "bg-slate-900/[0.04] dark:bg-white/[0.06] border-slate-900 dark:border-zinc-200 text-slate-900 dark:text-zinc-100"
+                          : "bg-white dark:bg-zinc-950 border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800/60"
                       }`}
                     >
                       <Coins className="w-4 h-4" />
-                      <span className="text-[11px] font-bold leading-tight">Cofrinho Real</span>
-                      <span className="text-[9px] opacity-75 leading-none">Movimenta saldo real</span>
+                      <span className="text-xs font-medium leading-tight">Cofrinho real</span>
+                      <span className="text-[11px] text-slate-400 dark:text-zinc-500 leading-none">Movimenta saldo real</span>
                     </button>
                   </div>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider flex items-center justify-between">
-                    <span>{formTipo === "COFRINHO" ? "Conta Bancária Vinculada *" : "Vincular a Conta/Cofre (Opcional)"}</span>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 flex items-center justify-between">
+                    <span>{formTipo === "COFRINHO" ? "Conta bancária vinculada" : "Vincular a conta/cofre (opcional)"}</span>
                     {formTipo === "COFRINHO" && (
-                      <span className="text-[9px] font-extrabold text-emerald-600 dark:text-emerald-400 lowercase bg-emerald-500/10 px-1.5 py-0.2 rounded">obrigatório</span>
+                      <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">Obrigatório</span>
                     )}
                   </label>
                   <select
                     required={formTipo === "COFRINHO"}
                     value={formWalletId}
                     onChange={(e) => setFormWalletId(e.target.value)}
-                    className={`w-full truncate pr-10 rounded-xl bg-white dark:bg-slate-950 border px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 cursor-pointer ${
-                      formTipo === "COFRINHO"
-                        ? "border-emerald-500/40 focus:border-emerald-500 focus:ring-emerald-500"
-                        : "border-slate-300 dark:border-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
-                    }`}
+                    className="w-full truncate rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                   >
-                    <option value="">{formTipo === "COFRINHO" ? "Selecione a conta do cofrinho..." : "Nenhum cofre vinculado (Aportes manuais)"}</option>
+                    <option value="">{formTipo === "COFRINHO" ? "Selecione a conta do cofrinho..." : "Nenhum cofre vinculado (aportes manuais)"}</option>
                     {depositWallets.map((w) => (
                       <option key={w.id} value={w.id}>
                         {w.bankName || w.title} • Saldo: {brl((w as any).saldoCalculado ?? w.currentTotal ?? (w as any).currentBalance ?? 0)}
@@ -1044,7 +1052,7 @@ export default function MetasPage() {
                     ))}
                   </select>
                   {formTipo === "COFRINHO" && (
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                    <span className="text-[11px] text-slate-500 dark:text-zinc-400">
                       Esta conta será debitada quando forem feitos aportes reais neste cofrinho.
                     </span>
                   )}
@@ -1052,30 +1060,30 @@ export default function MetasPage() {
 
                 {modalType === "create" && (
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Aporte Inicial (R$)</label>
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Aporte inicial (R$, opcional)</label>
                     <input
                       type="text"
                       inputMode="decimal"
                       value={formAcumuladoInicial}
                       onChange={(e) => setFormAcumuladoInicial(e.target.value)}
-                      placeholder="Ex: 1000 ou 1000,50 (Opcional)"
-                      className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                      placeholder="Ex: 1000 ou 1000,50"
+                      className="rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                     />
                   </div>
                 )}
 
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">
-                      Selecionar Ícone
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                      Ícone
                     </label>
                     {AVAILABLE_ICONS.find(i => i.name === formIconName) && (
-                      <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/70 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800/60 shadow-xs">
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
                         {AVAILABLE_ICONS.find(i => i.name === formIconName)?.label}
                       </span>
                     )}
                   </div>
-                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-0.5">
+                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
                     {AVAILABLE_ICONS.map(ico => {
                       const SelectedIcon = ico.icon;
                       const isSelected = formIconName === ico.name;
@@ -1085,15 +1093,15 @@ export default function MetasPage() {
                           type="button"
                           onClick={() => setFormIconName(ico.name)}
                           title={ico.label}
-                          className={`group p-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                          className={`group p-2 rounded-lg flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer border ${
                             isSelected 
-                              ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30 scale-[1.02] ring-2 ring-indigo-400 dark:ring-indigo-300" 
-                              : "bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white"
+                              ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-50 dark:text-zinc-950 dark:border-zinc-50" 
+                              : "bg-white dark:bg-zinc-950 border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
                           }`}
                         >
-                          <SelectedIcon className="w-5 h-5 shrink-0 transition-transform group-hover:scale-110" />
-                          <span className={`text-[10px] font-bold tracking-tight text-center truncate max-w-full leading-none ${
-                            isSelected ? "text-white" : "text-slate-600 dark:text-slate-400"
+                          <SelectedIcon className="w-4 h-4 shrink-0" />
+                          <span className={`text-[10px] font-medium tracking-tight text-center truncate max-w-full leading-none ${
+                            isSelected ? "text-white dark:text-zinc-950" : "text-slate-500 dark:text-zinc-400"
                           }`}>
                             {ico.label}
                           </span>
@@ -1103,12 +1111,21 @@ export default function MetasPage() {
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  className="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs tracking-wider shadow-lg shadow-indigo-600/30 transition-all mt-2 cursor-pointer"
-                >
-                  {modalType === "create" ? "CRIAR META" : "SALVAR ALTERAÇÕES"}
-                </button>
+                <div className="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06] mt-1">
+                  <button
+                    type="button"
+                    onClick={() => setModalType(null)}
+                    className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-medium text-xs transition-colors cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 py-2.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs transition-colors cursor-pointer"
+                  >
+                    {modalType === "create" ? "Criar meta" : "Salvar alterações"}
+                  </button>
+                </div>
 
               </form>
             )}
@@ -1116,36 +1133,34 @@ export default function MetasPage() {
             {/* Modal Fazer Aporte */}
             {modalType === "aporte" && selectedGoal && (
               <form onSubmit={handleAporte} className="flex flex-col gap-4">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                      Fazer aporte financeiro na meta
-                    </p>
-                    {selectedGoal.tipo === "COFRINHO" || selectedGoal.isRealSaving ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[8.5px] font-black bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                        <Coins className="w-2.5 h-2.5 text-emerald-500" />
-                        Cofrinho Real
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[8.5px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                        <Target className="w-2.5 h-2.5 text-slate-400" />
-                        Planejamento
-                      </span>
-                    )}
+                <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg px-3.5 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-[11px] text-slate-500 dark:text-zinc-400">Meta selecionada</p>
+                    <strong className="text-sm font-semibold text-slate-900 dark:text-zinc-100 block truncate">{selectedGoal.title}</strong>
                   </div>
-                  <strong className="text-sm font-black text-slate-900 dark:text-white block">{selectedGoal.title}</strong>
+                  {selectedGoal.tipo === "COFRINHO" || selectedGoal.isRealSaving ? (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 shrink-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      Cofrinho real
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400 shrink-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-zinc-500" />
+                      Planejamento
+                    </span>
+                  )}
                 </div>
 
                 {(selectedGoal.tipo === "COFRINHO" || selectedGoal.isRealSaving) && (
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">
-                      Conta Bancária Vinculada (Entrada) *
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                      Conta bancária vinculada (entrada)
                     </label>
                     <select
                       required
                       value={formAporteWalletId}
                       onChange={(e) => setFormAporteWalletId(e.target.value)}
-                      className="w-full truncate pr-10 rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                      className="w-full truncate rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                     >
                       <option value="">Selecione a conta bancária do cofrinho...</option>
                       {depositWallets.map((w) => (
@@ -1159,17 +1174,17 @@ export default function MetasPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Data do Aporte *</label>
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data do aporte</label>
                     <input
                       type="date"
                       required
                       value={formAporteDate}
                       onChange={(e) => setFormAporteDate(e.target.value)}
-                      className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                      className="rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Valor do Aporte (R$) *</label>
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Valor do aporte (R$)</label>
                     <input
                       type="text"
                       inputMode="decimal"
@@ -1177,42 +1192,54 @@ export default function MetasPage() {
                       value={formAporteVal}
                       onChange={(e) => setFormAporteVal(e.target.value)}
                       placeholder="Ex: 50,00"
-                      className="rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                      className="rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                     />
                   </div>
                 </div>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold -mt-2">
-                  Limite restante: {brl(Math.max(0, selectedGoal.objetivo - selectedGoal.acumulado))}
+                <span className="text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums -mt-2">
+                  Restante para atingir o objetivo: {brl(Math.max(0, selectedGoal.objetivo - selectedGoal.acumulado))}
                 </span>
 
                 {/* Opção de Movimentação Financeira Real */}
-                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-white/[0.08] flex items-start gap-3">
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] flex items-start gap-2.5">
                   <input
                     id="chk-move-real-balance"
                     type="checkbox"
                     checked={formMoveRealBalance}
                     onChange={(e) => setFormMoveRealBalance(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600"
+                    className="mt-0.5 w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
                   />
                   <label htmlFor="chk-move-real-balance" className="text-xs flex flex-col gap-0.5 cursor-pointer">
-                    <span className="font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                    <span className="font-medium text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
                       Movimentar saldo real da conta
                       {formMoveRealBalance && (
-                        <span className="text-[9px] font-black uppercase text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 px-1.5 py-0.2 rounded">Ativo</span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          Ativo
+                        </span>
                       )}
                     </span>
-                    <span className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium leading-normal">
-                      Registra uma receita/entrada no extrato da conta selecionada e credita o saldo real com a categoria Cofrinho.
+                    <span className="text-[11px] text-slate-500 dark:text-zinc-400 leading-normal">
+                      Registra uma entrada no extrato da conta selecionada e credita o saldo real com a categoria Cofrinho.
                     </span>
                   </label>
                 </div>
 
-                <button
-                  type="submit"
-                  className="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs tracking-wider shadow-lg shadow-indigo-600/30 transition-all mt-1 cursor-pointer"
-                >
-                  CONFIRMAR APORTE
-                </button>
+                <div className="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                  <button
+                    type="button"
+                    onClick={() => setModalType(null)}
+                    className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-medium text-xs transition-colors cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 py-2.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs transition-colors cursor-pointer"
+                  >
+                    Confirmar aporte
+                  </button>
+                </div>
               </form>
             )}
 
@@ -1220,54 +1247,54 @@ export default function MetasPage() {
             {modalType === "history" && selectedGoal && (
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] pb-3">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                      Histórico de aportes para <strong className="text-slate-900 dark:text-white font-black">{selectedGoal.title}</strong>
+                  <div className="min-w-0 pr-2">
+                    <p className="text-xs text-slate-600 dark:text-zinc-300 truncate">
+                      Aportes de <strong className="text-slate-900 dark:text-zinc-100 font-semibold">{selectedGoal.title}</strong>
                     </p>
-                    <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">
-                      Total Poupado: <span className="font-bold text-emerald-600 dark:text-emerald-400">{brl(selectedGoal.acumulado)}</span> / Objetivo: {brl(selectedGoal.objetivo)}
+                    <span className="text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
+                      Poupado: <span className="font-semibold text-emerald-600 dark:text-emerald-400">{brl(selectedGoal.acumulado)}</span> / Objetivo: {brl(selectedGoal.objetivo)}
                     </span>
                   </div>
-                  <span className={`text-xs font-black px-2.5 py-1 rounded-full border ${selectedGoal.pct >= 100 ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800" : "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800"}`}>
+                  <span className={`text-xs font-semibold tabular-nums shrink-0 ${selectedGoal.pct >= 100 ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-zinc-100"}`}>
                     {selectedGoal.pct}%
                   </span>
                 </div>
 
-                <div className="max-h-64 overflow-y-auto pr-1 flex flex-col gap-2.5">
+                <div className="max-h-64 overflow-y-auto pr-1 flex flex-col gap-2">
                   {selectedGoal.history.map((h) => {
                     const isEditing = editingAporteId === h.id;
 
                     if (isEditing) {
                       return (
-                        <div key={h.id} className="bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 rounded-2xl p-3.5 flex flex-col gap-3 shadow-xs">
+                        <div key={h.id} className="bg-slate-50 dark:bg-zinc-950/70 border border-slate-200 dark:border-white/[0.1] rounded-lg p-3.5 flex flex-col gap-3">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block mb-1">Data</label>
+                              <label className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block mb-1">Data</label>
                               <input
                                 type="date"
                                 value={editAporteDate}
                                 onChange={(e) => setEditAporteDate(e.target.value)}
-                                className="w-full text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 p-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                                className="w-full text-xs rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-2.5 py-2 text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
                               />
                             </div>
                             <div>
-                              <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block mb-1">Valor (R$)</label>
+                              <label className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block mb-1">Valor (R$)</label>
                               <input
                                 type="text"
                                 inputMode="decimal"
                                 value={editAporteVal}
                                 onChange={(e) => setEditAporteVal(e.target.value)}
-                                className="w-full text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 p-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                                className="w-full text-xs tabular-nums rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-2.5 py-2 text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
                               />
                             </div>
                           </div>
 
                           <div>
-                            <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block mb-1">Conta Bancária</label>
+                            <label className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block mb-1">Conta bancária</label>
                             <select
                               value={editAporteWalletId}
                               onChange={(e) => setEditAporteWalletId(e.target.value)}
-                              className="w-full truncate pr-10 text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 p-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 cursor-pointer"
+                              className="w-full truncate text-xs rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-2.5 py-2 text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer"
                             >
                               <option value="">Selecione a conta...</option>
                               {depositWallets.map((w) => (
@@ -1278,18 +1305,18 @@ export default function MetasPage() {
                             </select>
                           </div>
 
-                          <div className="flex justify-end gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-800">
+                          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
                             <button
                               type="button"
                               onClick={() => setEditingAporteId(null)}
-                              className="px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                              className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-zinc-400 hover:bg-slate-200/70 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"
                             >
                               Cancelar
                             </button>
                             <button
                               type="button"
                               onClick={() => handleUpdateAporte(h.id)}
-                              className="px-3.5 py-1.5 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-xs transition-colors cursor-pointer"
+                              className="px-3.5 py-1.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors cursor-pointer"
                             >
                               Salvar
                             </button>
@@ -1301,28 +1328,29 @@ export default function MetasPage() {
                     return (
                       <div 
                         key={h.id} 
-                        className="bg-slate-50 dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-3.5 flex justify-between items-center group transition-colors hover:border-slate-300 dark:hover:border-slate-600"
+                        className="bg-slate-50/70 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.06] rounded-lg px-3 py-2.5 flex justify-between items-center group transition-colors hover:border-slate-300 dark:hover:border-white/[0.14]"
                       >
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                          <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">{h.date}</span>
+                        <div className="flex items-center gap-2 flex-wrap min-w-0">
+                          <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 shrink-0" />
+                          <span className="text-xs font-medium text-slate-700 dark:text-zinc-300 tabular-nums">{h.date}</span>
                           {h.walletTitle && (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-extrabold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/80 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800/80">
-                              <WalletIcon className="w-2.5 h-2.5 text-indigo-500" />
+                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-zinc-400">
+                              • <WalletIcon className="w-3 h-3 text-slate-400 dark:text-zinc-500" />
                               {h.walletTitle}
                             </span>
                           )}
                           {h.transactionId && (
-                            <span className="inline-flex items-center gap-0.5 text-[8.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20" title="Movimentou saldo real da conta">
-                              Débito Real
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400" title="Movimentou saldo real da conta">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              Real
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-3">
-                          <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 font-tnum">{brl(h.amount)}</span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">{brl(h.amount)}</span>
                           
                           {/* Ações por Linha: Editar & Excluir */}
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-0.5">
                             <button
                               type="button"
                               onClick={() => {
@@ -1331,16 +1359,16 @@ export default function MetasPage() {
                                 setEditAporteDate((h as any).rawDate || "");
                                 setEditAporteWalletId(h.walletId || "");
                               }}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors cursor-pointer"
-                              title="Editar Aporte"
+                              className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-200/60 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                              title="Editar aporte"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteAporte(h.id)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                              title="Excluir Aporte"
+                              className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                              title="Excluir aporte"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1350,34 +1378,45 @@ export default function MetasPage() {
                     );
                   })}
                   {selectedGoal.history.length === 0 && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-6 font-semibold">
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 text-center py-6">
                       Nenhum aporte registrado nesta meta.
                     </p>
                   )}
+                </div>
+
+                <div className="flex justify-end pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+                  <button
+                    type="button"
+                    onClick={() => setModalType(null)}
+                    className="px-4 py-2 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-xs font-medium transition-colors cursor-pointer"
+                  >
+                    Fechar
+                  </button>
                 </div>
               </div>
             )}
 
             {/* Modal de Exclusão */}
             {modalType === "delete" && selectedGoal && (
-              <div className="flex flex-col gap-4 text-center">
-                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Tem certeza que deseja excluir a meta <strong className="text-slate-900 dark:text-white font-bold">"{selectedGoal.title}"</strong>?<br/>
+              <div className="flex flex-col gap-4">
+                <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
+                  Tem certeza que deseja excluir a meta{" "}
+                  <strong className="text-slate-900 dark:text-zinc-100 font-medium">"{selectedGoal.title}"</strong>?
                   Esta ação é irreversível e removerá todos os dados de aportes associados.
                 </p>
 
-                <div className="flex gap-3 mt-2">
+                <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
                   <button
                     onClick={() => setModalType(null)}
-                    className="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-zinc-800/80 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-extrabold text-xs tracking-wider transition-all cursor-pointer"
+                    className="flex-1 py-2.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-medium text-xs transition-colors cursor-pointer"
                   >
-                    CANCELAR
+                    Cancelar
                   </button>
                   <button
                     onClick={handleDelete}
-                    className="flex-1 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs tracking-wider shadow-lg shadow-rose-600/30 transition-all cursor-pointer"
+                    className="flex-1 py-2.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs transition-colors cursor-pointer"
                   >
-                    EXCLUIR
+                    Excluir meta
                   </button>
                 </div>
               </div>

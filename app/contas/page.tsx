@@ -3010,46 +3010,42 @@ export default function GestaoCaixaContasPage() {
         return (
           <div
             onClick={() => !savingTransfer && setTransferModalOpen(false)}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150"
+              className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-2xl sm:rounded-xl max-w-md w-full shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-200/60 dark:border-indigo-500/25 shrink-0">
-                    <ArrowLeftRight className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100">
-                      Transferir entre Contas
-                    </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-                      Move saldo sem alterar despesas ou receitas do mês
-                    </p>
-                  </div>
+              <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden" />
+              <div className="flex items-start justify-between pb-3.5 border-b border-slate-100 dark:border-white/[0.06] mb-4">
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                    Transferir entre contas
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                    Move saldo sem alterar despesas ou receitas do mês
+                  </p>
                 </div>
                 <button
                   type="button"
                   disabled={savingTransfer}
                   onClick={() => setTransferModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1 rounded-lg cursor-pointer"
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               <form onSubmit={handleConfirmTransfer} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400 block mb-1">
-                      De (Origem)
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                      De (origem)
                     </label>
                     <select
                       value={transferFromId}
                       onChange={(e) => setTransferFromId(e.target.value)}
-                      className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
+                      className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-xs font-medium focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                     >
                       {contasCorrentes.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -3059,13 +3055,13 @@ export default function GestaoCaixaContasPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400 block mb-1">
-                      Para (Destino)
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                      Para (destino)
                     </label>
                     <select
                       value={transferToId}
                       onChange={(e) => setTransferToId(e.target.value)}
-                      className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
+                      className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-xs font-medium focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                     >
                       {contasCorrentes.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -3077,11 +3073,11 @@ export default function GestaoCaixaContasPage() {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400 block mb-1">
-                    Valor da Transferência (R$)
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                    Valor da transferência (R$)
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 dark:text-zinc-500">
                       R$
                     </span>
                     <input
@@ -3090,7 +3086,7 @@ export default function GestaoCaixaContasPage() {
                       placeholder="0,00"
                       value={transferAmount}
                       onChange={(e) => setTransferAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
-                      className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 pl-11 pr-3 py-2.5 rounded-xl text-base font-bold focus:outline-none focus:border-indigo-500"
+                      className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pl-9 pr-3 py-2 rounded-md text-sm font-semibold tabular-nums focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                       autoFocus
                       required
                     />
@@ -3098,53 +3094,53 @@ export default function GestaoCaixaContasPage() {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400 block mb-1">
-                    Observação (Opcional)
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                    Observação (opcional)
                   </label>
                   <input
                     type="text"
                     placeholder="Ex: Pix para pagamento de boletos"
                     value={transferDesc}
                     onChange={(e) => setTransferDesc(e.target.value)}
-                    className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-xl text-xs font-medium focus:outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
                 </div>
 
                 {validVal > 0 && fromAcc && toAcc && transferFromId !== transferToId && (
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-white/[0.08] space-y-1.5 text-xs">
+                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] space-y-1.5 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="text-slate-500 dark:text-zinc-400 truncate">{fromAcc.bankName || fromAcc.title}:</span>
-                      <span className="font-bold text-slate-800 dark:text-zinc-200 tabular-nums">
+                      <span className="font-semibold text-slate-800 dark:text-zinc-200 tabular-nums">
                         <CurrencyValue value={fromBal} /> →{" "}
-                        <span className={fromBal - validVal < 0 ? "text-rose-500" : "text-slate-900 dark:text-zinc-100"}>
+                        <span className={fromBal - validVal < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}>
                           <CurrencyValue value={fromBal - validVal} />
                         </span>
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-slate-500 dark:text-zinc-400 truncate">{toAcc.bankName || toAcc.title}:</span>
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                         <CurrencyValue value={toBal} /> → <CurrencyValue value={toBal + validVal} />
                       </span>
                     </div>
                   </div>
                 )}
 
-                <div className="flex gap-2.5 pt-1">
+                <div className="flex gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
                   <button
                     type="button"
                     disabled={savingTransfer}
                     onClick={() => setTransferModalOpen(false)}
-                    className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] rounded-xl text-slate-700 dark:text-zinc-300 font-semibold hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors cursor-pointer text-xs"
+                    className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 rounded-md text-slate-700 dark:text-zinc-300 font-medium hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer text-xs"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={savingTransfer || validVal <= 0 || transferFromId === transferToId}
-                    className="w-1/2 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50 shadow-sm text-xs flex items-center justify-center gap-1.5"
+                    className="w-1/2 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50 text-xs flex items-center justify-center gap-1.5"
                   >
-                    <ArrowLeftRight size={14} />
+                    <ArrowLeftRight size={13} />
                     <span>{savingTransfer ? "Transferindo..." : "Confirmar"}</span>
                   </button>
                 </div>
@@ -3158,46 +3154,42 @@ export default function GestaoCaixaContasPage() {
       {batchCopyModalOpen && (
         <div
           onClick={() => !copyingBatchBills && setBatchCopyModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150 max-h-[88vh] flex flex-col"
+            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-2xl sm:rounded-xl max-w-md w-full shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150 max-h-[88vh] flex flex-col"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4 shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-200/60 dark:border-indigo-500/25 shrink-0">
-                  <CopyPlus className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100">
-                    Copiar Contas em Lote
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-                    Escolha o mês de destino e as contas que deseja replicar
-                  </p>
-                </div>
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden shrink-0" />
+            <div className="flex items-start justify-between pb-3.5 border-b border-slate-100 dark:border-white/[0.06] mb-4 shrink-0">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                  Copiar contas em lote
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Escolha o mês de destino e as contas que deseja replicar
+                </p>
               </div>
               <button
                 type="button"
                 disabled={copyingBatchBills}
                 onClick={() => setBatchCopyModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1 rounded-lg cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Mês e Ano de Destino */}
             <div className="grid grid-cols-2 gap-3 mb-4 shrink-0">
               <div>
-                <label className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400 block mb-1">
-                  Mês de Destino
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                  Mês de destino
                 </label>
                 <select
                   value={batchCopyTargetMonth}
                   onChange={(e) => setBatchCopyTargetMonth(Number(e.target.value))}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-xs font-medium focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                 >
                   {MONTH_TABS.map((m) => (
                     <option key={m.num} value={m.num}>
@@ -3207,13 +3199,13 @@ export default function GestaoCaixaContasPage() {
                 </select>
               </div>
               <div>
-                <label className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400 block mb-1">
-                  Ano de Destino
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                  Ano de destino
                 </label>
                 <select
                   value={batchCopyTargetYear}
                   onChange={(e) => setBatchCopyTargetYear(Number(e.target.value))}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer tabular-nums"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-xs font-medium focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer tabular-nums"
                 >
                   {availableYears.map((y) => (
                     <option key={y} value={y}>
@@ -3226,7 +3218,7 @@ export default function GestaoCaixaContasPage() {
 
             {/* Barra de Seleção */}
             <div className="flex items-center justify-between text-xs mb-2 shrink-0">
-              <span className="font-semibold text-slate-600 dark:text-zinc-300">
+              <span className="font-medium text-slate-600 dark:text-zinc-400 tabular-nums">
                 {batchCopySelectedIds.length} de {copyableBillsInView.length} selecionadas
               </span>
               <button
@@ -3238,14 +3230,14 @@ export default function GestaoCaixaContasPage() {
                     setBatchCopySelectedIds(copyableBillsInView.map((b) => b.id));
                   }
                 }}
-                className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                className="font-medium text-slate-900 dark:text-zinc-200 hover:underline cursor-pointer"
               >
                 {batchCopySelectedIds.length === copyableBillsInView.length ? "Desmarcar todas" : "Selecionar todas"}
               </button>
             </div>
 
             {/* Lista de Contas */}
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] rounded-xl mb-4">
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] rounded-lg mb-4">
               {copyableBillsInView.map((bill) => {
                 const checked = batchCopySelectedIds.includes(bill.id);
                 return (
@@ -3253,8 +3245,8 @@ export default function GestaoCaixaContasPage() {
                     key={bill.id}
                     className={`flex items-center justify-between gap-3 px-3 py-2.5 cursor-pointer transition-colors ${
                       checked
-                        ? "bg-indigo-50/40 dark:bg-indigo-500/[0.08]"
-                        : "hover:bg-slate-50 dark:hover:bg-zinc-900/60"
+                        ? "bg-slate-50 dark:bg-zinc-800/60"
+                        : "hover:bg-slate-50/70 dark:hover:bg-zinc-800/30"
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -3266,18 +3258,18 @@ export default function GestaoCaixaContasPage() {
                             prev.includes(bill.id) ? prev.filter((id) => id !== bill.id) : [...prev, bill.id]
                           );
                         }}
-                        className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                        className="w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer shrink-0"
                       />
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-slate-800 dark:text-zinc-100 truncate">
+                        <p className="text-xs font-medium text-slate-800 dark:text-zinc-100 truncate">
                           {bill.description}
                         </p>
-                        <p className="text-[10px] text-slate-400 dark:text-zinc-500 truncate">
+                        <p className="text-[11px] text-slate-400 dark:text-zinc-500 truncate">
                           {bill.category || "Outros Fixos"}
                         </p>
                       </div>
                     </div>
-                    <span className="text-xs font-bold text-slate-700 dark:text-zinc-200 tabular-nums shrink-0">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-zinc-200 tabular-nums shrink-0">
                       <CurrencyValue value={bill.amount} />
                     </span>
                   </label>
@@ -3286,12 +3278,12 @@ export default function GestaoCaixaContasPage() {
             </div>
 
             {/* Ações */}
-            <div className="flex gap-2.5 shrink-0">
+            <div className="flex gap-2 shrink-0 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
               <button
                 type="button"
                 disabled={copyingBatchBills}
                 onClick={() => setBatchCopyModalOpen(false)}
-                className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] rounded-xl text-slate-700 dark:text-zinc-300 font-semibold hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors cursor-pointer text-xs"
+                className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 rounded-md text-slate-700 dark:text-zinc-300 font-medium hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer text-xs"
               >
                 Cancelar
               </button>
@@ -3299,9 +3291,9 @@ export default function GestaoCaixaContasPage() {
                 type="button"
                 disabled={copyingBatchBills || batchCopySelectedIds.length === 0}
                 onClick={handleConfirmBatchCopy}
-                className="w-1/2 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50 shadow-sm text-xs flex items-center justify-center gap-1.5"
+                className="w-1/2 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50 text-xs flex items-center justify-center gap-1.5"
               >
-                <CopyPlus size={14} />
+                <CopyPlus size={13} />
                 <span>
                   {copyingBatchBills
                     ? "Copiando..."
@@ -3315,42 +3307,45 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── 5. MODAL: + NOVA CONTA FIXA / BOLETO ──────────────────────────── */}
       {newCommitmentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200/50">
-                  <Receipt className="w-4 h-4" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Nova Conta Fixa / Boleto</h3>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-2xl sm:rounded-xl max-w-md w-full shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden" />
+            <div className="flex items-start justify-between pb-3.5 border-b border-slate-100 dark:border-white/[0.06] mb-4">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                  Nova conta fixa / boleto
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Adicione uma despesa prevista para o período
+                </p>
               </div>
               <button
                 onClick={() => setNewCommitmentModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSaveNewCommitment} className="space-y-4">
               {/* 1. Descrição */}
               <div>
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
                   Descrição
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: Treino Futevôlei, Internet Tim, Fatura do Cartão"
+                  placeholder="Ex: Internet, Energia, Aluguel"
                   value={newCommitmentDesc}
                   onChange={(e) => setNewCommitmentDesc(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm focus:outline-none focus:border-emerald-500"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
               {/* 2. Valor, Mês & Ano */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
                     Valor (R$)
                   </label>
                   <input
@@ -3359,17 +3354,17 @@ export default function GestaoCaixaContasPage() {
                     placeholder="0,00"
                     value={newCommitmentAmount}
                     onChange={(e) => setNewCommitmentAmount(e.target.value)}
-                    className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm focus:outline-none focus:border-emerald-500"
+                    className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 px-3 py-2 rounded-md text-sm tabular-nums focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
                     Mês
                   </label>
                   <select
                     value={newCommitmentMonth}
                     onChange={(e) => setNewCommitmentMonth(Number(e.target.value))}
-                    className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm focus:outline-none focus:border-emerald-500 cursor-pointer"
+                    className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                   >
                     {MONTH_TABS.map((m) => (
                       <option key={m.num} value={m.num}>
@@ -3379,13 +3374,13 @@ export default function GestaoCaixaContasPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
                     Ano
                   </label>
                   <select
                     value={newCommitmentYear}
                     onChange={(e) => setNewCommitmentYear(Number(e.target.value))}
-                    className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm focus:outline-none focus:border-emerald-500 cursor-pointer tabular-nums"
+                    className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer tabular-nums"
                   >
                     {availableYears.map((y) => (
                       <option key={y} value={y}>
@@ -3398,13 +3393,13 @@ export default function GestaoCaixaContasPage() {
 
               {/* 3. Categoria */}
               <div>
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
                   Categoria
                 </label>
                 <select
                   value={newCommitmentCategory}
                   onChange={(e) => setNewCommitmentCategory(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm focus:outline-none focus:border-emerald-500 cursor-pointer"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                 >
                   {CATEGORIAS_COMUNS.map((cat) => (
                     <option key={cat} value={cat}>
@@ -3422,20 +3417,27 @@ export default function GestaoCaixaContasPage() {
                     placeholder="Digite o nome da categoria..."
                     value={newCommitmentCustomCat}
                     onChange={(e) => setNewCommitmentCustomCat(e.target.value)}
-                    className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm focus:outline-none focus:border-emerald-500"
+                    className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
                 </div>
               )}
 
-
-
-              <button
-                type="submit"
-                disabled={savingCommitment}
-                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50 shadow-sm"
-              >
-                {savingCommitment ? "Salvando..." : "Cadastrar Conta Fixa"}
-              </button>
+              <div className="flex gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={() => setNewCommitmentModalOpen(false)}
+                  className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-xs font-medium rounded-md transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCommitment}
+                  className="w-1/2 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {savingCommitment ? "Salvando..." : "Cadastrar conta"}
+                </button>
+              </div>
             </form>
           </div>
         </div>
@@ -3443,53 +3445,52 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── 6. MINI-MODAL: CONFIRMAR PAGAMENTO (SELECIONA CONTA & ABATE SALDO AUTOMATICAMENTE) ─────── */}
       {payCommitmentItem && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-2xl sm:rounded-xl max-w-md w-full shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden" />
             {/* Cabeçalho */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
-              <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200/50 shrink-0">
-                  <Check className="w-4 h-4 stroke-[3]" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
-                    Confirmar Pagamento – {payCommitmentItem.description}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                    Baixa e conciliação bancária direta
-                  </p>
-                </div>
+            <div className="flex items-start justify-between pb-3.5 border-b border-slate-100 dark:border-white/[0.06] mb-4">
+              <div className="min-w-0 pr-2">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight truncate">
+                  Confirmar pagamento – {payCommitmentItem.description}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 truncate">
+                  Baixa e conciliação bancária direta
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPayCommitmentItem(null)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg cursor-pointer shrink-0"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-4">
               {/* Card Destaque: Valor da Conta */}
-              <div className="bg-slate-50 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-white/[0.08] rounded-xl p-4 text-center">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
-                  Valor da Conta
+              <div className="bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg p-4 text-center">
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400 block mb-1">
+                  Valor da conta
                 </span>
-                <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                <span className="text-2xl font-semibold tabular-nums text-slate-900 dark:text-zinc-100 tracking-tight">
                   <CurrencyValue value={payCommitmentItem.amount} />
                 </span>
-                <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Mês de Referência: <b>{MONTH_NAMES_LIST[(payMonth || currentMonthNum) - 1]}/{selectedYear}</b>
+                <div className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+                  Mês de referência:{" "}
+                  <span className="font-medium text-slate-700 dark:text-zinc-200">
+                    {MONTH_NAMES_LIST[(payMonth || currentMonthNum) - 1]}/{selectedYear}
+                  </span>
                 </div>
               </div>
 
               {/* Select Obrigatório: De qual conta saiu o pagamento? */}
               <div>
-                <label className="text-xs font-bold uppercase text-slate-700 dark:text-slate-300 block mb-1.5">
-                  De qual conta saiu o pagamento? <span className="text-rose-500">*</span>
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                  De qual conta saiu o pagamento?
                 </label>
                 <select
-                  className="w-full border border-slate-300 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-3 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none cursor-pointer"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2.5 rounded-md text-sm focus:border-slate-400 dark:focus:border-zinc-500 focus:outline-none transition-colors cursor-pointer"
                   value={baixaContaId}
                   onChange={(e) => setBaixaContaId(e.target.value)}
                   required
@@ -3504,18 +3505,18 @@ export default function GestaoCaixaContasPage() {
                     );
                   })}
                 </select>
-                <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="mt-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
                   O valor será debitado automaticamente do saldo do banco selecionado.
                 </p>
               </div>
 
               {/* Botões Cancelar e Confirmar */}
-              <div className="flex gap-2.5 pt-2">
+              <div className="flex gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => setPayCommitmentItem(null)}
                   disabled={payingCommitment}
-                  className="w-1/2 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer text-sm"
+                  className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 rounded-md text-slate-700 dark:text-zinc-300 font-medium hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer text-xs"
                 >
                   Cancelar
                 </button>
@@ -3523,10 +3524,10 @@ export default function GestaoCaixaContasPage() {
                   type="button"
                   onClick={handleConfirmBaixa}
                   disabled={payingCommitment}
-                  className="w-1/2 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50 shadow-md shadow-emerald-600/20 text-sm flex items-center justify-center gap-1.5"
+                  className="w-1/2 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50 text-xs flex items-center justify-center gap-1.5"
                 >
-                  <Check size={16} strokeWidth={2.5} />
-                  {payingCommitment ? "Processando..." : "Confirmar Pagamento"}
+                  <Check size={14} strokeWidth={2.5} />
+                  {payingCommitment ? "Processando..." : "Confirmar pagamento"}
                 </button>
               </div>
             </div>
@@ -3536,53 +3537,56 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── 7. MODAL: NOVA CONTA BANCÁRIA ─────────────────────────────────── */}
       {newAccountModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center border border-slate-200">
-                  <Building2 className="w-4 h-4" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Nova Conta Bancária</h3>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-2xl sm:rounded-xl max-w-md w-full shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden" />
+            <div className="flex items-start justify-between pb-3.5 border-b border-slate-100 dark:border-white/[0.06] mb-4">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                  Nova conta bancária
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Cadastre um banco ou carteira para acompanhar seu saldo
+                </p>
               </div>
               <button
                 onClick={() => setNewAccountModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSaveNewAccount} className="space-y-4">
               <div>
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
-                  Nome do Banco / Conta
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                  Nome do banco / conta
                 </label>
                 <input
                   type="text"
                   placeholder="Ex: Santander, Nubank, Itaú"
                   value={accBankName}
                   onChange={(e) => setAccBankName(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm focus:outline-none focus:border-indigo-500"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
-                  Titular (Opcional)
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                  Titular (opcional)
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: Túlio Cavalcanti"
+                  placeholder="Ex: Nome do titular"
                   value={accHolder}
                   onChange={(e) => setAccHolder(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm focus:outline-none focus:border-indigo-500"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
-                  Saldo Atual Inicial (R$)
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                  Saldo inicial (R$)
                 </label>
                 <input
                   type="number"
@@ -3590,17 +3594,26 @@ export default function GestaoCaixaContasPage() {
                   placeholder="0,00"
                   value={accInitialBalance}
                   onChange={(e) => setAccInitialBalance(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm focus:outline-none focus:border-indigo-500"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 px-3 py-2 rounded-md text-sm tabular-nums focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={savingAccount}
-                className="w-full py-2.5 bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 text-white font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {savingAccount ? "Cadastrando..." : "Cadastrar Conta"}
-              </button>
+              <div className="flex gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={() => setNewAccountModalOpen(false)}
+                  className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-xs font-medium rounded-md transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingAccount}
+                  className="w-1/2 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {savingAccount ? "Cadastrando..." : "Cadastrar conta"}
+                </button>
+              </div>
             </form>
           </div>
         </div>
@@ -3608,43 +3621,41 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── 8. MODAL: EDITAR CONTA FIXA ───────────────────────────────────── */}
       {editItem && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-200/50">
-                  <Pencil className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100">Editar conta fixa</h3>
-                  <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-                    Alterar descrição, valor, período ou categoria
-                  </p>
-                </div>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-2xl sm:rounded-xl max-w-md w-full shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden" />
+            <div className="flex items-start justify-between pb-3.5 border-b border-slate-100 dark:border-white/[0.06] mb-4">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                  Editar conta fixa
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Alterar descrição, valor, período ou categoria
+                </p>
               </div>
               <button
                 onClick={() => setEditItem(null)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSaveEdit} className="space-y-4">
               <div>
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
                   Descrição
                 </label>
                 <input
                   type="text"
                   value={editDesc}
                   onChange={(e) => setEditDesc(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm focus:outline-none focus:border-indigo-500"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
                   Valor (R$)
                 </label>
                 <input
@@ -3652,7 +3663,7 @@ export default function GestaoCaixaContasPage() {
                   step="0.01"
                   value={editAmount}
                   onChange={(e) => setEditAmount(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm focus:outline-none focus:border-indigo-500"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm tabular-nums focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
@@ -3660,13 +3671,13 @@ export default function GestaoCaixaContasPage() {
                 <>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1">
+                      <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
                         Mês
                       </label>
                       <select
                         value={editMonth}
                         onChange={(e) => setEditMonth(Number(e.target.value))}
-                        className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer"
+                        className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                       >
                         {MONTH_TABS.map((m) => (
                           <option key={m.num} value={m.num}>
@@ -3676,13 +3687,13 @@ export default function GestaoCaixaContasPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1">
+                      <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
                         Ano
                       </label>
                       <select
                         value={editYear}
                         onChange={(e) => setEditYear(Number(e.target.value))}
-                        className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer tabular-nums"
+                        className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer tabular-nums"
                       >
                         {availableYears.map((y) => (
                           <option key={y} value={y}>
@@ -3694,13 +3705,13 @@ export default function GestaoCaixaContasPage() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1">
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
                       Categoria
                     </label>
                     <select
                       value={editCategory}
                       onChange={(e) => setEditCategory(e.target.value)}
-                      className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer"
+                      className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                     >
                       {CATEGORIAS_COMUNS.map((cat) => (
                         <option key={cat} value={cat}>
@@ -3718,18 +3729,18 @@ export default function GestaoCaixaContasPage() {
                         placeholder="Digite o nome da categoria..."
                         value={editCustomCategory}
                         onChange={(e) => setEditCustomCategory(e.target.value)}
-                        className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
+                        className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                       />
                     </div>
                   )}
                 </>
               )}
 
-              <div className="flex gap-2 pt-2">
+              <div className="flex gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => setEditItem(null)}
-                  className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-600 dark:text-zinc-300 text-xs font-medium cursor-pointer hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors"
+                  className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 rounded-md text-slate-700 dark:text-zinc-300 text-xs font-medium cursor-pointer hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors"
                 >
                   Cancelar
                 </button>
@@ -3748,27 +3759,41 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── 9. MODAL: EXCLUIR CONTA FIXA ─────────────────────────────────── */}
       {itemToDelete && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-3xl max-w-md w-full shadow-2xl p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-200">
-                <Trash2 className="w-5 h-5" />
-              </div>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl max-w-md w-full shadow-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Excluir Conta Fixa</h3>
-                <p className="text-xs text-slate-500">Esta ação não poderá ser desfeita.</p>
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                    Excluir conta fixa
+                  </h3>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Esta ação não poderá ser desfeita.
+                </p>
               </div>
-            </div>
-
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              Tem certeza que deseja excluir <strong>{itemToDelete.description}</strong> ({brl(itemToDelete.amount)})?
-            </p>
-
-            <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setItemToDelete(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
+              Tem certeza que deseja excluir{" "}
+              <strong className="text-slate-900 dark:text-zinc-100 font-medium">{itemToDelete.description}</strong>{" "}
+              (<span className="tabular-nums">{brl(itemToDelete.amount)}</span>)?
+            </p>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => setItemToDelete(null)}
+                className="px-4 py-2 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-xs font-medium transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
@@ -3776,7 +3801,7 @@ export default function GestaoCaixaContasPage() {
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={deletingCommitment}
-                className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
               >
                 {deletingCommitment ? "Excluindo..." : "Excluir"}
               </button>
@@ -3787,32 +3812,45 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── MODAL: EXCLUIR CONTA BANCÁRIA ─────────────────────────────────── */}
       {accountToDelete && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] rounded-3xl max-w-md w-full shadow-2xl p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-200 dark:border-rose-800/60">
-                <Trash2 className="w-5 h-5" />
-              </div>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl max-w-md w-full shadow-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Excluir Conta Bancária</h3>
-                <p className="text-xs text-slate-500">Esta ação não poderá ser desfeita.</p>
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                    Excluir conta bancária
+                  </h3>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Esta ação não poderá ser desfeita.
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setAccountToDelete(null)}
+                disabled={deletingAccount}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
               Tem certeza que deseja excluir a conta{" "}
-              <strong className="text-slate-900 dark:text-white">
+              <strong className="text-slate-900 dark:text-zinc-100 font-medium">
                 {accountToDelete.bankName || accountToDelete.title || accountToDelete.name || "Conta Bancária"}
               </strong>
               ? Esta ação removerá a conta e suas configurações associadas.
             </p>
 
-            <div className="flex justify-end gap-3 pt-2">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
               <button
                 type="button"
                 onClick={() => setAccountToDelete(null)}
                 disabled={deletingAccount}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 text-xs font-medium text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
@@ -3820,14 +3858,14 @@ export default function GestaoCaixaContasPage() {
                 type="button"
                 onClick={handleConfirmDeleteAccount}
                 disabled={deletingAccount}
-                className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+                className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
               >
                 {deletingAccount ? (
                   <span>Excluindo...</span>
                 ) : (
                   <>
                     <Trash2 size={13} />
-                    <span>Excluir Conta</span>
+                    <span>Excluir conta</span>
                   </>
                 )}
               </button>
@@ -3838,32 +3876,35 @@ export default function GestaoCaixaContasPage() {
 
       {/* ── 10. MODAL: BAIXA EM LOTE ──────────────────────────────────────── */}
       {batchModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-2xl sm:rounded-xl max-w-md w-full shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden" />
+            <div className="flex items-start justify-between pb-3.5 border-b border-slate-100 dark:border-white/[0.06] mb-4">
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Baixa em Lote</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                  Baixa em lote
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
                   Liquidar {selectedCommitmentIds.length} conta(s) selecionada(s)
                 </p>
               </div>
               <button
                 onClick={() => setBatchModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
-                  Qual Conta Bancária Debitar?
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                  Qual conta bancária debitar?
                 </label>
                 <select
                   value={batchBaixaContaId}
                   onChange={(e) => setBatchBaixaContaId(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm cursor-pointer"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                 >
                   {(accounts.length > 0 ? accounts : contasBancarias).map((conta: any) => (
                     <option key={conta.id} value={conta.id}>
@@ -3874,23 +3915,23 @@ export default function GestaoCaixaContasPage() {
               </div>
 
               <div>
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400 block mb-1">
-                  Data da Baixa
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                  Data da baixa
                 </label>
                 <input
                   type="date"
                   value={batchBaixaData}
                   onChange={(e) => setBatchBaixaData(e.target.value)}
-                  className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 p-2.5 rounded-lg text-sm"
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
-              <div className="flex gap-2 pt-2">
+              <div className="flex gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => setBatchModalOpen(false)}
                   disabled={payingBatch}
-                  className="w-1/2 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 rounded-md text-slate-700 dark:text-zinc-300 text-xs font-medium hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -3898,9 +3939,9 @@ export default function GestaoCaixaContasPage() {
                   type="button"
                   onClick={handleConfirmBatchBaixa}
                   disabled={payingBatch}
-                  className="w-1/2 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
+                  className="w-1/2 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {payingBatch ? "Liquidando..." : "Confirmar Baixa"}
+                  {payingBatch ? "Liquidando..." : "Confirmar baixa"}
                 </button>
               </div>
             </div>
@@ -3912,52 +3953,54 @@ export default function GestaoCaixaContasPage() {
       {managingAccount && (
         <div
           onClick={() => setManagingAccount(null)}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/[0.1] p-5 sm:p-6 rounded-2xl max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-150"
+            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-2xl sm:rounded-xl max-w-md w-full shadow-xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-150"
           >
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mb-4 sm:hidden" />
             {/* Topo do Modal */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06] mb-4">
-              <div className="flex items-center gap-3">
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs ${getBankStyle(managingAccount.bankName || managingAccount.title || managingAccount.name).iconBg} shadow-sm shrink-0`}>
-                  {getBankStyle(managingAccount.bankName || managingAccount.title || managingAccount.name).initials}
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Ajustar Saldo - {managingAccount.bankName || managingAccount.title || managingAccount.name}
-                  </h3>
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                    {managingAccount.holder ? `Titular: ${managingAccount.holder}` : "Conta Bancária"}
-                  </p>
-                </div>
+            <div className="flex items-start justify-between pb-3.5 border-b border-slate-100 dark:border-white/[0.06] mb-4">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                  Ajustar saldo – {managingAccount.bankName || managingAccount.title || managingAccount.name}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  {managingAccount.holder ? `Titular: ${managingAccount.holder}` : "Conta bancária"}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setManagingAccount(null)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg cursor-pointer transition-colors"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer transition-colors"
                 title="Fechar"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Card de Destaque: Saldo Atual da Conta */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-50 to-slate-100/60 dark:from-zinc-900 dark:to-zinc-900/60 border border-slate-200/80 dark:border-white/[0.08] mb-4 flex items-center justify-between">
+            <div className="p-4 rounded-lg bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] mb-4 flex items-center justify-between gap-3">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                  Saldo Atual no Sistema
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400 block">
+                  Saldo atual no sistema
                 </span>
-                <p className={`text-2xl sm:text-3xl font-black mt-0.5 tabular-nums ${Number(managingAccount.balance ?? managingAccount.saldoAtual ?? 0) >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                <p
+                  className={`text-2xl font-semibold tracking-tight mt-0.5 tabular-nums ${
+                    Number(managingAccount.balance ?? managingAccount.saldoAtual ?? 0) >= 0
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-rose-600 dark:text-rose-400"
+                  }`}
+                >
                   <CurrencyValue value={Number(managingAccount.balance ?? managingAccount.saldoAtual ?? 0)} />
                 </p>
               </div>
               <div className="text-right">
-                <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 block">
-                  Saldo Geral Disponível
+                <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 block">
+                  Saldo geral
                 </span>
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300 tabular-nums">
+                <span className="text-xs font-semibold text-slate-700 dark:text-zinc-300 tabular-nums">
                   <CurrencyValue value={totalSaldoGeral} />
                 </span>
               </div>
@@ -3966,11 +4009,11 @@ export default function GestaoCaixaContasPage() {
             {/* Formulário Direto de Ajuste de Saldo */}
             <form onSubmit={handleConfirmExactBalance} className="space-y-4">
               <div>
-                <label className="text-xs font-bold uppercase text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
                   Qual é o saldo atual no banco?
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 dark:text-zinc-500">
                     R$
                   </span>
                   <input
@@ -3979,20 +4022,29 @@ export default function GestaoCaixaContasPage() {
                     placeholder="Ex: 60,00"
                     value={exactBalanceInput}
                     onChange={(e) => setExactBalanceInput(e.target.value.replace(/[^0-9.,-]/g, ""))}
-                    className="w-full border border-slate-200 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 pl-11 pr-3 py-3 rounded-xl text-lg font-bold focus:outline-none focus:border-emerald-500 transition-colors shadow-2xs"
+                    className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pl-9 pr-3 py-2.5 rounded-md text-base font-semibold tabular-nums focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                     autoFocus
                   />
                 </div>
               </div>
 
-              <button
-                type="submit"
-                disabled={savingAdjustment || exactBalanceInput.trim() === ""}
-                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl transition-all cursor-pointer disabled:opacity-50 shadow-sm flex items-center justify-center gap-2"
-              >
-                <Check size={16} strokeWidth={3} />
-                <span>{savingAdjustment ? "Atualizando..." : "Salvar Novo Saldo"}</span>
-              </button>
+              <div className="flex gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={() => setManagingAccount(null)}
+                  className="w-1/2 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-medium text-xs rounded-md transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingAdjustment || exactBalanceInput.trim() === ""}
+                  className="w-1/2 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs rounded-md transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                >
+                  <Check size={14} strokeWidth={2.5} />
+                  <span>{savingAdjustment ? "Atualizando..." : "Salvar saldo"}</span>
+                </button>
+              </div>
             </form>
           </div>
         </div>

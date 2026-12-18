@@ -131,29 +131,28 @@ export function CustomDialogProvider({ children }: { children: React.ReactNode }
     switch (variant) {
       case "success":
         return {
-          icon: <CheckCircle2 className="w-6 h-6 text-emerald-400" />,
-          iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-400",
-          btnClass: "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-900/30",
+          dotClass: "bg-emerald-500",
+          btnClass:
+            "bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950",
         };
       case "error":
       case "danger":
         return {
-          icon: <AlertCircle className="w-6 h-6 text-rose-400" />,
-          iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-400",
-          btnClass: "bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-900/30",
+          dotClass: "bg-rose-500",
+          btnClass: "bg-rose-600 hover:bg-rose-700 text-white",
         };
       case "warning":
         return {
-          icon: <AlertTriangle className="w-6 h-6 text-amber-400" />,
-          iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-400",
-          btnClass: "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-900/30",
+          dotClass: "bg-amber-500",
+          btnClass:
+            "bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950",
         };
       case "info":
       default:
         return {
-          icon: <Info className="w-6 h-6 text-indigo-400" />,
-          iconBg: "bg-indigo-500/10 border-indigo-500/20 text-indigo-400",
-          btnClass: "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-900/30",
+          dotClass: "bg-blue-500",
+          btnClass:
+            "bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950",
         };
     }
   };
@@ -164,7 +163,7 @@ export function CustomDialogProvider({ children }: { children: React.ReactNode }
 
       {dialog && (
         <div
-          className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200"
+          className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               if (dialog.type === "confirm") handleClose(false);
@@ -174,27 +173,23 @@ export function CustomDialogProvider({ children }: { children: React.ReactNode }
           }}
         >
           <div
-            className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto flex flex-col animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200"
+            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl pb-[env(safe-area-inset-bottom)] sm:pb-0 shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto flex flex-col animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-150"
             role="dialog"
             aria-modal="true"
           >
             {/* Puxador decorativo para celular */}
-            <div className="w-12 h-1.5 bg-slate-700 rounded-full mx-auto mt-3.5 mb-1 sm:hidden shrink-0" />
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto mt-3 mb-1 sm:hidden shrink-0" />
             {/* Header */}
-            <div className="p-6 pb-4 flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <div
-                  className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ${
-                    getVariantStyles(dialog.variant).iconBg
+            <div className="px-5 pt-5 pb-3 flex items-center justify-between gap-3 border-b border-slate-100 dark:border-white/[0.06]">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    getVariantStyles(dialog.variant).dotClass
                   }`}
-                >
-                  {getVariantStyles(dialog.variant).icon}
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-100 leading-tight">
-                    {dialog.title}
-                  </h3>
-                </div>
+                />
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 leading-tight">
+                  {dialog.title}
+                </h3>
               </div>
 
               <button
@@ -203,7 +198,7 @@ export function CustomDialogProvider({ children }: { children: React.ReactNode }
                   else if (dialog.type === "prompt") handleClose(null);
                   else handleClose(undefined);
                 }}
-                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+                className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                 aria-label="Fechar"
               >
                 <X className="w-4 h-4" />
@@ -211,8 +206,8 @@ export function CustomDialogProvider({ children }: { children: React.ReactNode }
             </div>
 
             {/* Mensagem e Corpo */}
-            <div className="px-6 pb-6 space-y-4">
-              <p className="text-sm text-slate-300 font-medium leading-relaxed">
+            <div className="p-5 space-y-4">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
                 {dialog.message}
               </p>
 
@@ -225,19 +220,19 @@ export function CustomDialogProvider({ children }: { children: React.ReactNode }
                     onChange={(e) => setPromptValue(e.target.value)}
                     onKeyDown={handlePromptKeyDown}
                     placeholder={dialog.placeholder}
-                    className="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all placeholder:text-slate-500"
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-900 dark:text-zinc-100 text-xs sm:text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors placeholder:text-slate-400"
                   />
                 </div>
               )}
 
               {/* Botões de Ação */}
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="flex items-center justify-end gap-2 pt-1">
                 {(dialog.type === "confirm" || dialog.type === "prompt") && (
                   <button
                     onClick={() =>
                       handleClose(dialog.type === "confirm" ? false : null)
                     }
-                    className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-slate-300 text-xs font-semibold transition-all cursor-pointer flex items-center justify-center"
+                    className="px-3.5 py-2 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
                   >
                     {dialog.cancelText || "Cancelar"}
                   </button>
@@ -253,7 +248,7 @@ export function CustomDialogProvider({ children }: { children: React.ReactNode }
                         : undefined
                     )
                   }
-                  className={`min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center ${
+                  className={`px-4 py-2 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                     getVariantStyles(dialog.variant).btnClass
                   }`}
                 >
