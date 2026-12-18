@@ -563,7 +563,7 @@ export default function ReceitasPage() {
   };
 
   const openCreateModal = () => {
-    setFormDescription("Salário");
+    setFormDescription("");
     setFormCategory("Salário");
     setFormAmount("");
     const defaultDate = `${selectedYear}-${String(selectedMonth).padStart(2, "0")}-05`;
@@ -583,17 +583,18 @@ export default function ReceitasPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amountNum = parseCurrencyInput(formAmount);
-    if (!formDescription || amountNum <= 0 || !formDate) {
-      showAlert("Por favor, informe um valor de receita válido maior que zero.", { variant: "warning" });
-      return;
-    }
+    const parsedAmount = parseCurrencyInput(formAmount);
+    const amountNum = Number.isFinite(parsedAmount) && parsedAmount >= 0 ? parsedAmount : 0;
+    const finalDescription = formDescription.trim() || formCategory || "Receita";
+    const finalDate =
+      formDate || `${formCompetenceYear}-${String(formCompetenceMonth).padStart(2, "0")}-05`;
+
     try {
       const compDateStr = `${formCompetenceYear}-${String(formCompetenceMonth).padStart(2, "0")}-01`;
       await createRevenueAction(
-        formDescription,
+        finalDescription,
         amountNum,
-        formDate,
+        finalDate,
         formWalletId || undefined,
         "COMPLETED",
         compDateStr,
@@ -637,18 +638,20 @@ export default function ReceitasPage() {
 
   const handleEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amountNum = parseCurrencyInput(formAmount);
-    if (!selectedRevenue || !formDescription || amountNum <= 0 || !formDate) {
-      showAlert("Por favor, informe um valor de receita válido maior que zero.", { variant: "warning" });
-      return;
-    }
+    if (!selectedRevenue) return;
+    const parsedAmount = parseCurrencyInput(formAmount);
+    const amountNum = Number.isFinite(parsedAmount) && parsedAmount >= 0 ? parsedAmount : 0;
+    const finalDescription = formDescription.trim() || formCategory || "Receita";
+    const finalDate =
+      formDate || selectedRevenue.date || `${formCompetenceYear}-${String(formCompetenceMonth).padStart(2, "0")}-05`;
+
     try {
       const compDateStr = `${formCompetenceYear}-${String(formCompetenceMonth).padStart(2, "0")}-01`;
       await updateRevenueAction(
         selectedRevenue.id,
-        formDescription,
+        finalDescription,
         amountNum,
-        formDate,
+        finalDate,
         formWalletId || undefined,
         compDateStr,
         formCompetenceMonth,
@@ -681,12 +684,6 @@ export default function ReceitasPage() {
 
   return (
     <div className="p-4 sm:p-6 md:p-10 max-w-6xl mx-auto flex flex-col gap-6 md:gap-8 relative select-none">
-
-      <datalist id="descricoes-sugestoes">
-        {DESCRIPTIONS_LIST.map((desc) => (
-          <option key={desc} value={desc} />
-        ))}
-      </datalist>
 
       {/* ── 1. HEADER GLOBAL ─────────────────────────────────────────────────── */}
       <PeriodHeader 
@@ -733,7 +730,6 @@ export default function ReceitasPage() {
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3" />
             <input
               type="text"
-              list="descricoes-sugestoes"
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
               placeholder="Buscar receitas..."
@@ -1191,17 +1187,15 @@ export default function ReceitasPage() {
             </div>
 
             {(modalType === "create" || modalType === "edit") && (
-              <form onSubmit={modalType === "create" ? handleCreate : handleEdit} className="flex flex-col gap-4">
+              <form onSubmit={modalType === "create" ? handleCreate : handleEdit} noValidate className="flex flex-col gap-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Descrição *</label>
+                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Descrição</label>
                     <input
                       type="text"
-                      list="descricoes-sugestoes"
-                      required
                       value={formDescription}
                       onChange={(e) => handleDescriptionChange(e.target.value)}
-                      placeholder="Ex: Salário Empresa, Adiantamento..."
+                      placeholder="Ex: Salário, Freelance, Comissão..."
                       className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
                     />
                   </div>
@@ -1224,11 +1218,10 @@ export default function ReceitasPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Valor (R$) *</label>
+                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Valor (R$)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      required
                       value={formAmount}
                       onChange={(e) => setFormAmount(e.target.value)}
                       placeholder="Ex: 1500 ou 1500,50"
@@ -1237,10 +1230,9 @@ export default function ReceitasPage() {
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Data de Recebimento *</label>
+                    <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">Data de Recebimento</label>
                     <input
                       type="date"
-                      required
                       value={formDate}
                       onChange={(e) => handleDateChange(e.target.value)}
                       className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white"
@@ -1297,16 +1289,15 @@ export default function ReceitasPage() {
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                     <Wallet className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                    Conta de Destino *
+                    Conta de Destino
                   </label>
                   <select
-                    required
                     value={formWalletId}
                     onChange={(e) => setFormWalletId(e.target.value)}
                     className="w-full rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-white/[0.1] px-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-900 dark:text-white cursor-pointer"
                   >
-                    <option value="" disabled className="bg-white dark:bg-slate-900 text-slate-500">
-                      Selecione a conta de destino...
+                    <option value="" className="bg-white dark:bg-slate-900 text-slate-500">
+                      Conta padrão (automática)
                     </option>
                     <optgroup label="Contas Bancárias" className="bg-white dark:bg-slate-900 font-bold text-slate-700 dark:text-slate-300">
                       {wallets
