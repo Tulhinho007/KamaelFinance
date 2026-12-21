@@ -41,6 +41,8 @@ import {
   SlidersHorizontal,
   ArrowLeftRight,
   ListChecks,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { parseCurrencyInput } from "@/lib/constants";
 import { usePeriod } from "@/components/period-context";
@@ -535,6 +537,7 @@ export default function GestaoCaixaContasPage() {
   const [selectedCommitmentIds, setSelectedCommitmentIds] = useState<string[]>([]);
   const [batchSelectMode, setBatchSelectMode] = useState(false);
   const [deletingBatchCommitments, setDeletingBatchCommitments] = useState(false);
+  const [excludedFromTotalIds, setExcludedFromTotalIds] = useState<string[]>([]);
   const [activeActionMenuId, setActiveActionMenuId] = useState<string | null>(null);
 
   // Modal: Transferência entre Contas Bancárias
@@ -1055,27 +1058,59 @@ export default function GestaoCaixaContasPage() {
     );
   };
 
-  // Separação clara entre Pendentes (A Pagar) e Quitadas (Pagas)
-  const { pendingBills, paidBillsList, pendingBillsTotal, paidBillsTotal } = useMemo(() => {
+  const getBillCalcKey = (b: any, activeMonth?: number) => {
+    const m = activeMonth ?? getBillActiveMonth(b);
+    return `${b.id}_${m}`;
+  };
+
+  const toggleExcludeFromTotal = (key: string) => {
+    setExcludedFromTotalIds((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
+  // Separação clara entre Pendentes (A Pagar) e Quitadas (Pagas), respeitando despesas ignoradas no cálculo
+  const {
+    pendingBills,
+    paidBillsList,
+    pendingBillsTotal,
+    paidBillsTotal,
+    excludedCountInView,
+    excludedPendingCount,
+    excludedTotalAmount,
+  } = useMemo(() => {
     const pending: BillItem[] = [];
     const paid: BillItem[] = [];
     let pendingSum = 0;
     let paidSum = 0;
+    let excludedCount = 0;
+    let excludedPending = 0;
+    let excludedSum = 0;
 
     for (const b of filteredBills) {
       const activeMonth = selectedMonth === "ALL" ? (b.competenceMonth || currentMonthNum) : selectedMonth;
+      const calcKey = `${b.id}_${activeMonth}`;
+      const isExcluded = excludedFromTotalIds.includes(calcKey);
       const isPaid = Boolean(
         paidBills[`${b.id}_${activeMonth}`] ??
         paidBills[b.id] ??
         paidByMonth[`${b.id}_${activeMonth}`] ??
         (b.status === "COMPLETED" || b.status === "PAID" || b.status === "PAGO")
       );
+      const amt = Number(b.amount || 0);
+
+      if (isExcluded) {
+        excludedCount += 1;
+        excludedSum += amt;
+        if (!isPaid) excludedPending += 1;
+      }
+
       if (isPaid) {
         paid.push(b);
-        paidSum += Number(b.amount || 0);
+        if (!isExcluded) paidSum += amt;
       } else {
         pending.push(b);
-        pendingSum += Number(b.amount || 0);
+        if (!isExcluded) pendingSum += amt;
       }
     }
 
@@ -1084,8 +1119,11 @@ export default function GestaoCaixaContasPage() {
       paidBillsList: paid,
       pendingBillsTotal: pendingSum,
       paidBillsTotal: paidSum,
+      excludedCountInView: excludedCount,
+      excludedPendingCount: excludedPending,
+      excludedTotalAmount: excludedSum,
     };
-  }, [filteredBills, paidBills, paidByMonth, selectedMonth, currentMonthNum]);
+  }, [filteredBills, paidBills, paidByMonth, selectedMonth, currentMonthNum, excludedFromTotalIds]);
 
   const monthPendingBillsTotal = pendingBillsTotal;
 
@@ -1998,6 +2036,11 @@ export default function GestaoCaixaContasPage() {
             <span className={`font-semibold tabular-nums ${sobraPrevista >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
               <CurrencyValue value={sobraPrevista} />
             </span>
+            {excludedPendingCount > 0 && (
+              <span className="ml-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                (simulação · {excludedPendingCount} {excludedPendingCount === 1 ? "ignorada" : "ignoradas"})
+              </span>
+            )}
           </p>
         </div>
 
@@ -2460,6 +2503,31 @@ export default function GestaoCaixaContasPage() {
           </div>
         </div>
 
+        {/* Barra discreta de Simulação quando houver despesas fora do cálculo */}
+        {excludedCountInView > 0 && (
+          <div className="px-4 sm:px-5 py-2.5 bg-amber-50/70 dark:bg-amber-500/[0.08] border-b border-amber-200/70 dark:border-amber-500/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
+              <EyeOff size={14} className="shrink-0" />
+              <span>
+                <strong className="font-semibold">
+                  {excludedCountInView} {excludedCountInView === 1 ? "conta fora do cálculo" : "contas fora do cálculo"}
+                </strong>{" "}
+                <span className="tabular-nums opacity-85">
+                  (−<CurrencyValue value={excludedTotalAmount} /> no somatório)
+                </span>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setExcludedFromTotalIds([])}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-white dark:bg-zinc-900 border border-amber-300/80 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100/70 dark:hover:bg-amber-500/15 transition-colors cursor-pointer"
+            >
+              <Eye size={13} />
+              <span>Voltar todas ao cálculo</span>
+            </button>
+          </div>
+        )}
+
         {/* ── 4. TABELA DE CONTAS FIXAS & DESPESAS DO MÊS (DESKTOP) ─────────── */}
         <div className="hidden md:block w-full relative min-h-[350px] overflow-x-auto">
           <table className="w-full table-auto text-left text-sm text-slate-600 dark:text-zinc-300">
@@ -2469,21 +2537,27 @@ export default function GestaoCaixaContasPage() {
                 <th className="w-auto px-4 py-3">Descrição</th>
                 <th className="w-44 px-4 py-3 text-left text-xs text-slate-400 dark:text-zinc-500">Categoria</th>
                 <th className="w-32 px-4 py-3 text-right font-semibold">Valor</th>
-                <th className="w-20 px-3 py-3 text-center">Ações</th>
+                <th className="w-28 px-3 py-3 text-center">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
               {(() => {
                 const renderBillRow = (bill: BillItem) => {
                   const activeMonth = getBillActiveMonth(bill);
+                  const calcKey = getBillCalcKey(bill, activeMonth);
+                  const isExcluded = excludedFromTotalIds.includes(calcKey);
                   const isPaid = isBillItemPaid(bill);
                   const IconComponent = getBillIcon(bill.description, bill.category, bill.tipo);
 
                   return (
                     <tr
                       key={`${bill.id}_${activeMonth}`}
-                      className={`transition-colors group hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 ${
-                        isPaid ? "bg-emerald-50/15 dark:bg-emerald-500/[0.03]" : ""
+                      className={`transition-all group hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 ${
+                        isExcluded
+                          ? "opacity-55 bg-slate-50/60 dark:bg-zinc-950/40"
+                          : isPaid
+                          ? "bg-emerald-50/15 dark:bg-emerald-500/[0.03]"
+                          : ""
                       }`}
                     >
               {/* 1. Status (Badge clicável ou Checkbox no modo Baixa em Lote) */}
@@ -2540,17 +2614,26 @@ export default function GestaoCaixaContasPage() {
                             <IconComponent size={15} />
                           </div>
                           <div className="flex flex-col min-w-0 flex-1">
-                            <span
-                              className={`font-semibold text-sm leading-tight truncate ${
-                                isPaid
-                                  ? "text-slate-700 dark:text-zinc-300"
-                                  : "text-slate-900 dark:text-zinc-100"
-                              }`}
-                            >
-                              {bill.isCardInvoice || bill.tipo === "FATURA_CARTAO"
-                                ? (bill.description?.includes("Fatura") ? bill.description : `Fatura ${bill.bank || "Cartão"} – ${MONTH_NAMES_LIST[(bill.competenceMonth || activeMonth) - 1]}/${bill.competenceYear || selectedYear}`)
-                                : bill.description}
-                            </span>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className={`font-semibold text-sm leading-tight truncate ${
+                                  isExcluded
+                                    ? "text-slate-500 dark:text-zinc-400"
+                                    : isPaid
+                                    ? "text-slate-700 dark:text-zinc-300"
+                                    : "text-slate-900 dark:text-zinc-100"
+                                }`}
+                              >
+                                {bill.isCardInvoice || bill.tipo === "FATURA_CARTAO"
+                                  ? (bill.description?.includes("Fatura") ? bill.description : `Fatura ${bill.bank || "Cartão"} – ${MONTH_NAMES_LIST[(bill.competenceMonth || activeMonth) - 1]}/${bill.competenceYear || selectedYear}`)
+                                  : bill.description}
+                              </span>
+                              {isExcluded && (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100/90 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 shrink-0">
+                                  Fora do cálculo
+                                </span>
+                              )}
+                            </div>
                             {isPaid ? (
                               <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 dark:text-zinc-400 mt-0.5">
                                 {selectedMonth === "ALL" && (
@@ -2601,7 +2684,9 @@ export default function GestaoCaixaContasPage() {
                       <td className="w-32 px-4 py-3.5 text-right font-medium whitespace-nowrap">
                         <span
                           className={`font-semibold font-tnum tabular-nums ${
-                            isPaid
+                            isExcluded
+                              ? "text-slate-400 dark:text-zinc-500 line-through"
+                              : isPaid
                               ? "text-emerald-600 dark:text-emerald-400"
                               : "text-slate-900 dark:text-zinc-100"
                           }`}
@@ -2611,8 +2696,20 @@ export default function GestaoCaixaContasPage() {
                       </td>
 
                       {/* 5. Ações (Botões Diretos na Linha - Sem Menu Dropdown) */}
-                      <td className="w-20 px-3 py-3.5 text-center whitespace-nowrap">
+                      <td className="w-28 px-3 py-3.5 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => toggleExcludeFromTotal(calcKey)}
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                              isExcluded
+                                ? "text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25"
+                                : "text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10"
+                            }`}
+                            title={isExcluded ? "Voltar conta para o somatório total" : "Ocultar do somatório total (simulação)"}
+                          >
+                            {isExcluded ? <EyeOff size={15} /> : <Eye size={15} />}
+                          </button>
                           {!isInvoiceItem(bill) && (
                             <button
                               type="button"
@@ -2889,6 +2986,8 @@ export default function GestaoCaixaContasPage() {
           {(() => {
             const renderMobileBillCard = (bill: BillItem) => {
               const activeMonth = getBillActiveMonth(bill);
+              const calcKey = getBillCalcKey(bill, activeMonth);
+              const isExcluded = excludedFromTotalIds.includes(calcKey);
               const isPaid = isBillItemPaid(bill);
               const IconComponent = getBillIcon(bill.description, bill.category, bill.tipo);
               const displayTitle =
@@ -2913,8 +3012,12 @@ export default function GestaoCaixaContasPage() {
               return (
                 <div
                   key={`mob-${bill.id}_${activeMonth}`}
-                  className={`p-4 space-y-3 transition-colors ${
-                    isPaid ? "bg-emerald-50/15 dark:bg-emerald-500/[0.03]" : ""
+                  className={`p-4 space-y-3 transition-all ${
+                    isExcluded
+                      ? "opacity-55 bg-slate-50/60 dark:bg-zinc-950/40"
+                      : isPaid
+                      ? "bg-emerald-50/15 dark:bg-emerald-500/[0.03]"
+                      : ""
                   }`}
                 >
                   {/* Linha superior: Ícone + Título/Subtítulo + Valor */}
@@ -2930,15 +3033,24 @@ export default function GestaoCaixaContasPage() {
                         <IconComponent size={15} />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p
-                          className={`font-semibold text-sm leading-snug break-words ${
-                            isPaid
-                              ? "text-slate-700 dark:text-zinc-300"
-                              : "text-slate-900 dark:text-zinc-100"
-                          }`}
-                        >
-                          {displayTitle}
-                        </p>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p
+                            className={`font-semibold text-sm leading-snug break-words ${
+                              isExcluded
+                                ? "text-slate-500 dark:text-zinc-400"
+                                : isPaid
+                                ? "text-slate-700 dark:text-zinc-300"
+                                : "text-slate-900 dark:text-zinc-100"
+                            }`}
+                          >
+                            {displayTitle}
+                          </p>
+                          {isExcluded && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100/90 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                              Fora do cálculo
+                            </span>
+                          )}
+                        </div>
                         <div className="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5 flex-wrap">
                           {selectedMonth === "ALL" && (
                             <>
@@ -2957,7 +3069,9 @@ export default function GestaoCaixaContasPage() {
 
                     <span
                       className={`text-base font-bold font-tnum tabular-nums shrink-0 ${
-                        isPaid
+                        isExcluded
+                          ? "text-slate-400 dark:text-zinc-500 line-through"
+                          : isPaid
                           ? "text-emerald-600 dark:text-emerald-400"
                           : "text-slate-900 dark:text-zinc-100"
                       }`}
@@ -3006,6 +3120,18 @@ export default function GestaoCaixaContasPage() {
                     )}
 
                     <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => toggleExcludeFromTotal(calcKey)}
+                        className={`p-2 rounded-xl transition-colors cursor-pointer ${
+                          isExcluded
+                            ? "text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/15"
+                            : "text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10"
+                        }`}
+                        title={isExcluded ? "Voltar para o somatório total" : "Ocultar do somatório total (simulação)"}
+                      >
+                        {isExcluded ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
                       {!isInvoiceItem(bill) && (
                         <button
                           type="button"
