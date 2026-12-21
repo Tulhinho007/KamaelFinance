@@ -5,7 +5,7 @@ import { BudgetCalculator } from "@/components/budget-calculator";
 
 export default function OrcamentosPage() {
   return (
-    <main className="min-h-screen bg-slate-50/50 dark:bg-[#0A0F1D] p-4 sm:p-6 lg:p-8">
+    <main className="min-h-screen bg-[#F8FAFC] dark:bg-[#09090b] px-4 py-6 sm:px-6 lg:px-8">
       <BudgetCalculator />
     </main>
   );

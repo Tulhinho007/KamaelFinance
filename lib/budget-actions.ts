@@ -367,29 +367,16 @@ export async function getRealBudgetPillarsDataAction(params?: {
   year?: number;
 }): Promise<RealBudgetPillarsData> {
   try {
-    const targetYear = params?.year || 2026;
+    const targetYear = params?.year || new Date().getFullYear();
     const targetMonth = params?.month !== undefined ? params?.month : null;
 
     // Busca o overview consolidado diretamente da engine oficial do Dashboard
     const overview = await getDashboardOverviewData(targetYear, targetMonth);
 
-    let realIncome = Number(overview.totalReceitas || 0);
-    let totalExpenses = Number(overview.totalGastos || 0);
-    let creditExpenses = Number(overview.totalCreditExpenses || 0);
-    let debitExpenses = Number(overview.totalDebitExpenses || 0);
-
-    // Se o mês selecionado não tiver lançamentos, mas o ano 2026 tiver, recorre aos dados consolidados anuais
-    if (realIncome === 0 && totalExpenses === 0 && targetMonth !== null) {
-      const yearOverview = await getDashboardOverviewData(targetYear, null);
-      if (Number(yearOverview.totalReceitas || 0) > 0 || Number(yearOverview.totalGastos || 0) > 0) {
-        realIncome = Number(yearOverview.totalReceitas || 0);
-        totalExpenses = Number(yearOverview.totalGastos || 0);
-        creditExpenses = Number(yearOverview.totalCreditExpenses || 0);
-        debitExpenses = Number(yearOverview.totalDebitExpenses || 0);
-        overview.categoryBreakdown = yearOverview.categoryBreakdown;
-        overview.goals = yearOverview.goals;
-      }
-    }
+    const realIncome = Number(overview.totalReceitas || 0);
+    const totalExpenses = Number(overview.totalGastos || 0);
+    const creditExpenses = Number(overview.totalCreditExpenses || 0);
+    const debitExpenses = Number(overview.totalDebitExpenses || 0);
 
     const essentialCategories = new Set([
       "casa",
