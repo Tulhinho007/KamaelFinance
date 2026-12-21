@@ -22,6 +22,7 @@ import {
   CornerDownLeft,
   X,
   BookOpen,
+  Trophy,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-context";
 import { usePrivacyMode } from "@/components/privacy-context";
@@ -149,6 +150,15 @@ export function CommandPalette() {
         group: "Navegação",
         icon: Target,
         action: () => go("/metas"),
+      },
+      {
+        id: "nav-desafios",
+        label: "Desafios Financeiros",
+        subtitle: "Desafio 10 Mil (grade R$ 1 a R$ 141) e metas gamificadas",
+        keywords: "desafios 10 mil grade poupanca guardar dinheiro 141",
+        group: "Navegação",
+        icon: Trophy,
+        action: () => go("/desafios"),
       },
       {
         id: "nav-planejamento",

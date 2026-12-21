@@ -27,6 +27,7 @@ import {
   ChevronDown,
   Search,
   BookOpen,
+  Trophy,
 } from "lucide-react";
 import { openCommandPalette } from "@/components/command-palette";
 import { useTheme } from "@/components/theme-context";
@@ -63,6 +64,7 @@ export const sidebarNavigation: SidebarNavGroup[] = [
     collapsible: true,
     items: [
       { name: "Reservas & Metas", href: "/metas", icon: Target },
+      { name: "Desafios Financeiros", href: "/desafios", icon: Trophy },
       { name: "Planejamento de Viagens", href: "/planejamento", icon: Plane },
       { name: "Guia Orçamentário", href: "/gestao-financeira/orcamentos", icon: BarChart3 },
       { name: "Anotações Financeiras", href: "/anotacoes", icon: FileText },
