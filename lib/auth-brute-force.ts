@@ -2,11 +2,11 @@ import { prisma } from "@/lib/prisma";
 
 /**
  * Service Layer: Auth & Brute Force Guard
- * Gerencia a contagem de falhas de login (lockout após 10 tentativas),
- * verificação de TokenVersion e registro de logs de auditoria.
+ * Gerencia a contagem de falhas de login (lockout após 5 tentativas),
+ * rate limit persistido por IP, verificação de TokenVersion e logs de auditoria.
  */
 
-const MAX_FAILED_ATTEMPTS = 10;
+const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MINUTES = 15;
 
 /**
@@ -63,16 +63,17 @@ export async function recordFailedAttempt(
       userId: user.id,
       action: isLocked ? "ACCOUNT_LOCKED" : "LOGIN_FAILED",
       details: isLocked
-        ? `Conta bloqueada por ${LOCKOUT_DURATION_MINUTES} minutos após 10 tentativas incorretas.`
+        ? `Conta bloqueada por ${LOCKOUT_DURATION_MINUTES} minutos após ${MAX_FAILED_ATTEMPTS} tentativas incorretas.`
         : `Tentativa de login incorreta ${newAttempts}/${MAX_FAILED_ATTEMPTS}`,
       ipAddress,
       userAgent,
     });
 
     const remaining = Math.max(0, MAX_FAILED_ATTEMPTS - newAttempts);
+    // Mensagem padronizada para evitar enumeração de e-mails cadastrados
     const message = isLocked
-      ? `Conta bloqueada temporariamente devido a 10 tentativas incorretas. Tente novamente em ${LOCKOUT_DURATION_MINUTES} minutos.`
-      : `E-mail ou senha incorretos. Restam ${remaining} tentativas antes do bloqueio da conta.`;
+      ? `Muitas tentativas incorretas. Aguarde ${LOCKOUT_DURATION_MINUTES} minutos antes de tentar novamente.`
+      : "E-mail ou senha incorretos.";
 
     return { isLocked, remainingAttempts: remaining, message };
   } catch (error) {
@@ -136,12 +137,57 @@ export async function verifyTokenVersion(userId: string, tokenVersionInSession: 
       select: { tokenVersion: true, status: true },
     });
 
-    if (!user || user.status === "INATIVO") return false;
+    if (!user || user.status === "INATIVO" || user.status === "PENDENTE") return false;
     return (user.tokenVersion || 1) === tokenVersionInSession;
   } catch (error) {
     // Em caso de instabilidade ou limite do pooler no DB, não desconecta o usuário
     console.warn("Aviso: Falha de comunicação com o banco ao verificar token. Mantendo sessão ativa.", error);
     return true;
+  }
+}
+
+/**
+ * Rate limit persistido no banco por IP (funciona em Serverless / Vercel).
+ */
+export async function checkIpRateLimit(params: {
+  ipAddress: string;
+  actions: string[];
+  maxAttempts: number;
+  windowMinutes: number;
+  customMessage?: string;
+}): Promise<{ isLimited: boolean; message?: string }> {
+  const { ipAddress, actions, maxAttempts, windowMinutes, customMessage } = params;
+  const isDevLocal =
+    process.env.NODE_ENV === "development" &&
+    (ipAddress === "127.0.0.1" || ipAddress === "::1" || ipAddress === "unknown" || ipAddress === "localhost");
+
+  if (isDevLocal || !ipAddress || ipAddress === "unknown") {
+    return { isLimited: false };
+  }
+
+  try {
+    const since = new Date(Date.now() - windowMinutes * 60 * 1000);
+    const recentCount = await prisma.auditLog.count({
+      where: {
+        ipAddress,
+        action: { in: actions },
+        createdAt: { gte: since },
+      },
+    });
+
+    if (recentCount >= maxAttempts) {
+      return {
+        isLimited: true,
+        message:
+          customMessage ||
+          `Muitas tentativas a partir desta rede. Aguarde ${windowMinutes} minutos para tentar novamente.`,
+      };
+    }
+
+    return { isLimited: false };
+  } catch (error) {
+    console.warn("Aviso ao checar rate-limit por IP:", error);
+    return { isLimited: false };
   }
 }
 

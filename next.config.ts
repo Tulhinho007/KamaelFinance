@@ -51,9 +51,18 @@ const nextConfig: NextConfig = {
               "font-src 'self' data: https:",
               "img-src 'self' data: blob: https:",
               "connect-src 'self' https: wss:",
+              "frame-src 'self' https://challenges.cloudflare.com",
               "worker-src 'self' blob:",
               "frame-ancestors 'none'",
             ].join("; "),
+          },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains; preload",
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
           },
           {
             key: "X-Frame-Options",

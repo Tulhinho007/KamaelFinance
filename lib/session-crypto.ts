@@ -2,6 +2,7 @@ import crypto from "crypto";
 
 export const SESSION_COOKIE_NAME = "kamael_session";
 const TOKEN_VERSION_PREFIX = "v1";
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 dias
 
 export interface SessionPayload {
   id: string;
@@ -9,6 +10,8 @@ export interface SessionPayload {
   email: string;
   role: string;
   tokenVersion?: number;
+  iat?: number;
+  exp?: number;
   impersonatedBy?: {
     id: string;
     name: string;
@@ -27,11 +30,17 @@ function getSessionSecret(): string {
 }
 
 /**
- * Assina um payload de sessão com HMAC-SHA256.
+ * Assina um payload de sessão com HMAC-SHA256 e carimbo de expiração (exp).
  * Formato: v1.<base64url(JSON)>.<base64url(HMAC-SHA256)>
  */
 export function signSessionToken(payload: SessionPayload): string {
-  const payloadB64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const nowSec = Math.floor(Date.now() / 1000);
+  const enrichedPayload: SessionPayload = {
+    ...payload,
+    iat: nowSec,
+    exp: nowSec + SESSION_TTL_SECONDS,
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(enrichedPayload), "utf8").toString("base64url");
   const signingInput = `${TOKEN_VERSION_PREFIX}.${payloadB64}`;
   const signature = crypto
     .createHmac("sha256", getSessionSecret())
@@ -70,6 +79,11 @@ export function verifySessionToken(token: string | undefined | null): SessionPay
     const parsed = JSON.parse(decoded) as SessionPayload;
 
     if (!parsed || typeof parsed.id !== "string" || parsed.id.trim().length === 0) {
+      return null;
+    }
+
+    // Valida expiração embutida no próprio token assinado (não depende apenas do maxAge do navegador)
+    if (typeof parsed.exp === "number" && Math.floor(Date.now() / 1000) > parsed.exp) {
       return null;
     }
 

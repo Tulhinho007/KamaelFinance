@@ -88,7 +88,19 @@ async function isValidSignedSessionEdge(token: string | undefined): Promise<bool
       sigBytes.buffer as ArrayBuffer,
       encoder.encode(`${version}.${payloadB64}`)
     );
-    return valid;
+    if (!valid) return false;
+
+    // Verifica expiração embutida no payload (exp) diretamente no Edge
+    const payloadBytes = base64UrlToUint8Array(payloadB64);
+    if (!payloadBytes) return false;
+    const payloadJson = new TextDecoder().decode(payloadBytes);
+    const parsed = JSON.parse(payloadJson) as { id?: string; exp?: number };
+    if (!parsed?.id) return false;
+    if (typeof parsed.exp === "number" && Math.floor(Date.now() / 1000) > parsed.exp) {
+      return false;
+    }
+
+    return true;
   } catch {
     return false;
   }
@@ -96,7 +108,8 @@ async function isValidSignedSessionEdge(token: string | undefined): Promise<bool
 
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const ip = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "127.0.0.1";
+  const xff = request.headers.get("x-forwarded-for") || "";
+  const ip = xff.split(",")[0]?.trim() || request.headers.get("x-real-ip")?.trim() || "127.0.0.1";
 
   // 1. Hardening Layer: Proteção contra Payloads Maliciosos na URL / Query
   const fullUrl = `${pathname}${search}`;

@@ -19,13 +19,16 @@ import {
   Clock,
   Sun,
   Moon,
+  Check,
 } from "lucide-react";
 import {
   registerAction,
   getPublicRegistrationConfigAction,
   type RegistrationMode,
 } from "@/lib/auth-actions";
+import { evaluatePasswordStrength } from "@/lib/security-hygiene";
 import { useTheme } from "@/components/theme-context";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 
 function RegisterFormContent() {
   const router = useRouter();
@@ -41,6 +44,8 @@ function RegisterFormContent() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [hpWebsite, setHpWebsite] = useState("");
   const [hpConfirm, setHpConfirm] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -92,8 +97,12 @@ function RegisterFormContent() {
       setErrorMessage("Por favor, defina uma senha de acesso.");
       return;
     }
-    if (password.length < 6) {
-      setErrorMessage("A senha deve conter no mínimo 6 caracteres.");
+    if (password.length < 8) {
+      setErrorMessage("A senha deve conter no mínimo 8 caracteres.");
+      return;
+    }
+    if (!/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+      setErrorMessage("A senha deve conter pelo menos uma letra e um número.");
       return;
     }
     if (password !== confirmPassword) {
@@ -110,6 +119,7 @@ function RegisterFormContent() {
         phone,
         password,
         inviteCode: inviteCode.trim() || undefined,
+        turnstileToken: turnstileToken || undefined,
         formLoadedAt: formLoadedAtRef.current,
         hp_website: hpWebsite,
         hp_confirm: hpConfirm,
@@ -127,15 +137,30 @@ function RegisterFormContent() {
         router.refresh();
       } else {
         setErrorMessage(res.error || "Erro ao registrar conta. Tente novamente.");
+        setTurnstileResetKey((k) => k + 1);
       }
     } catch {
       setErrorMessage("Ocorreu um erro ao conectar ao servidor. Tente novamente.");
+      setTurnstileResetKey((k) => k + 1);
     } finally {
       setIsLoading(false);
     }
   };
 
   const showInviteField = regMode !== "OPEN" || Boolean(initialInvite);
+  const passwordStrength = evaluatePasswordStrength(password);
+  const strengthBarColor =
+    passwordStrength.score <= 1
+      ? "bg-rose-500"
+      : passwordStrength.score === 2
+      ? "bg-amber-500"
+      : "bg-emerald-500";
+  const strengthTextColor =
+    passwordStrength.score <= 1
+      ? "text-rose-600 dark:text-rose-400"
+      : passwordStrength.score === 2
+      ? "text-amber-600 dark:text-amber-400"
+      : "text-emerald-600 dark:text-emerald-400";
 
   return (
     <div className="min-h-screen w-full bg-[#f8fafc] dark:bg-[#09090b] text-slate-900 dark:text-zinc-100 flex flex-col justify-center items-center p-4 py-10 relative overflow-hidden selection:bg-zinc-900 selection:text-white dark:selection:bg-zinc-100 dark:selection:text-zinc-950 transition-colors duration-200">
@@ -340,9 +365,9 @@ function RegisterFormContent() {
                       autoComplete="new-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Mínimo 6 caracteres"
+                      placeholder="Mínimo 8 caracteres (letras e números)"
                       required
-                      minLength={6}
+                      minLength={8}
                       className="w-full pl-9 pr-10 py-2.5 bg-slate-50/70 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.1] rounded-lg text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 transition-colors"
                     />
                     <button
@@ -354,6 +379,35 @@ function RegisterFormContent() {
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
+
+                  {/* Medidor de força da senha em tempo real */}
+                  {password.length > 0 && (
+                    <div className="mt-2.5 p-3 rounded-lg bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] space-y-2">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-slate-500 dark:text-zinc-400 font-medium">Força da senha</span>
+                        <span className={`font-semibold ${strengthTextColor}`}>{passwordStrength.label}</span>
+                      </div>
+                      <div className="w-full bg-slate-200 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden flex gap-1">
+                        <div className={`h-full transition-all duration-300 ${passwordStrength.score >= 1 ? strengthBarColor : "bg-transparent"}`} style={{ width: "33.3%" }} />
+                        <div className={`h-full transition-all duration-300 ${passwordStrength.score >= 2 ? strengthBarColor : "bg-transparent"}`} style={{ width: "33.3%" }} />
+                        <div className={`h-full transition-all duration-300 ${passwordStrength.score >= 3 ? strengthBarColor : "bg-transparent"}`} style={{ width: "33.4%" }} />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-0.5 text-[11px]">
+                        <div className={`flex items-center gap-1 font-medium ${passwordStrength.minLength ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-zinc-500"}`}>
+                          <Check className="w-3 h-3 shrink-0" />
+                          <span>8+ caracteres</span>
+                        </div>
+                        <div className={`flex items-center gap-1 font-medium ${passwordStrength.hasLetter && passwordStrength.hasNumber ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-zinc-500"}`}>
+                          <Check className="w-3 h-3 shrink-0" />
+                          <span>Letras e números</span>
+                        </div>
+                        <div className={`flex items-center gap-1 font-medium ${passwordStrength.hasSpecialOrUpper ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-zinc-500"}`}>
+                          <Check className="w-3 h-3 shrink-0" />
+                          <span>Maiúsc. / símbolo</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Campo Confirmação de Senha */}
@@ -382,6 +436,13 @@ function RegisterFormContent() {
                     </div>
                   )}
                 </div>
+
+                {/* Verificação Anti-Bot Cloudflare Turnstile (renderizada apenas quando configurada) */}
+                <TurnstileWidget
+                  onVerify={(token) => setTurnstileToken(token)}
+                  onExpire={() => setTurnstileToken("")}
+                  resetKey={turnstileResetKey}
+                />
 
                 {/* Botão Registrar */}
                 <button

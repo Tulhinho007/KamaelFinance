@@ -125,12 +125,95 @@ export function validateEmailHygiene(
   return { valid: true };
 }
 
+const COMMON_WEAK_PASSWORDS = new Set([
+  "12345678",
+  "123456789",
+  "1234567890",
+  "00000000",
+  "11111111",
+  "password",
+  "password1",
+  "password123",
+  "qwerty123",
+  "admin123",
+  "senha123",
+  "senha1234",
+  "abc12345",
+  "kamael123",
+  "mudar123",
+]);
+
+export interface PasswordStrengthResult {
+  minLength: boolean;
+  hasLetter: boolean;
+  hasNumber: boolean;
+  hasSpecialOrUpper: boolean;
+  notCommon: boolean;
+  score: number; // 0..3
+  label: "Não preenchida" | "Fraca" | "Média" | "Forte";
+}
+
 /**
- * Valida a higiene de senha (mínimo de caracteres, complexidade básica)
+ * Avalia critérios de força de senha para exibição em tempo real no front-end.
+ */
+export function evaluatePasswordStrength(password: string): PasswordStrengthResult {
+  const minLength = password.length >= 8;
+  const hasLetter = /[a-zA-Z]/.test(password);
+  const hasNumber = /\d/.test(password);
+  const hasSpecialOrUpper = /[^a-z0-9]/i.test(password) || /[A-Z]/.test(password);
+  const notCommon = !COMMON_WEAK_PASSWORDS.has(password.toLowerCase().trim());
+
+  if (!password) {
+    return {
+      minLength: false,
+      hasLetter: false,
+      hasNumber: false,
+      hasSpecialOrUpper: false,
+      notCommon: true,
+      score: 0,
+      label: "Não preenchida",
+    };
+  }
+
+  let score = 0;
+  if (minLength && notCommon) score += 1;
+  if (hasLetter && hasNumber) score += 1;
+  if (hasSpecialOrUpper && password.length >= 10) {
+    score += 1;
+  } else if (hasSpecialOrUpper && minLength && hasLetter && hasNumber) {
+    score += 1;
+  }
+
+  const label = score <= 1 ? "Fraca" : score === 2 ? "Média" : "Forte";
+  return {
+    minLength,
+    hasLetter,
+    hasNumber,
+    hasSpecialOrUpper,
+    notCommon,
+    score,
+    label,
+  };
+}
+
+/**
+ * Valida a higiene de senha (mínimo 8 caracteres, letras + números e bloqueio de senhas comuns)
  */
 export function validatePasswordHygiene(password: string): { valid: boolean; error?: string } {
-  if (!password || password.length < 6) {
-    return { valid: false, error: "A senha deve ter no mínimo 6 caracteres." };
+  if (!password || password.length < 8) {
+    return { valid: false, error: "A senha deve ter no mínimo 8 caracteres." };
+  }
+
+  if (password.length > 128) {
+    return { valid: false, error: "A senha não pode ultrapassar 128 caracteres." };
+  }
+
+  if (COMMON_WEAK_PASSWORDS.has(password.toLowerCase().trim())) {
+    return { valid: false, error: "Esta senha é muito comum e fácil de adivinhar. Escolha uma combinação mais segura." };
+  }
+
+  if (!/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+    return { valid: false, error: "A senha deve conter pelo menos uma letra e um número." };
   }
 
   return { valid: true };

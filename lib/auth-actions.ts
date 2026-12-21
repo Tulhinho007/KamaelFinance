@@ -3,7 +3,6 @@
 import { prisma } from "@/lib/prisma";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import crypto from "crypto";
 import {
   isHoneypotTriggered,
   sanitizeInputString,
@@ -12,11 +11,18 @@ import {
 } from "@/lib/security-hygiene";
 import {
   checkLockoutStatus,
+  checkIpRateLimit,
   recordFailedAttempt,
   resetFailedAttempts,
   recordAuditLog,
   verifyTokenVersion,
 } from "@/lib/auth-brute-force";
+import {
+  hashPassword,
+  verifyPassword,
+  timingSafeEqualStrings,
+} from "@/lib/password-crypto";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 
 export interface SessionUser {
   id: string;
@@ -41,11 +47,6 @@ import {
 import { ensureAccessControlTables } from "@/lib/ensure-access-tables";
 
 const COOKIE_NAME = SESSION_COOKIE_NAME;
-
-function hashPassword(password: string): string {
-  const salt = process.env.AUTH_SALT || "kamael_finance_salt_2026";
-  return crypto.pbkdf2Sync(password, salt, 10000, 64, "sha512").toString("hex");
-}
 
 async function writeSignedSessionCookie(sessionData: SessionUser) {
   const cookieStore = await cookies();
@@ -88,34 +89,37 @@ export async function getCurrentUserAction(): Promise<SessionUser | null> {
         select: { id: true, name: true, email: true, role: true, status: true, tokenVersion: true },
       });
 
-      if (user) {
-        if (user.status === "INATIVO" || user.status === "PENDENTE") {
-          try { cookieStore.delete(COOKIE_NAME); } catch {}
-          return null;
-        }
-
-        return {
-          id: user.id,
-          name: user.name || parsed.name || "Usuário",
-          email: user.email || parsed.email || "",
-          role: user.role || parsed.role || "MEMBRO",
-          tokenVersion: user.tokenVersion || parsed.tokenVersion || 1,
-          impersonatedBy: parsed.impersonatedBy,
-        };
+      if (!user) {
+        // Usuário foi removido do banco: encerra sessão imediatamente
+        try { cookieStore.delete(COOKIE_NAME); } catch {}
+        return null;
       }
+
+      if (user.status === "INATIVO" || user.status === "PENDENTE") {
+        try { cookieStore.delete(COOKIE_NAME); } catch {}
+        return null;
+      }
+
+      return {
+        id: user.id,
+        name: user.name || parsed.name || "Usuário",
+        email: user.email || parsed.email || "",
+        role: user.role || parsed.role || "MEMBRO",
+        tokenVersion: user.tokenVersion || parsed.tokenVersion || 1,
+        impersonatedBy: parsed.impersonatedBy,
+      };
     } catch (dbErr) {
       console.warn("Aviso: Erro ao validar usuário no banco. Utilizando dados de sessão do cookie.", dbErr);
+      // Fallback de resiliência apenas em erro transitório de conexão com o banco
+      return {
+        id: parsed.id,
+        name: parsed.name || "Usuário",
+        email: parsed.email || "",
+        role: parsed.role || "MEMBRO",
+        tokenVersion: parsed.tokenVersion || 1,
+        impersonatedBy: parsed.impersonatedBy,
+      };
     }
-
-    // Fallback de resiliência: se o cookie de sessão é válido mas o banco falhou temporariamente, mantém a sessão ativa
-    return {
-      id: parsed.id,
-      name: parsed.name || "Usuário",
-      email: parsed.email || "",
-      role: parsed.role || "MEMBRO",
-      tokenVersion: parsed.tokenVersion || 1,
-      impersonatedBy: parsed.impersonatedBy,
-    };
   } catch (error: any) {
     if (error?.digest === "DYNAMIC_SERVER_USAGE" || error?.message?.includes("DYNAMIC_SERVER_USAGE") || error?.description?.includes("DYNAMIC_SERVER_USAGE")) {
       throw error;
@@ -128,19 +132,48 @@ export async function getCurrentUserAction(): Promise<SessionUser | null> {
 export async function loginAction(data: {
   email: string;
   password?: string;
+  turnstileToken?: string;
   hp_website?: string;
   hp_confirm?: string;
 }) {
   try {
+    const { ipAddress, userAgent } = await getClientRequestMeta();
+
     // 1. Controller Layer: Check Honeypot (Proteção de Bot)
     if (isHoneypotTriggered(data)) {
       await recordAuditLog({
         userId: null,
         action: "BOT_ATTACK_PREVENTED",
         details: `Honeypot ativado na tentativa de login para e-mail: ${data.email}`,
+        ipAddress,
+        userAgent,
       });
       // Rejeição silenciosa para enganar o bot
       return { success: false, error: "Acesso indisponível no momento." };
+    }
+
+    // 1.1 Verificação anti-bot Cloudflare Turnstile (ativa quando configurada na Vercel)
+    const turnstileCheck = await verifyTurnstileToken(data.turnstileToken, ipAddress);
+    if (!turnstileCheck.success) {
+      await recordAuditLog({
+        userId: null,
+        action: "BOT_ATTACK_PREVENTED",
+        details: `Falha na verificação Turnstile no login para: ${data.email}`,
+        ipAddress,
+        userAgent,
+      });
+      return { success: false, error: turnstileCheck.error };
+    }
+
+    // 1.2 Rate limit por IP contra password spraying (máx. 15 falhas em 15 min)
+    const ipLimit = await checkIpRateLimit({
+      ipAddress,
+      actions: ["LOGIN_FAILED", "LOGIN_FAILED_UNKNOWN_EMAIL", "ACCOUNT_LOCKED"],
+      maxAttempts: 15,
+      windowMinutes: 15,
+    });
+    if (ipLimit.isLimited) {
+      return { success: false, error: ipLimit.message };
     }
 
     // 2. Hygiene Controller: Email
@@ -162,8 +195,8 @@ export async function loginAction(data: {
     });
 
     if (!user) {
-      const failedResult = await recordFailedAttempt(cleanEmail);
-      return { success: false, error: failedResult.message || "E-mail ou senha incorretos." };
+      await recordFailedAttempt(cleanEmail, ipAddress, userAgent);
+      return { success: false, error: "E-mail ou senha incorretos." };
     }
 
     if (user.status === "INATIVO") {
@@ -173,35 +206,41 @@ export async function loginAction(data: {
       return { success: false, error: "Sua conta aguarda aprovação do administrador para liberar o acesso." };
     }
 
-    // 4. Verificação de Senha com Hash PBKDF2/Bcrypt
-    let isPasswordValid = false;
-
-    if (user.password) {
-      const inputHash = hashPassword(data.password || "");
-      if (user.password === inputHash || user.password === data.password) {
-        isPasswordValid = true;
-      }
-    } else if (data.password) {
-      // Se a conta ainda não possuía senha definida no banco
-      const newHash = hashPassword(data.password);
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { password: newHash },
-      });
-      isPasswordValid = true;
+    // 4. Verificação de Senha (scrypt com salt único + migração transparente de PBKDF2 legado)
+    if (!user.password) {
+      await recordFailedAttempt(cleanEmail, ipAddress, userAgent);
+      return {
+        success: false,
+        error: "Esta conta ainda não possui senha configurada. Contate o administrador.",
+      };
     }
 
-    if (!isPasswordValid) {
-      const failedResult = await recordFailedAttempt(cleanEmail);
+    const passwordResult = verifyPassword(data.password || "", user.password);
+    if (!passwordResult.valid) {
+      const failedResult = await recordFailedAttempt(cleanEmail, ipAddress, userAgent);
       return { success: false, error: failedResult.message || "E-mail ou senha incorretos." };
     }
 
-    // Reseta falhas e salva log de sucesso
+    // Upgrade transparente para scrypt com salt individual para contas antigas (PBKDF2)
+    if (passwordResult.needsUpgrade && data.password) {
+      try {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { password: hashPassword(data.password) },
+        });
+      } catch (upgradeErr) {
+        console.warn("Aviso ao atualizar hash da senha para scrypt:", upgradeErr);
+      }
+    }
+
+    // Reseta falhas e salva log de sucesso com IP e dispositivo reais
     await resetFailedAttempts(user.id);
     await recordAuditLog({
       userId: user.id,
       action: "LOGIN_SUCCESS",
       details: "Login efetuado com sucesso.",
+      ipAddress,
+      userAgent,
     });
 
     const sessionData: SessionUser = {
@@ -323,6 +362,7 @@ export async function registerAction(data: {
   password?: string;
   phone?: string;
   inviteCode?: string;
+  turnstileToken?: string;
   formLoadedAt?: number;
   hp_website?: string;
   hp_confirm?: string;
@@ -349,6 +389,19 @@ export async function registerAction(data: {
         userAgent,
       });
       return { success: false, error: "Registro indisponível." };
+    }
+
+    // 1.0 Verificação anti-bot Cloudflare Turnstile (ativa quando configurada na Vercel)
+    const turnstileCheck = await verifyTurnstileToken(data.turnstileToken, ipAddress);
+    if (!turnstileCheck.success) {
+      await recordAuditLog({
+        userId: null,
+        action: "BOT_ATTACK_PREVENTED",
+        details: `Falha na verificação Turnstile no cadastro para: ${data.email}`,
+        ipAddress,
+        userAgent,
+      });
+      return { success: false, error: turnstileCheck.error };
     }
 
     // 1.1 Anti-bot: tempo mínimo de preenchimento (< 1.5s indica script automatizado)
@@ -408,11 +461,13 @@ export async function registerAction(data: {
 
     const cleanEmail = data.email.toLowerCase().trim();
 
-    if (data.password) {
-      const passCheck = validatePasswordHygiene(data.password);
-      if (!passCheck.valid) {
-        return { success: false, error: passCheck.error };
-      }
+    if (!data.password) {
+      return { success: false, error: "Por favor, defina uma senha de acesso." };
+    }
+
+    const passCheck = validatePasswordHygiene(data.password);
+    if (!passCheck.valid) {
+      return { success: false, error: passCheck.error };
     }
 
     const existingUser = await prisma.user.findUnique({
@@ -611,12 +666,15 @@ export async function registerAction(data: {
 }
 
 export async function logoutAction() {
+  const { ipAddress, userAgent } = await getClientRequestMeta();
   const currentUser = await getCurrentUserAction();
   if (currentUser) {
     await recordAuditLog({
       userId: currentUser.id,
       action: "LOGOUT",
       details: "Usuário encerrou a sessão.",
+      ipAddress,
+      userAgent,
     });
   }
 
@@ -630,6 +688,7 @@ export async function changeCurrentUserPasswordAction(data: {
   newPassword: string;
 }) {
   try {
+    const { ipAddress, userAgent } = await getClientRequestMeta();
     const currentUser = await getCurrentUserAction();
     const targetUserId = currentUser?.id;
 
@@ -650,15 +709,16 @@ export async function changeCurrentUserPasswordAction(data: {
       if (!data.currentPassword) {
         return { success: false, error: "Informe sua senha atual." };
       }
-      const currentHash = hashPassword(data.currentPassword);
-      if (user.password !== currentHash && user.password !== data.currentPassword) {
+      const check = verifyPassword(data.currentPassword, user.password);
+      if (!check.valid) {
         return { success: false, error: "Senha atual incorreta." };
       }
     }
 
-    // Validação da nova senha (mínimo de 8 caracteres)
-    if (!data.newPassword || data.newPassword.length < 8) {
-      return { success: false, error: "A nova senha deve conter no mínimo 8 caracteres." };
+    // Validação forte da nova senha (mín. 8 caracteres, letras + números, sem senhas óbvias)
+    const passCheck = validatePasswordHygiene(data.newPassword);
+    if (!passCheck.valid) {
+      return { success: false, error: passCheck.error };
     }
 
     const newHashed = hashPassword(data.newPassword);
@@ -683,7 +743,9 @@ export async function changeCurrentUserPasswordAction(data: {
     await recordAuditLog({
       userId: user.id,
       action: "PASSWORD_CHANGED",
-      details: "Senha de acesso atualizada pelo próprio usuário.",
+      details: "Senha de acesso atualizada pelo próprio usuário (outras sessões invalidadas).",
+      ipAddress,
+      userAgent,
     });
 
     return { success: true };
@@ -693,26 +755,56 @@ export async function changeCurrentUserPasswordAction(data: {
   }
 }
 
-export async function checkUserRecoveryStatusAction(email: string) {
+export async function checkUserRecoveryStatusAction(email: string): Promise<{
+  step: "master" | "membro";
+  recoveryConfigured?: boolean;
+  error?: string;
+}> {
   try {
+    const { ipAddress, userAgent } = await getClientRequestMeta();
+
+    const ipLimit = await checkIpRateLimit({
+      ipAddress,
+      actions: ["RECOVERY_CHECK", "RECOVERY_FAILED_INVALID_KEY"],
+      maxAttempts: 10,
+      windowMinutes: 15,
+    });
+    if (ipLimit.isLimited) {
+      return { step: "membro", error: ipLimit.message };
+    }
+
+    const emailCheck = validateEmailHygiene(email);
+    if (!emailCheck.valid) {
+      return { step: "membro", error: emailCheck.error };
+    }
+
     const cleanEmail = email.toLowerCase().trim();
     const user = await prisma.user.findUnique({
       where: { email: cleanEmail },
-      select: { id: true, email: true, role: true, name: true },
+      select: { id: true, role: true },
     });
 
-    if (!user) {
-      return { exists: false, role: null };
+    await recordAuditLog({
+      userId: user?.id || null,
+      action: "RECOVERY_CHECK",
+      details: `Consulta de recuperação de acesso para: ${cleanEmail}`,
+      ipAddress,
+      userAgent,
+    });
+
+    // Nunca expõe o nome do usuário nem confirma publicamente se um e-mail de membro existe
+    if (user?.role === "MASTER") {
+      const recoveryConfigured =
+        process.env.NODE_ENV === "production"
+          ? Boolean(process.env.MASTER_RECOVERY_KEY?.trim())
+          : true;
+      return { step: "master", recoveryConfigured };
     }
 
-    return {
-      exists: true,
-      role: user.role,
-      name: user.name,
-    };
+    return { step: "membro" };
   } catch (error: any) {
     console.error("Erro ao verificar status de recuperação:", error);
-    return { exists: false, role: null, error: error.message };
+    return { step: "membro", error: "Não foi possível verificar o e-mail no momento." };
   }
 }
 
@@ -722,34 +814,68 @@ export async function recoverMasterPasswordAction(data: {
   newPassword: string;
 }) {
   try {
+    const { ipAddress, userAgent } = await getClientRequestMeta();
+
+    // Rate-limit rígido por IP contra força bruta na Chave Mestra (máx. 5 falhas em 30 min)
+    const ipLimit = await checkIpRateLimit({
+      ipAddress,
+      actions: ["RECOVERY_FAILED_INVALID_KEY"],
+      maxAttempts: 5,
+      windowMinutes: 30,
+      customMessage: "Muitas tentativas inválidas de recuperação. Aguarde 30 minutos para tentar novamente.",
+    });
+    if (ipLimit.isLimited) {
+      return { success: false, error: ipLimit.message };
+    }
+
     const cleanEmail = data.email.toLowerCase().trim();
+
+    const lockoutCheck = await checkLockoutStatus(cleanEmail);
+    if (lockoutCheck.isLocked) {
+      return { success: false, error: lockoutCheck.message };
+    }
+
     const user = await prisma.user.findUnique({
       where: { email: cleanEmail },
     });
 
-    if (!user) {
-      return { success: false, error: "Usuário não encontrado." };
-    }
-
-    if (user.role !== "MASTER") {
+    if (!user || user.role !== "MASTER") {
+      await recordAuditLog({
+        userId: null,
+        action: "RECOVERY_FAILED_INVALID_KEY",
+        details: `Tentativa de recuperação master para conta não elegível: ${cleanEmail}`,
+        ipAddress,
+        userAgent,
+      });
       return {
         success: false,
-        error: "Esta recuperação aplica-se apenas a contas Master. Membros devem solicitar a redefinição ao administrador.",
+        error: "Não foi possível validar a recuperação para este e-mail.",
       };
     }
 
-    const expectedKey = process.env.MASTER_RECOVERY_KEY || "Kamael@MasterRecovery2026";
-    if (data.recoveryKey.trim() !== expectedKey.trim()) {
+    const envKey = process.env.MASTER_RECOVERY_KEY?.trim();
+    if (process.env.NODE_ENV === "production" && !envKey) {
+      return {
+        success: false,
+        error: "Recuperação Master indisponível: configure MASTER_RECOVERY_KEY nas variáveis de ambiente.",
+      };
+    }
+    const expectedKey = envKey || "Kamael@MasterRecovery2026";
+
+    if (!timingSafeEqualStrings((data.recoveryKey || "").trim(), expectedKey)) {
       await recordAuditLog({
         userId: user.id,
         action: "RECOVERY_FAILED_INVALID_KEY",
-        details: `Tentativa de recuperação com chave de segurança incorreta para o e-mail: ${cleanEmail}`,
+        details: `Tentativa de recuperação com chave mestra incorreta para: ${cleanEmail}`,
+        ipAddress,
+        userAgent,
       });
       return { success: false, error: "Chave Mestra de Segurança inválida." };
     }
 
-    if (!data.newPassword || data.newPassword.length < 8) {
-      return { success: false, error: "A nova senha deve conter no mínimo 8 caracteres." };
+    const passCheck = validatePasswordHygiene(data.newPassword);
+    if (!passCheck.valid) {
+      return { success: false, error: passCheck.error };
     }
 
     const newHashed = hashPassword(data.newPassword);
@@ -767,12 +893,119 @@ export async function recoverMasterPasswordAction(data: {
       userId: user.id,
       action: "PASSWORD_RECOVERED_MASTER",
       details: "Senha da conta master redefinida via Chave Mestra de Recuperação.",
+      ipAddress,
+      userAgent,
     });
 
     return { success: true };
   } catch (error: any) {
     console.error("Erro ao recuperar senha master:", error);
     return { success: false, error: error.message || "Erro ao recuperar senha master." };
+  }
+}
+
+/**
+ * Encerra todas as outras sessões ativas do usuário (outros navegadores/celulares),
+ * incrementando `tokenVersion` e reemitindo apenas o cookie do dispositivo atual.
+ */
+export async function revokeAllOtherSessionsAction(): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  try {
+    const { ipAddress, userAgent } = await getClientRequestMeta();
+    const currentUser = await getCurrentUserAction();
+    if (!currentUser) {
+      return { success: false, error: "Sessão inválida ou expirada." };
+    }
+
+    const updated = await prisma.user.update({
+      where: { id: currentUser.id },
+      data: { tokenVersion: { increment: 1 } },
+      select: { id: true, name: true, email: true, role: true, tokenVersion: true },
+    });
+
+    const freshSession: SessionUser = {
+      id: updated.id,
+      name: updated.name || currentUser.name,
+      email: updated.email || currentUser.email,
+      role: updated.role || currentUser.role,
+      tokenVersion: updated.tokenVersion,
+      impersonatedBy: currentUser.impersonatedBy,
+    };
+    await writeSignedSessionCookie(freshSession);
+
+    await recordAuditLog({
+      userId: updated.id,
+      action: "SESSIONS_REVOKED_ALL",
+      details: "Todas as demais sessões em outros dispositivos foram encerradas pelo usuário.",
+      ipAddress,
+      userAgent,
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Erro ao encerrar outras sessões:", error);
+    return { success: false, error: error?.message || "Erro ao encerrar sessões." };
+  }
+}
+
+export interface SecurityEventItem {
+  id: string;
+  action: string;
+  details: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: string;
+}
+
+const SECURITY_AUDIT_ACTIONS = [
+  "LOGIN_SUCCESS",
+  "LOGIN_FAILED",
+  "ACCOUNT_LOCKED",
+  "LOGOUT",
+  "PASSWORD_CHANGED",
+  "PASSWORD_RECOVERED_MASTER",
+  "SESSIONS_REVOKED_ALL",
+  "REGISTER_SUCCESS",
+];
+
+/**
+ * Retorna os últimos eventos de acesso e segurança da conta autenticada.
+ */
+export async function getRecentSecurityEventsAction(limit = 12): Promise<SecurityEventItem[]> {
+  try {
+    const currentUser = await getCurrentUserAction();
+    if (!currentUser) return [];
+
+    const logs = await prisma.auditLog.findMany({
+      where: {
+        userId: currentUser.id,
+        action: { in: SECURITY_AUDIT_ACTIONS },
+      },
+      orderBy: { createdAt: "desc" },
+      take: Math.min(30, Math.max(1, limit)),
+      select: {
+        id: true,
+        action: true,
+        details: true,
+        ipAddress: true,
+        userAgent: true,
+        createdAt: true,
+      },
+    });
+
+    return logs.map((l) => ({
+      id: l.id,
+      action: l.action,
+      details: l.details,
+      ipAddress: l.ipAddress,
+      userAgent: l.userAgent,
+      createdAt: l.createdAt.toISOString(),
+    }));
+  } catch (error) {
+    console.error("Erro ao carregar histórico de segurança:", error);
+    return [];
   }
 }
 

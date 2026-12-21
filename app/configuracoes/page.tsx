@@ -29,6 +29,9 @@ import {
   RotateCcw,
   Command,
   Loader2,
+  ShieldCheck,
+  MonitorSmartphone,
+  RefreshCw,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-context";
 import { usePrivacyMode } from "@/components/privacy-context";
@@ -45,7 +48,13 @@ import {
   getUserProfile,
   updateUserProfile,
 } from "@/lib/actions";
-import { changeCurrentUserPasswordAction, logoutAction } from "@/lib/auth-actions";
+import {
+  changeCurrentUserPasswordAction,
+  logoutAction,
+  revokeAllOtherSessionsAction,
+  getRecentSecurityEventsAction,
+  type SecurityEventItem,
+} from "@/lib/auth-actions";
 
 type CategoryItem = {
   id: string;
@@ -89,6 +98,65 @@ function formatISODate(iso: string): string {
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
+function summarizeUserAgent(ua: string | null): string {
+  if (!ua || ua === "Unknown" || ua === "unknown") return "Navegador não identificado";
+  let browser = "Navegador";
+  if (/Edg\//i.test(ua)) browser = "Edge";
+  else if (/OPR\//i.test(ua)) browser = "Opera";
+  else if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) browser = "Chrome";
+  else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = "Safari";
+  else if (/Firefox\//i.test(ua)) browser = "Firefox";
+
+  let os = "";
+  if (/iPhone|iPad/i.test(ua)) os = "iOS";
+  else if (/Android/i.test(ua)) os = "Android";
+  else if (/Windows/i.test(ua)) os = "Windows";
+  else if (/Mac OS X|Macintosh/i.test(ua)) os = "macOS";
+  else if (/Linux/i.test(ua)) os = "Linux";
+
+  return os ? `${browser} · ${os}` : browser;
+}
+
+function describeSecurityEvent(action: string): {
+  label: string;
+  dotClass: string;
+} {
+  switch (action) {
+    case "LOGIN_SUCCESS":
+      return { label: "Login realizado", dotClass: "bg-emerald-500" };
+    case "LOGIN_FAILED":
+      return { label: "Tentativa de login com senha incorreta", dotClass: "bg-amber-500" };
+    case "ACCOUNT_LOCKED":
+      return { label: "Conta bloqueada temporariamente", dotClass: "bg-rose-500" };
+    case "LOGOUT":
+      return { label: "Sessão encerrada", dotClass: "bg-slate-400 dark:bg-zinc-500" };
+    case "PASSWORD_CHANGED":
+      return { label: "Senha alterada", dotClass: "bg-emerald-500" };
+    case "PASSWORD_RECOVERED_MASTER":
+      return { label: "Senha Master redefinida", dotClass: "bg-amber-500" };
+    case "SESSIONS_REVOKED_ALL":
+      return { label: "Outras sessões desconectadas", dotClass: "bg-emerald-500" };
+    case "REGISTER_SUCCESS":
+      return { label: "Conta criada", dotClass: "bg-emerald-500" };
+    default:
+      return { label: action, dotClass: "bg-slate-400 dark:bg-zinc-500" };
+  }
+}
+
+function formatDateTimeBR(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return iso;
+  }
+}
+
 export default function ConfiguracoesPage() {
   const { theme, setTheme } = useTheme();
   const { isPrivate, setPrivacy } = usePrivacyMode();
@@ -116,6 +184,10 @@ export default function ConfiguracoesPage() {
   const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
+  const [revokingSessions, setRevokingSessions] = useState(false);
+  const [revokeFeedback, setRevokeFeedback] = useState("");
+  const [securityEvents, setSecurityEvents] = useState<SecurityEventItem[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(true);
 
   // ── ABA 2: Preferências State ──
   const [prefFeedback, setPrefFeedback] = useState("");
@@ -165,8 +237,21 @@ export default function ConfiguracoesPage() {
     }
   };
 
+  const loadSecurityEvents = async () => {
+    setEventsLoading(true);
+    try {
+      const list = await getRecentSecurityEventsAction(10);
+      setSecurityEvents(list);
+    } catch (err) {
+      console.error("Erro ao carregar eventos de segurança:", err);
+    } finally {
+      setEventsLoading(false);
+    }
+  };
+
   useEffect(() => {
     loadCategories();
+    loadSecurityEvents();
   }, []);
 
   const filteredCategories = useMemo(() => {
@@ -344,6 +429,35 @@ export default function ConfiguracoesPage() {
     } catch (err) {
       console.error(err);
       setLoggingOut(false);
+    }
+  };
+
+  const handleRevokeOtherSessions = async () => {
+    const confirmed = await showConfirm(
+      "Todos os outros celulares e navegadores conectados na sua conta serão desconectados imediatamente. Este dispositivo permanecerá conectado.",
+      {
+        title: "Encerrar todas as outras sessões",
+        variant: "danger",
+        confirmText: "Encerrar outras sessões",
+      }
+    );
+    if (!confirmed) return;
+
+    setRevokingSessions(true);
+    setRevokeFeedback("");
+    try {
+      const res = await revokeAllOtherSessionsAction();
+      if (!res.success) {
+        showAlert(res.error || "Não foi possível encerrar as outras sessões.", { variant: "error" });
+        return;
+      }
+      setRevokeFeedback("Todas as outras sessões foram desconectadas com sucesso.");
+      setTimeout(() => setRevokeFeedback(""), 4500);
+      await loadSecurityEvents();
+    } catch (err: any) {
+      showAlert(err?.message || "Erro ao encerrar outras sessões.", { variant: "error" });
+    } finally {
+      setRevokingSessions(false);
     }
   };
 
@@ -985,32 +1099,121 @@ export default function ConfiguracoesPage() {
                 </form>
               </div>
 
-              {/* CARD 3: SESSÃO E ACESSO */}
-              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
-                      Sessão atual
-                    </h3>
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      {userRole === "ADMIN" ? "Administrador" : "Membro"}
-                    </span>
+              {/* CARD 3: SESSÕES E CONTROLE DE ACESSO */}
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                        Sessões e dispositivos
+                      </h3>
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        {userRole === "MASTER" || userRole === "ADMIN" ? "Administrador Master" : "Membro"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                      Desconecte outros navegadores/celulares com 1 clique ou encerre sua sessão atual.
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-                    Encerre sua sessão com segurança neste navegador ou celular.
-                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleRevokeOtherSessions}
+                      disabled={revokingSessions}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <MonitorSmartphone className="w-3.5 h-3.5" />
+                      <span>{revokingSessions ? "Encerrando..." : "Encerrar outras sessões"}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      disabled={loggingOut}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>{loggingOut ? "Saindo..." : "Sair da conta"}</span>
+                    </button>
+                  </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  disabled={loggingOut}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 shrink-0"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>{loggingOut ? "Saindo..." : "Sair da conta"}</span>
-                </button>
+                {revokeFeedback && (
+                  <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 px-3.5 py-2.5 rounded-md text-xs font-medium flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>{revokeFeedback}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* CARD 4: HISTÓRICO RECENTE DE ACESSOS E SEGURANÇA */}
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-slate-700 dark:text-zinc-300" />
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                        Histórico de acessos e segurança
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                      Últimos logins, alterações de senha e encerramentos de sessão registrados na sua conta.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={loadSecurityEvents}
+                    disabled={eventsLoading}
+                    title="Atualizar histórico"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-600 dark:text-zinc-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${eventsLoading ? "animate-spin" : ""}`} />
+                    <span className="hidden sm:inline">Atualizar</span>
+                  </button>
+                </div>
+
+                {eventsLoading ? (
+                  <div className="py-6 text-center text-xs text-slate-400 dark:text-zinc-500 flex items-center justify-center gap-2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Carregando histórico de segurança...</span>
+                  </div>
+                ) : securityEvents.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-slate-400 dark:text-zinc-500">
+                    Nenhum evento recente registrado para esta conta.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                    {securityEvents.map((ev) => {
+                      const meta = describeSecurityEvent(ev.action);
+                      const deviceLabel = summarizeUserAgent(ev.userAgent);
+                      return (
+                        <div
+                          key={ev.id}
+                          className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
+                        >
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <span className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${meta.dotClass}`} />
+                            <div className="min-w-0">
+                              <p className="font-medium text-slate-800 dark:text-zinc-200 truncate">
+                                {meta.label}
+                              </p>
+                              <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                                {deviceLabel}
+                                {ev.ipAddress && ev.ipAddress !== "unknown" ? ` · IP ${ev.ipAddress}` : ""}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums sm:text-right shrink-0 pl-4.5 sm:pl-0">
+                            {formatDateTimeBR(ev.createdAt)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}

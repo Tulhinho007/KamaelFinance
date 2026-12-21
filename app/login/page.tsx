@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ShieldCheck, Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Loader2, KeyRound, CheckCircle2, X, ShieldAlert, Sun, Moon } from "lucide-react";
 import { loginAction, checkUserRecoveryStatusAction, recoverMasterPasswordAction } from "@/lib/auth-actions";
 import { useTheme } from "@/components/theme-context";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,6 +15,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [hpWebsite, setHpWebsite] = useState("");
   const [hpConfirm, setHpConfirm] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -22,7 +25,7 @@ export default function LoginPage() {
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotStep, setForgotStep] = useState<"check" | "membro" | "master" | "success">("check");
   const [forgotEmail, setForgotEmail] = useState("");
-  const [forgotUserName, setForgotUserName] = useState("");
+  const [forgotRecoveryConfigured, setForgotRecoveryConfigured] = useState(true);
   const [forgotKey, setForgotKey] = useState("");
   const [forgotNewPass, setForgotNewPass] = useState("");
   const [forgotConfirmPass, setForgotConfirmPass] = useState("");
@@ -52,13 +55,13 @@ export default function LoginPage() {
     setForgotLoading(true);
     try {
       const res = await checkUserRecoveryStatusAction(forgotEmail);
-      if (!res.exists) {
-        setForgotError("Nenhuma conta encontrada com este e-mail.");
+      if (res.error) {
+        setForgotError(res.error);
         return;
       }
 
-      setForgotUserName(res.name || "");
-      if (res.role === "MASTER") {
+      if (res.step === "master") {
+        setForgotRecoveryConfigured(res.recoveryConfigured !== false);
         setForgotStep("master");
       } else {
         setForgotStep("membro");
@@ -131,6 +134,7 @@ export default function LoginPage() {
       const res = await loginAction({
         email,
         password,
+        turnstileToken: turnstileToken || undefined,
         hp_website: hpWebsite,
         hp_confirm: hpConfirm,
       });
@@ -140,9 +144,11 @@ export default function LoginPage() {
         router.refresh();
       } else {
         setErrorMessage(res.error || "Falha ao efetuar login. Verifique suas credenciais.");
+        setTurnstileResetKey((k) => k + 1);
       }
     } catch (err: any) {
       setErrorMessage("Ocorreu um erro ao conectar ao servidor. Tente novamente.");
+      setTurnstileResetKey((k) => k + 1);
     } finally {
       setIsLoading(false);
     }
@@ -269,6 +275,13 @@ export default function LoginPage() {
                 </button>
               </div>
             </div>
+
+            {/* Verificação Anti-Bot Cloudflare Turnstile (renderizada apenas quando configurada) */}
+            <TurnstileWidget
+              onVerify={(token) => setTurnstileToken(token)}
+              onExpire={() => setTurnstileToken("")}
+              resetKey={turnstileResetKey}
+            />
 
             {/* Botão Entrar */}
             <button
@@ -426,20 +439,20 @@ export default function LoginPage() {
               </form>
             )}
 
-            {/* PASSO 2: Membro Normal */}
+            {/* PASSO 2: Orientação segura (sem revelar existência ou nome da conta) */}
             {forgotStep === "membro" && (
               <div className="space-y-4">
                 <div className="p-4 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200 dark:border-white/[0.08] rounded-lg flex items-start gap-3">
                   <ShieldAlert className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
                   <div className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
                     <p className="font-semibold text-slate-900 dark:text-zinc-100 mb-1">
-                      Conta de membro ({forgotUserName || forgotEmail})
+                      Recuperação gerenciada pelo administrador
                     </p>
                     <p>
-                      As contas de membro têm suas senhas gerenciadas pelo <strong>Administrador Master</strong>.
+                      Se este e-mail estiver vinculado a uma conta de membro, a redefinição de senha deve ser solicitada diretamente ao <strong>Administrador Master</strong>.
                     </p>
                     <p className="mt-2 text-slate-500 dark:text-zinc-400">
-                      Solicite a redefinição diretamente ao administrador no painel de <strong>Usuários</strong>.
+                      O administrador pode definir uma nova senha imediatamente no painel de <strong>Usuários</strong>.
                     </p>
                   </div>
                 </div>
@@ -469,12 +482,18 @@ export default function LoginPage() {
                 <div className="p-3 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200 dark:border-white/[0.08] rounded-lg flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="text-xs font-medium text-slate-800 dark:text-zinc-200">Conta Master identificada</span>
+                    <span className="text-xs font-medium text-slate-800 dark:text-zinc-200">Recuperação Master</span>
                   </div>
                   <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-mono truncate max-w-[150px]">
                     {forgotEmail}
                   </span>
                 </div>
+
+                {!forgotRecoveryConfigured && (
+                  <div className="p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-lg text-amber-700 dark:text-amber-300 text-xs">
+                    A variável <code className="font-mono font-semibold">MASTER_RECOVERY_KEY</code> ainda não foi configurada na Vercel. Defina essa variável para habilitar a redefinição segura.
+                  </div>
+                )}
 
                 {/* Chave de Segurança Master */}
                 <div>

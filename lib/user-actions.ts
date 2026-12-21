@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { Prisma } from "@prisma/client";
 import crypto from "crypto";
 import { sanitizeInputString, validateEmailHygiene } from "@/lib/security-hygiene";
+import { hashPassword } from "@/lib/password-crypto";
 import { recordAuditLog } from "@/lib/auth-brute-force";
 import {
   SESSION_COOKIE_NAME,
@@ -14,11 +15,6 @@ import {
   verifySessionToken,
 } from "@/lib/session-crypto";
 import { ensureAccessControlTables } from "@/lib/ensure-access-tables";
-
-function hashPassword(password: string): string {
-  const salt = process.env.AUTH_SALT || "kamael_finance_salt_2026";
-  return crypto.pbkdf2Sync(password, salt, 10000, 64, "sha512").toString("hex");
-}
 
 export interface UserFilterInput {
   search?: string;
@@ -91,8 +87,8 @@ export async function createUserAction(data: UserInput) {
 
     const userRole = data.role === "MASTER" ? "MASTER" : "MEMBRO";
 
-    // Hasha a senha se fornecida pelo administrador
-    const hashedPassword = data.newPassword && data.newPassword.length >= 6
+    // Hasha a senha se fornecida pelo administrador (mínimo 8 caracteres)
+    const hashedPassword = data.newPassword && data.newPassword.length >= 8
       ? hashPassword(data.newPassword)
       : null;
 
@@ -182,8 +178,8 @@ export async function updateUserAction(id: string, data: Partial<UserInput>) {
 
     // Redefinição de senha pelo administrador
     if (data.newPassword) {
-      if (data.newPassword.length < 6) {
-        return { success: false, error: "A nova senha deve ter no mínimo 6 caracteres." };
+      if (data.newPassword.length < 8) {
+        return { success: false, error: "A nova senha deve ter no mínimo 8 caracteres." };
       }
       updateData.password = hashPassword(data.newPassword);
       tokenNeedsBump = true; // Invalida sessões existentes por segurança
