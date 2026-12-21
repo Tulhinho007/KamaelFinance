@@ -17,15 +17,19 @@ import {
   CheckCircle2,
   Ticket,
   Clock,
+  Sun,
+  Moon,
 } from "lucide-react";
 import {
   registerAction,
   getPublicRegistrationConfigAction,
   type RegistrationMode,
 } from "@/lib/auth-actions";
+import { useTheme } from "@/components/theme-context";
 
 function RegisterFormContent() {
   const router = useRouter();
+  const { theme, toggleTheme } = useTheme();
   const searchParams = useSearchParams();
   const initialInvite = (searchParams.get("convite") || searchParams.get("code") || "").trim().toUpperCase();
 
@@ -134,40 +138,59 @@ function RegisterFormContent() {
   const showInviteField = regMode !== "OPEN" || Boolean(initialInvite);
 
   return (
-    <div className="min-h-screen w-full bg-[#09090b] auth-dark-surface flex flex-col justify-center items-center p-4 py-8 relative overflow-hidden selection:bg-indigo-500 selection:text-white">
-      {/* Elementos visuais de fundo */}
-      <div className="absolute top-1/4 -right-32 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 -left-32 w-96 h-96 bg-zinc-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#27272a25_1px,transparent_1px),linear-gradient(to_bottom,#27272a25_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] pointer-events-none" />
+    <div className="min-h-screen w-full bg-[#f8fafc] dark:bg-[#09090b] text-slate-900 dark:text-zinc-100 flex flex-col justify-center items-center p-4 py-10 relative overflow-hidden selection:bg-zinc-900 selection:text-white dark:selection:bg-zinc-100 dark:selection:text-zinc-950 transition-colors duration-200">
+      {/* Grade geométrica neutra e discreta de fundo */}
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f070_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f070_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#27272a28_1px,transparent_1px),linear-gradient(to_bottom,#27272a28_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_65%_55%_at_50%_45%,#000_55%,transparent_100%)] pointer-events-none" />
+
+      {/* Botão rápido de alternar tema (Light / Dark) */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        title={theme === "dark" ? "Alternar para modo claro" : "Alternar para modo escuro"}
+        aria-label={theme === "dark" ? "Alternar para modo claro" : "Alternar para modo escuro"}
+        className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#111113] border border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-900 text-xs font-medium transition-colors cursor-pointer"
+      >
+        {theme === "dark" ? (
+          <>
+            <Sun className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden sm:inline">Modo claro</span>
+          </>
+        ) : (
+          <>
+            <Moon className="w-3.5 h-3.5 text-slate-500" />
+            <span className="hidden sm:inline">Modo escuro</span>
+          </>
+        )}
+      </button>
 
       <div className="w-full max-w-md relative z-10">
-        {/* Header da Marca */}
+        {/* Header da Marca (idêntico à Sidebar do sistema) */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-zinc-900 border border-white/[0.1] rounded-xl text-zinc-100 mb-3">
-            <ShieldCheck className="w-6 h-6 text-zinc-100" />
+          <div className="inline-flex items-center justify-center w-11 h-11 bg-zinc-900 dark:bg-zinc-100 rounded-xl text-white dark:text-zinc-950 mb-3.5 shadow-xs">
+            <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
           </div>
-          <h1 className="text-2xl font-semibold text-zinc-100 tracking-tight">
-            Kamael <span className="font-light text-zinc-400">Finance</span>
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+            Kamael <span className="font-normal text-slate-500 dark:text-zinc-400">Finance</span>
           </h1>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
             Gestão financeira pessoal e patrimonial
           </p>
         </div>
 
         {/* Card do Formulário */}
-        <div className="bg-zinc-900/90 backdrop-blur-xl border border-white/[0.08] rounded-xl p-6 sm:p-7">
+        <div className="bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-white/[0.08] rounded-xl p-6 sm:p-7 shadow-xs dark:shadow-none">
           {pendingMessage ? (
             <div className="py-6 text-center space-y-4">
-              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 mx-auto">
+              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-400 mx-auto">
                 <Clock className="w-6 h-6" />
               </div>
               <div className="space-y-1.5">
-                <h2 className="text-lg font-semibold text-zinc-100">Cadastro aguardando aprovação</h2>
-                <p className="text-xs text-zinc-400 leading-relaxed">{pendingMessage}</p>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">Cadastro aguardando aprovação</h2>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">{pendingMessage}</p>
               </div>
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center w-full py-2.5 px-4 bg-zinc-100 hover:bg-zinc-200 text-zinc-950 text-xs font-medium rounded-md transition-colors"
+                className="inline-flex items-center justify-center w-full py-2.5 px-4 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold rounded-lg transition-colors"
               >
                 Voltar para o login
               </Link>
@@ -175,8 +198,8 @@ function RegisterFormContent() {
           ) : (
             <>
               <div className="mb-5">
-                <h2 className="text-lg font-semibold text-zinc-100">Criar nova conta</h2>
-                <p className="text-xs text-zinc-400 mt-1">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Criar nova conta</h2>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
                   {regMode === "INVITE_ONLY"
                     ? "Informe seu código de convite ou utilize um e-mail autorizado."
                     : regMode === "APPROVAL"
@@ -186,7 +209,7 @@ function RegisterFormContent() {
               </div>
 
               {errorMessage && (
-                <div className="mb-5 p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg flex items-start gap-2.5 text-rose-400 text-xs font-medium">
+                <div className="mb-5 p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-lg flex items-start gap-2.5 text-rose-700 dark:text-rose-400 text-xs font-medium">
                   <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                   <span>{errorMessage}</span>
                 </div>
@@ -198,17 +221,17 @@ function RegisterFormContent() {
                   <div>
                     <label
                       htmlFor="register-invite-code"
-                      className="block text-xs font-medium text-zinc-300 mb-1.5"
+                      className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5"
                     >
                       Código de convite{" "}
-                      <span className="text-zinc-500 font-normal">
+                      <span className="text-slate-400 dark:text-zinc-500 font-normal">
                         {regMode === "INVITE_ONLY"
                           ? "(ou e-mail pré-autorizado)"
                           : "(opcional — libera acesso imediato)"}
                       </span>
                     </label>
                     <div className="relative">
-                      <Ticket className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                      <Ticket className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         id="register-invite-code"
                         name="inviteCode"
@@ -222,11 +245,11 @@ function RegisterFormContent() {
                           }
                         }}
                         placeholder="Ex: KML-A7B2C9"
-                        className="w-full pl-9 pr-4 py-2 bg-zinc-950/80 border border-white/[0.1] rounded-md text-xs text-zinc-100 placeholder:text-zinc-500 uppercase tracking-wider font-mono focus:outline-none focus:border-zinc-400 transition-colors"
+                        className="w-full pl-9 pr-4 py-2.5 bg-slate-50/70 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.1] rounded-lg text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 uppercase tracking-wider font-mono focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 transition-colors"
                       />
                     </div>
                     {inviteStatus.checked && inviteStatus.valid && (
-                      <p className="mt-1.5 text-[11px] text-emerald-400 flex items-center gap-1.5">
+                      <p className="mt-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 font-medium">
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                         <span>
                           Convite válido{inviteStatus.label ? ` · ${inviteStatus.label}` : ""}
@@ -234,7 +257,7 @@ function RegisterFormContent() {
                       </p>
                     )}
                     {inviteStatus.checked && !inviteStatus.valid && inviteStatus.error && (
-                      <p className="mt-1.5 text-[11px] text-amber-400 flex items-center gap-1.5">
+                      <p className="mt-1.5 text-[11px] text-amber-600 dark:text-amber-400 flex items-center gap-1.5 font-medium">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                         <span>{inviteStatus.error}</span>
                       </p>
@@ -244,11 +267,11 @@ function RegisterFormContent() {
 
                 {/* Campo Nome Completo */}
                 <div>
-                  <label htmlFor="register-name" className="block text-xs font-medium text-zinc-300 mb-1.5">
-                    Nome completo <span className="text-zinc-500 font-normal">(opcional)</span>
+                  <label htmlFor="register-name" className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                    Nome completo <span className="text-slate-400 dark:text-zinc-500 font-normal">(opcional)</span>
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                    <User className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="register-name"
                       name="name"
@@ -257,18 +280,18 @@ function RegisterFormContent() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Seu nome"
-                      className="w-full pl-9 pr-4 py-2 bg-zinc-950/80 border border-white/[0.1] rounded-md text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 transition-colors"
+                      className="w-full pl-9 pr-4 py-2.5 bg-slate-50/70 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.1] rounded-lg text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 transition-colors"
                     />
                   </div>
                 </div>
 
                 {/* Campo E-mail */}
                 <div>
-                  <label htmlFor="register-email" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                  <label htmlFor="register-email" className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                     E-mail *
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                    <Mail className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="register-email"
                       name="email"
@@ -278,18 +301,18 @@ function RegisterFormContent() {
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="seu@email.com"
                       required
-                      className="w-full pl-9 pr-4 py-2 bg-zinc-950/80 border border-white/[0.1] rounded-md text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 transition-colors"
+                      className="w-full pl-9 pr-4 py-2.5 bg-slate-50/70 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.1] rounded-lg text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 transition-colors"
                     />
                   </div>
                 </div>
 
                 {/* Campo Telefone */}
                 <div>
-                  <label htmlFor="register-phone" className="block text-xs font-medium text-zinc-300 mb-1.5">
-                    Telefone / Celular <span className="text-zinc-500 font-normal">(opcional)</span>
+                  <label htmlFor="register-phone" className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                    Telefone / Celular <span className="text-slate-400 dark:text-zinc-500 font-normal">(opcional)</span>
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                    <Phone className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="register-phone"
                       name="phone"
@@ -298,18 +321,18 @@ function RegisterFormContent() {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="(11) 99999-9999"
-                      className="w-full pl-9 pr-4 py-2 bg-zinc-950/80 border border-white/[0.1] rounded-md text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 transition-colors"
+                      className="w-full pl-9 pr-4 py-2.5 bg-slate-50/70 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.1] rounded-lg text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 transition-colors"
                     />
                   </div>
                 </div>
 
                 {/* Campo Senha */}
                 <div>
-                  <label htmlFor="register-password" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                  <label htmlFor="register-password" className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                     Senha *
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                    <Lock className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="register-password"
                       name="password"
@@ -320,12 +343,13 @@ function RegisterFormContent() {
                       placeholder="Mínimo 6 caracteres"
                       required
                       minLength={6}
-                      className="w-full pl-9 pr-10 py-2 bg-zinc-950/80 border border-white/[0.1] rounded-md text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 transition-colors"
+                      className="w-full pl-9 pr-10 py-2.5 bg-slate-50/70 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.1] rounded-lg text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 transition-colors"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-2.5 text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-300 transition-colors cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -334,11 +358,11 @@ function RegisterFormContent() {
 
                 {/* Campo Confirmação de Senha */}
                 <div>
-                  <label htmlFor="register-confirm-password" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                  <label htmlFor="register-confirm-password" className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                     Confirmar senha *
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                    <Lock className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="register-confirm-password"
                       name="confirmPassword"
@@ -348,11 +372,11 @@ function RegisterFormContent() {
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Repita sua senha"
                       required
-                      className="w-full pl-9 pr-10 py-2 bg-zinc-950/80 border border-white/[0.1] rounded-md text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 transition-colors"
+                      className="w-full pl-9 pr-10 py-2.5 bg-slate-50/70 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.1] rounded-lg text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 transition-colors"
                     />
                   </div>
                   {confirmPassword && password === confirmPassword && (
-                    <div className="flex items-center gap-1.5 text-emerald-400 text-[11px] mt-1 font-medium">
+                    <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 text-[11px] mt-1 font-medium">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Senhas coincidem</span>
                     </div>
@@ -363,7 +387,7 @@ function RegisterFormContent() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full mt-2 py-2.5 px-4 bg-zinc-50 hover:bg-zinc-200 text-zinc-950 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full mt-2 py-2.5 px-4 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? (
                     <>
@@ -410,15 +434,15 @@ function RegisterFormContent() {
               </form>
 
               {/* Divisor */}
-              <div className="my-5 border-t border-white/[0.08]" />
+              <div className="my-5 border-t border-slate-100 dark:border-white/[0.08]" />
 
               {/* Link para Login */}
               <div className="text-center">
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-slate-500 dark:text-zinc-400">
                   Já possui uma conta?{" "}
                   <Link
                     href="/login"
-                    className="font-medium text-zinc-100 hover:text-white transition-colors underline underline-offset-4"
+                    className="font-medium text-slate-900 hover:text-zinc-700 dark:text-zinc-100 dark:hover:text-white transition-colors underline underline-offset-4"
                   >
                     Faça login
                   </Link>
@@ -429,9 +453,15 @@ function RegisterFormContent() {
         </div>
 
         {/* Rodapé institucional */}
-        <p className="text-center text-[11px] text-zinc-500 mt-5">
-          © {new Date().getFullYear()} Kamael Finance. Todos os direitos reservados.
-        </p>
+        <div className="mt-6 flex flex-col items-center gap-1.5">
+          <div className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-zinc-500">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span>Acesso protegido e criptografado</span>
+          </div>
+          <p className="text-center text-[11px] text-slate-400 dark:text-zinc-500">
+            © {new Date().getFullYear()} Kamael Finance. Todos os direitos reservados.
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -441,7 +471,7 @@ export default function RegisterPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen w-full bg-[#09090b] flex items-center justify-center text-zinc-400 text-xs">
+        <div className="min-h-screen w-full bg-[#f8fafc] dark:bg-[#09090b] flex items-center justify-center text-slate-500 dark:text-zinc-400 text-xs">
           Carregando...
         </div>
       }

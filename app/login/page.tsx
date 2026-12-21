@@ -3,11 +3,13 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Loader2, KeyRound, CheckCircle2, X, ShieldAlert } from "lucide-react";
+import { ShieldCheck, Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Loader2, KeyRound, CheckCircle2, X, ShieldAlert, Sun, Moon } from "lucide-react";
 import { loginAction, checkUserRecoveryStatusAction, recoverMasterPasswordAction } from "@/lib/auth-actions";
+import { useTheme } from "@/components/theme-context";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { theme, toggleTheme } = useTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [hpWebsite, setHpWebsite] = useState("");
@@ -147,37 +149,58 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#09090b] auth-dark-surface flex flex-col justify-center items-center p-4 relative overflow-hidden selection:bg-zinc-100 selection:text-zinc-950">
-      {/* Elementos visuais sutis de fundo */}
-      <div className="absolute top-1/4 -left-32 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-zinc-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#27272a25_1px,transparent_1px),linear-gradient(to_bottom,#27272a25_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] pointer-events-none" />
+    <div className="min-h-screen w-full bg-[#f8fafc] dark:bg-[#09090b] text-slate-900 dark:text-zinc-100 flex flex-col justify-center items-center p-4 py-10 relative overflow-hidden selection:bg-zinc-900 selection:text-white dark:selection:bg-zinc-100 dark:selection:text-zinc-950 transition-colors duration-200">
+      {/* Grade geométrica neutra e discreta de fundo */}
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f070_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f070_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#27272a28_1px,transparent_1px),linear-gradient(to_bottom,#27272a28_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_65%_55%_at_50%_45%,#000_55%,transparent_100%)] pointer-events-none" />
+
+      {/* Botão rápido de alternar tema (Light / Dark) */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        title={theme === "dark" ? "Alternar para modo claro" : "Alternar para modo escuro"}
+        aria-label={theme === "dark" ? "Alternar para modo claro" : "Alternar para modo escuro"}
+        className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#111113] border border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-900 text-xs font-medium transition-colors cursor-pointer"
+      >
+        {theme === "dark" ? (
+          <>
+            <Sun className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden sm:inline">Modo claro</span>
+          </>
+        ) : (
+          <>
+            <Moon className="w-3.5 h-3.5 text-slate-500" />
+            <span className="hidden sm:inline">Modo escuro</span>
+          </>
+        )}
+      </button>
 
       <div className="w-full max-w-md relative z-10">
-        {/* Header da Marca */}
+        {/* Header da Marca (idêntico à Sidebar do sistema) */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-zinc-900 border border-white/[0.1] rounded-xl text-zinc-100 mb-3">
-            <ShieldCheck className="w-6 h-6 text-zinc-100" />
+          <div className="inline-flex items-center justify-center w-11 h-11 bg-zinc-900 dark:bg-zinc-100 rounded-xl text-white dark:text-zinc-950 mb-3.5 shadow-xs">
+            <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
           </div>
-          <h1 className="text-2xl font-semibold text-zinc-100 tracking-tight">
-            Kamael <span className="font-light text-zinc-400">Finance</span>
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+            Kamael <span className="font-normal text-slate-500 dark:text-zinc-400">Finance</span>
           </h1>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
             Gestão financeira pessoal e patrimonial
           </p>
         </div>
 
         {/* Card do Formulário */}
-        <div className="bg-zinc-900/90 backdrop-blur-xl border border-white/[0.08] rounded-xl p-6 sm:p-7">
+        <div className="bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-white/[0.08] rounded-xl p-6 sm:p-7 shadow-xs dark:shadow-none">
           <div className="mb-5">
-            <h2 className="text-lg font-semibold text-zinc-100">Acesse sua conta</h2>
-            <p className="text-xs text-zinc-400 mt-1">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+              Acesse sua conta
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
               Informe suas credenciais para entrar no painel
             </p>
           </div>
 
           {errorMessage && (
-            <div className="mb-5 p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg flex items-start gap-2.5 text-rose-400 text-xs font-medium">
+            <div className="mb-5 p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-lg flex items-start gap-2.5 text-rose-700 dark:text-rose-400 text-xs font-medium">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <span>{errorMessage}</span>
             </div>
@@ -186,11 +209,11 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Campo E-mail */}
             <div>
-              <label htmlFor="login-email" className="block text-xs font-medium text-zinc-300 mb-1.5">
+              <label htmlFor="login-email" className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                 E-mail
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                <Mail className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="login-email"
                   name="email"
@@ -200,7 +223,7 @@ export default function LoginPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seu@email.com"
                   required
-                  className="w-full pl-9 pr-4 py-2 bg-zinc-950/80 border border-white/[0.1] rounded-md text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 transition-colors"
+                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50/70 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.1] rounded-lg text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 transition-colors"
                 />
               </div>
             </div>
@@ -208,19 +231,19 @@ export default function LoginPage() {
             {/* Campo Senha */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="login-password" className="block text-xs font-medium text-zinc-300">
+                <label htmlFor="login-password" className="block text-xs font-medium text-slate-700 dark:text-zinc-300">
                   Senha
                 </label>
                 <button
                   type="button"
                   onClick={handleOpenForgot}
-                  className="text-[11px] font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+                  className="text-[11px] font-medium text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors cursor-pointer"
                 >
                   Esqueceu a senha?
                 </button>
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                <Lock className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="login-password"
                   name="password"
@@ -230,12 +253,13 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
                   required
-                  className="w-full pl-9 pr-10 py-2 bg-zinc-950/80 border border-white/[0.1] rounded-md text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 transition-colors"
+                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50/70 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.1] rounded-lg text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 transition-colors"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-2.5 text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-300 transition-colors cursor-pointer"
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -250,7 +274,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full mt-2 py-2.5 px-4 bg-zinc-50 hover:bg-zinc-200 text-zinc-950 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full mt-2 py-2.5 px-4 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
                 <>
@@ -297,15 +321,15 @@ export default function LoginPage() {
           </form>
 
           {/* Divisor */}
-          <div className="my-5 border-t border-white/[0.08]" />
+          <div className="my-5 border-t border-slate-100 dark:border-white/[0.08]" />
 
           {/* Link para Cadastro */}
           <div className="text-center">
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-slate-500 dark:text-zinc-400">
               Não possui uma conta?{" "}
               <Link
                 href="/cadastro"
-                className="font-medium text-zinc-100 hover:text-white transition-colors underline underline-offset-4"
+                className="font-medium text-slate-900 hover:text-zinc-700 dark:text-zinc-100 dark:hover:text-white transition-colors underline underline-offset-4"
               >
                 Cadastre-se
               </Link>
@@ -314,32 +338,39 @@ export default function LoginPage() {
         </div>
 
         {/* Rodapé institucional */}
-        <p className="text-center text-[11px] text-zinc-500 mt-6">
-          © {new Date().getFullYear()} Kamael Finance. Todos os direitos reservados.
-        </p>
+        <div className="mt-6 flex flex-col items-center gap-1.5">
+          <div className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-zinc-500">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span>Acesso protegido e criptografado</span>
+          </div>
+          <p className="text-center text-[11px] text-slate-400 dark:text-zinc-500">
+            © {new Date().getFullYear()} Kamael Finance. Todos os direitos reservados.
+          </p>
+        </div>
       </div>
 
       {/* Modal de Recuperação de Acesso */}
       {showForgotModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-zinc-900 border border-white/[0.1] rounded-xl p-6 max-w-md w-full relative text-zinc-100">
+        <div className="fixed inset-0 z-50 bg-slate-950/50 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-[#111113] border border-slate-200 dark:border-white/[0.1] rounded-xl p-6 max-w-md w-full relative text-slate-900 dark:text-zinc-100 shadow-lg dark:shadow-none">
             {/* Botão Fechar */}
             <button
               type="button"
               onClick={() => setShowForgotModal(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+              aria-label="Fechar modal"
+              className="absolute top-4 right-4 p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
             {/* Cabeçalho do Modal */}
             <div className="mb-5 pr-8">
-              <h3 className="text-base font-semibold text-zinc-100">Recuperação de acesso</h3>
-              <p className="text-xs text-zinc-400 mt-0.5">Redefinição segura de credenciais</p>
+              <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100">Recuperação de acesso</h3>
+              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Redefinição segura de credenciais</p>
             </div>
 
             {forgotError && (
-              <div className="mb-4 p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg flex items-start gap-2.5 text-rose-400 text-xs font-medium">
+              <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-lg flex items-start gap-2.5 text-rose-700 dark:text-rose-400 text-xs font-medium">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{forgotError}</span>
               </div>
@@ -349,11 +380,11 @@ export default function LoginPage() {
             {forgotStep === "check" && (
               <form onSubmit={handleCheckEmail} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                     E-mail cadastrado
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                    <Mail className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="email"
                       value={forgotEmail}
@@ -361,7 +392,7 @@ export default function LoginPage() {
                       placeholder="seu@email.com"
                       required
                       autoFocus
-                      className="w-full pl-9 pr-4 py-2 bg-zinc-950/80 border border-white/[0.1] rounded-md text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 transition-colors"
+                      className="w-full pl-9 pr-4 py-2.5 bg-slate-50/70 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.1] rounded-lg text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 transition-colors"
                     />
                   </div>
                 </div>
@@ -370,14 +401,14 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowForgotModal(false)}
-                    className="px-3.5 py-2 rounded-md border border-white/[0.1] text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-white/[0.1] text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="px-4 py-2 bg-zinc-50 hover:bg-zinc-200 text-zinc-950 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     {forgotLoading ? (
                       <>
@@ -398,16 +429,16 @@ export default function LoginPage() {
             {/* PASSO 2: Membro Normal */}
             {forgotStep === "membro" && (
               <div className="space-y-4">
-                <div className="p-4 bg-zinc-950/70 border border-white/[0.08] rounded-lg flex items-start gap-3">
-                  <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                  <div className="text-xs text-zinc-300 leading-relaxed">
-                    <p className="font-semibold text-zinc-100 mb-1">
+                <div className="p-4 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200 dark:border-white/[0.08] rounded-lg flex items-start gap-3">
+                  <ShieldAlert className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <div className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                    <p className="font-semibold text-slate-900 dark:text-zinc-100 mb-1">
                       Conta de membro ({forgotUserName || forgotEmail})
                     </p>
                     <p>
                       As contas de membro têm suas senhas gerenciadas pelo <strong>Administrador Master</strong>.
                     </p>
-                    <p className="mt-2 text-zinc-400">
+                    <p className="mt-2 text-slate-500 dark:text-zinc-400">
                       Solicite a redefinição diretamente ao administrador no painel de <strong>Usuários</strong>.
                     </p>
                   </div>
@@ -417,14 +448,14 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setForgotStep("check")}
-                    className="px-3.5 py-2 rounded-md border border-white/[0.1] text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-white/[0.1] text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                   >
                     Voltar
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowForgotModal(false)}
-                    className="px-4 py-2 bg-zinc-50 hover:bg-zinc-200 text-zinc-950 text-xs font-semibold rounded-md transition-colors cursor-pointer"
+                    className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                   >
                     Entendido
                   </button>
@@ -435,41 +466,41 @@ export default function LoginPage() {
             {/* PASSO 3: Conta Master - Redefinição com Chave de Segurança */}
             {forgotStep === "master" && (
               <form onSubmit={handleResetMaster} className="space-y-3.5">
-                <div className="p-3 bg-zinc-950/70 border border-white/[0.08] rounded-lg flex items-center justify-between">
+                <div className="p-3 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200 dark:border-white/[0.08] rounded-lg flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span className="text-xs font-medium text-zinc-200">Conta Master identificada</span>
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span className="text-xs font-medium text-slate-800 dark:text-zinc-200">Conta Master identificada</span>
                   </div>
-                  <span className="text-[11px] text-zinc-400 font-mono truncate max-w-[150px]">
+                  <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-mono truncate max-w-[150px]">
                     {forgotEmail}
                   </span>
                 </div>
 
                 {/* Chave de Segurança Master */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                     Chave mestra de segurança
                   </label>
                   <div className="relative">
-                    <KeyRound className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                    <KeyRound className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="password"
                       value={forgotKey}
                       onChange={(e) => setForgotKey(e.target.value)}
                       placeholder="Insira sua chave de segurança"
                       required
-                      className="w-full pl-9 pr-4 py-2 bg-zinc-950/80 border border-white/[0.1] rounded-md text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 transition-colors"
+                      className="w-full pl-9 pr-4 py-2.5 bg-slate-50/70 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.1] rounded-lg text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 transition-colors"
                     />
                   </div>
                 </div>
 
                 {/* Nova Senha */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                     Nova senha (mín. 8 caracteres)
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                    <Lock className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type={showForgotPass ? "text" : "password"}
                       value={forgotNewPass}
@@ -477,12 +508,13 @@ export default function LoginPage() {
                       placeholder="••••••••••••"
                       required
                       minLength={8}
-                      className="w-full pl-9 pr-10 py-2 bg-zinc-950/80 border border-white/[0.1] rounded-md text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 transition-colors"
+                      className="w-full pl-9 pr-10 py-2.5 bg-slate-50/70 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.1] rounded-lg text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 transition-colors"
                     />
                     <button
                       type="button"
                       onClick={() => setShowForgotPass(!showForgotPass)}
-                      className="absolute right-3 top-2.5 text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+                      aria-label={showForgotPass ? "Ocultar senha" : "Mostrar senha"}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-300 transition-colors cursor-pointer"
                     >
                       {showForgotPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -491,11 +523,11 @@ export default function LoginPage() {
 
                 {/* Confirmar Nova Senha */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                     Confirmar nova senha
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                    <Lock className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type={showForgotPass ? "text" : "password"}
                       value={forgotConfirmPass}
@@ -503,7 +535,7 @@ export default function LoginPage() {
                       placeholder="••••••••••••"
                       required
                       minLength={8}
-                      className="w-full pl-9 pr-4 py-2 bg-zinc-950/80 border border-white/[0.1] rounded-md text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 transition-colors"
+                      className="w-full pl-9 pr-4 py-2.5 bg-slate-50/70 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.1] rounded-lg text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 transition-colors"
                     />
                   </div>
                 </div>
@@ -512,14 +544,14 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setForgotStep("check")}
-                    className="px-3.5 py-2 rounded-md border border-white/[0.1] text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-white/[0.1] text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                   >
                     Voltar
                   </button>
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="px-4 py-2 bg-zinc-50 hover:bg-zinc-200 text-zinc-950 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     {forgotLoading ? (
                       <>
@@ -540,19 +572,19 @@ export default function LoginPage() {
             {/* PASSO 4: Sucesso */}
             {forgotStep === "success" && (
               <div className="text-center py-4 space-y-4">
-                <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+                <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mx-auto">
+                  <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div>
-                  <h4 className="text-base font-semibold text-zinc-100 mb-1">Senha atualizada com sucesso</h4>
-                  <p className="text-xs text-zinc-400 max-w-xs mx-auto">
+                  <h4 className="text-base font-semibold text-slate-900 dark:text-zinc-100 mb-1">Senha atualizada com sucesso</h4>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-xs mx-auto">
                     A nova senha da conta Master já está ativa e foi preenchida no formulário.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowForgotModal(false)}
-                  className="w-full py-2.5 px-4 bg-zinc-50 hover:bg-zinc-200 text-zinc-950 text-xs font-semibold rounded-md transition-colors cursor-pointer"
+                  className="w-full py-2.5 px-4 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                 >
                   Entrar no sistema
                 </button>
