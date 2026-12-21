@@ -6522,7 +6522,7 @@ export async function getAllCardsOverview(
       lastDigits,
       cardBrand:        isCredit ? "VISA" : "",
       limitTotal:       isCredit ? limitTotal : resolvedBankBalance,
-      limitUsed:        isCredit ? Math.min(limitTotal, Math.max(0, limitUsed)) : limitUsed,
+      limitUsed:        isCredit ? Math.max(0, limitUsed) : limitUsed,
       faturaAtual,
       faturaMesAtual,
       faturaPaga,
@@ -14667,7 +14667,7 @@ export async function getCreditCardsPageDataAction(
   });
 
   const totalLimit = cards.reduce((s, c) => s + (c.limitTotal || 0), 0);
-  const totalAvailable = cards.reduce((s, c) => s + Math.max(0, (c.limitTotal || 0) - (c.limitUsed || 0)), 0);
+  const totalAvailable = cards.reduce((s, c) => s + ((c.limitTotal || 0) - (c.limitUsed || 0)), 0);
   const totalInvoices = cards.reduce((s, c) => s + (c.faturaAtual || 0), 0);
 
   return {

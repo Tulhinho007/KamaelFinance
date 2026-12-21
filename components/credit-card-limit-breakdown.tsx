@@ -24,7 +24,7 @@ export function CreditCardLimitBreakdown({
   const faturaCorrenteEfetiva = isInvoicePaid ? 0 : Math.max(0, faturaCorrente);
   const faturasFuturasEfetivas = Math.max(0, faturasFuturas);
   const totalComprometido = faturaCorrenteEfetiva + faturasFuturasEfetivas;
-  const limiteDisponivel = Math.max(0, limiteTotal - totalComprometido);
+  const limiteDisponivel = limiteTotal - totalComprometido;
 
   const pctLivre = limiteTotal > 0 ? Math.min(100, Math.max(0, (limiteDisponivel / limiteTotal) * 100)) : 0;
   const pctFatura = limiteTotal > 0 ? Math.min(100, Math.max(0, (faturaCorrenteEfetiva / limiteTotal) * 100)) : 0;
@@ -194,11 +194,15 @@ export function CreditCardLimitBreakdown({
           <div className="my-1.5">
             <CurrencyValue
               value={limiteDisponivel}
-              className="text-lg font-semibold text-emerald-600 dark:text-emerald-400 tracking-[-0.025em] tabular-nums"
+              className={`text-lg font-semibold tracking-[-0.025em] tabular-nums ${
+                limiteDisponivel < 0
+                  ? "text-rose-600 dark:text-rose-400"
+                  : "text-emerald-600 dark:text-emerald-400"
+              }`}
             />
           </div>
           <span className="text-[11px] text-slate-400 dark:text-zinc-500">
-            Poder de compra restante
+            {limiteDisponivel < 0 ? "Limite excedido" : "Poder de compra restante"}
           </span>
         </div>
       </div>

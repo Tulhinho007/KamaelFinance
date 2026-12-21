@@ -26,6 +26,8 @@ import {
   CalendarDays,
   Sparkles,
   Check,
+  ListChecks,
+  CopyPlus,
 } from "lucide-react";
 import { PeriodHeader } from "@/components/period-header";
 import { usePeriod } from "@/components/period-context";
@@ -33,13 +35,15 @@ import {
   getCreditCardsPageDataAction,
   createNewCard,
   deleteCardPurchase,
+  deleteBatchPurchasesAction,
+  duplicateExpenseToNextMonthAction,
 } from "@/lib/actions";
 import { NewPurchaseModal } from "@/components/new-purchase-modal";
 import { EditCardTransactionModal } from "@/components/edit-card-transaction-modal";
 import { useModal } from "@/components/ui/custom-dialog-provider";
 import { MetricKpiCard } from "@/components/metric-kpi-card";
 import { CurrencyValue } from "@/components/currency-value";
-import { MONTH_NAMES } from "@/lib/constants";
+import { MONTH_NAMES, parseCurrencyInput } from "@/lib/constants";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -87,7 +91,7 @@ function getInvoiceCycleStatus(card: any, selectedMonth: number, selectedYear: n
   if (card.isPaid) {
     return {
       status: "PAGA",
-      badgeLabel: "✓ Fatura Paga",
+      badgeLabel: "Fatura paga",
       badgeSub: card.paidAt ? `Pago em ${formatDateBR(card.paidAt)}` : undefined,
       badgeClass: "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800",
       description: "Esta fatura já foi liquidada.",
@@ -123,7 +127,7 @@ function getInvoiceCycleStatus(card: any, selectedMonth: number, selectedYear: n
   if (now > dueDate) {
     return {
       status: "VENCIDA",
-      badgeLabel: "🚨 Fatura Vencida",
+      badgeLabel: "Fatura vencida",
       badgeSub: `Venceu dia ${String(safeDueDay).padStart(2, "0")}/${String(billingMonth).padStart(2, "0")}`,
       badgeClass: "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 border-rose-300 dark:border-rose-800",
       description: `Venceu no dia ${String(safeDueDay).padStart(2, "0")}/${String(billingMonth).padStart(2, "0")}/${billingYear}.`,
@@ -138,7 +142,7 @@ function getInvoiceCycleStatus(card: any, selectedMonth: number, selectedYear: n
 
     return {
       status: "FECHADA",
-      badgeLabel: "Fatura Fechada (Aguardando Pagamento)",
+      badgeLabel: "Fatura fechada",
       badgeSub: dueText,
       badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30",
       description: `Fechou dia ${String(safeClosingDay).padStart(2, "0")}/${String(closingMonth).padStart(2, "0")}. Vence dia ${String(safeDueDay).padStart(2, "0")}/${String(billingMonth).padStart(2, "0")}.`,
@@ -152,7 +156,7 @@ function getInvoiceCycleStatus(card: any, selectedMonth: number, selectedYear: n
 
   return {
     status: "ABERTA",
-    badgeLabel: "Fatura Aberta (Em compras)",
+    badgeLabel: "Fatura aberta",
     badgeSub: subText,
     badgeClass: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30",
     description: `Compras entram nesta fatura até dia ${String(safeClosingDay).padStart(2, "0")}/${String(closingMonth).padStart(2, "0")}. Vencimento em ${String(safeDueDay).padStart(2, "0")}/${String(billingMonth).padStart(2, "0")}.`,
@@ -224,26 +228,35 @@ export default function CartoesPage() {
 
   // Modais
   const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
+  const [purchaseDefaultCardId, setPurchaseDefaultCardId] = useState<string>("");
   const [newCardModalOpen, setNewCardModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [txToEdit, setTxToEdit] = useState<any | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [txToDelete, setTxToDelete] = useState<any | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+
+  // Seleção em lote sob demanda
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [batchDeleteModalOpen, setBatchDeleteModalOpen] = useState(false);
+  const [isDeletingBatch, setIsDeletingBatch] = useState(false);
 
   // Formulário Novo Cartão
   const [cardFormBank, setCardFormBank] = useState("");
   const [cardFormHolder, setCardFormHolder] = useState("");
-  const [cardFormLimit, setCardFormLimit] = useState<number | "">("");
+  const [cardFormLimit, setCardFormLimit] = useState<string>("");
   const [cardFormDiaFech, setCardFormDiaFech] = useState(1);
   const [cardFormDiaVenc, setCardFormDiaVenc] = useState(10);
   const [cardFormSaving, setCardFormSaving] = useState(false);
 
-  // Estados de Filtro e Busca da Tabela
+  // Estados de Filtro, Busca e Ordenação da Tabela
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [cardFilter, setCardFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState<"date_desc" | "amount_desc" | "amount_asc" | "name_asc">("date_desc");
 
   // Estado do Modal de Cronograma de Parcelas
   const [viewingInstallmentTx, setViewingInstallmentTx] = useState<any | null>(null);
@@ -290,9 +303,9 @@ export default function CartoesPage() {
     return list.sort((a, b) => b.total - a.total);
   }, [transactions]);
 
-  // Transações filtradas por Busca, Categoria, Tipo e Cartão
+  // Transações filtradas e ordenadas por Busca, Categoria, Tipo e Cartão
   const filteredTransactions = useMemo(() => {
-    return transactions.filter((tx) => {
+    const list = transactions.filter((tx) => {
       // 1. Busca textual
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -326,7 +339,32 @@ export default function CartoesPage() {
 
       return true;
     });
-  }, [transactions, searchQuery, categoryFilter, typeFilter, cardFilter]);
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "amount_desc") return Number(b.amount || 0) - Number(a.amount || 0);
+      if (sortBy === "amount_asc") return Number(a.amount || 0) - Number(b.amount || 0);
+      if (sortBy === "name_asc") return String(a.description || "").localeCompare(String(b.description || ""), "pt-BR");
+      const da = new Date((a.purchaseDate || a.date || "").split("T")[0]).getTime() || 0;
+      const db = new Date((b.purchaseDate || b.date || "").split("T")[0]).getTime() || 0;
+      return db - da;
+    });
+  }, [transactions, searchQuery, categoryFilter, typeFilter, cardFilter, sortBy]);
+
+  const filteredTotal = useMemo(() => {
+    return filteredTransactions.reduce((sum, tx) => {
+      const isEst = Boolean(tx.isEstorno || tx.tipo === "ESTORNO" || (tx.tags && tx.tags.toLowerCase().includes("estorno")));
+      return isEst ? sum : sum + Number(tx.amount || 0);
+    }, 0);
+  }, [filteredTransactions]);
+
+  const selectedTotal = useMemo(() => {
+    const idSet = new Set(selectedIds);
+    return transactions.reduce((sum, tx) => {
+      if (!idSet.has(tx.id)) return sum;
+      const isEst = Boolean(tx.isEstorno || tx.tipo === "ESTORNO" || (tx.tags && tx.tags.toLowerCase().includes("estorno")));
+      return isEst ? sum : sum + Number(tx.amount || 0);
+    }, 0);
+  }, [transactions, selectedIds]);
 
   const loadData = async (active = true) => {
     try {
@@ -358,8 +396,8 @@ export default function CartoesPage() {
       showAlert("Por favor, informe o nome ou instituição do cartão.", { variant: "warning" });
       return;
     }
-    const limitNum = Number(cardFormLimit);
-    if (isNaN(limitNum) || limitNum < 0) {
+    const limitNum = parseCurrencyInput(cardFormLimit);
+    if (cardFormLimit.trim() === "" || isNaN(limitNum) || limitNum < 0) {
       showAlert("Por favor, informe um limite válido.", { variant: "warning" });
       return;
     }
@@ -421,6 +459,41 @@ export default function CartoesPage() {
     }
   };
 
+  const handleConfirmBatchDelete = async () => {
+    if (selectedIds.length === 0) return;
+    setIsDeletingBatch(true);
+    try {
+      const count = selectedIds.length;
+      const res = await deleteBatchPurchasesAction(selectedIds);
+      if (res && res.success === false) {
+        throw new Error(res.error || "Erro ao excluir lançamentos selecionados.");
+      }
+      showAlert(`${count} ${count === 1 ? "lançamento excluído" : "lançamentos excluídos"} com sucesso!`, { variant: "success" });
+      setSelectedIds([]);
+      setSelectionMode(false);
+      setBatchDeleteModalOpen(false);
+      await loadData();
+      router.refresh();
+    } catch (err: any) {
+      showAlert(err?.message || "Erro ao excluir lançamentos selecionados.", { variant: "error" });
+    } finally {
+      setIsDeletingBatch(false);
+    }
+  };
+
+  const handleDuplicatePurchase = async (tx: any) => {
+    setDuplicatingId(tx.id);
+    try {
+      const res = await duplicateExpenseToNextMonthAction(tx.id);
+      await loadData();
+      showAlert(`"${tx.description}" duplicado para ${res.newMonthLabel}!`, { variant: "success" });
+    } catch (err: any) {
+      showAlert(err?.message || "Erro ao duplicar lançamento.", { variant: "error" });
+    } finally {
+      setDuplicatingId(null);
+    }
+  };
+
   return (
     <div className="p-4 sm:p-6 md:p-10 max-w-7xl mx-auto flex flex-col gap-8 select-none relative font-sans text-slate-900 dark:text-zinc-100">
       
@@ -449,7 +522,10 @@ export default function CartoesPage() {
               Novo cartão
             </button>
             <button
-              onClick={() => setPurchaseModalOpen(true)}
+              onClick={() => {
+                setPurchaseDefaultCardId("");
+                setPurchaseModalOpen(true);
+              }}
               className="inline-flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-3.5 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -515,7 +591,7 @@ export default function CartoesPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {cards.map((card) => {
-              const available = Math.max(0, card.limitTotal - card.limitUsed);
+              const available = card.limitTotal - card.limitUsed;
               const usagePct = card.limitTotal > 0 ? Math.min(100, Math.round((card.limitUsed / card.limitTotal) * 100)) : 0;
               const fechamento = card.diaFechamento || 1;
               const melhorDia = card.melhorDiaCompra || (fechamento % 31) + 1;
@@ -562,14 +638,28 @@ export default function CartoesPage() {
                       )}
                     </div>
 
-                    <Link
-                      href={`/cartoes/${card.id}`}
-                      prefetch={false}
-                      className="text-xs font-medium text-slate-600 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-white/[0.08] hover:bg-slate-50 dark:hover:bg-zinc-800 px-2.5 py-1 rounded-md transition-colors flex items-center gap-1 shrink-0 cursor-pointer"
-                    >
-                      <span>Ver fatura</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </Link>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPurchaseDefaultCardId(card.id);
+                          setPurchaseModalOpen(true);
+                        }}
+                        className="text-xs font-medium text-slate-700 dark:text-zinc-200 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-white/[0.08] hover:bg-slate-50 dark:hover:bg-zinc-800 px-2 py-1 rounded-md transition-colors inline-flex items-center gap-1 cursor-pointer"
+                        title={`Lançar nova compra em ${card.title}`}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Compra</span>
+                      </button>
+                      <Link
+                        href={`/cartoes/${card.id}`}
+                        prefetch={false}
+                        className="text-xs font-medium text-slate-600 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-white/[0.08] hover:bg-slate-50 dark:hover:bg-zinc-800 px-2.5 py-1 rounded-md transition-colors flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>Ver fatura</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
                   </div>
 
                   {/* Métricas de Limite & Fatura (diretas no card, sem caixa cinza interna) */}
@@ -714,10 +804,17 @@ export default function CartoesPage() {
         {/* Item 1: Cabeçalho com Busca Rápida e Filtros */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
-              Extrato dos cartões ({filteredTransactions.length}
-              {filteredTransactions.length !== transactions.length ? ` de ${transactions.length}` : ""})
-            </h2>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                Extrato dos cartões ({filteredTransactions.length}
+                {filteredTransactions.length !== transactions.length ? ` de ${transactions.length}` : ""})
+              </h2>
+              {filteredTransactions.length > 0 && (
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400 tabular-nums">
+                  · Total: <strong className="text-slate-900 dark:text-zinc-100 font-semibold">{brl(filteredTotal)}</strong>
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
               Compras e parcelas ativas no período selecionado.
             </p>
@@ -792,8 +889,43 @@ export default function CartoesPage() {
               </div>
             )}
 
+            {/* Ordenação */}
+            <div className="relative">
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as any)}
+                className="py-1.5 pl-2.5 pr-7 text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 cursor-pointer transition-colors"
+              >
+                <option value="date_desc">Mais recentes</option>
+                <option value="amount_desc">Maior valor</option>
+                <option value="amount_asc">Menor valor</option>
+                <option value="name_asc">Descrição (A–Z)</option>
+              </select>
+            </div>
+
+            {/* Botão Seleção em Lote Sob Demanda */}
+            {filteredTransactions.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectionMode((prev) => {
+                    if (prev) setSelectedIds([]);
+                    return !prev;
+                  });
+                }}
+                className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer ${
+                  selectionMode
+                    ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+                    : "bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-white/[0.1] hover:bg-slate-50 dark:hover:bg-zinc-800"
+                }`}
+              >
+                <ListChecks className="w-3.5 h-3.5" />
+                <span>{selectionMode ? "Sair da seleção" : "Selecionar várias"}</span>
+              </button>
+            )}
+
             {/* Botão Limpar Filtros quando algum estiver ativo */}
-            {(searchQuery || categoryFilter !== "ALL" || typeFilter !== "ALL" || cardFilter !== "ALL") && (
+            {(searchQuery || categoryFilter !== "ALL" || typeFilter !== "ALL" || cardFilter !== "ALL" || sortBy !== "date_desc") && (
               <button
                 type="button"
                 onClick={() => {
@@ -801,6 +933,7 @@ export default function CartoesPage() {
                   setCategoryFilter("ALL");
                   setTypeFilter("ALL");
                   setCardFilter("ALL");
+                  setSortBy("date_desc");
                 }}
                 className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 px-2.5 py-1.5 rounded-md bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
                 title="Limpar todos os filtros"
@@ -812,25 +945,70 @@ export default function CartoesPage() {
           </div>
         </div>
 
+        {/* Barra de Ações em Lote quando houver itens marcados */}
+        {selectionMode && selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-zinc-900">
+            <div className="flex items-center gap-2 text-xs text-slate-700 dark:text-zinc-200">
+              <span className="font-semibold">
+                {selectedIds.length} {selectedIds.length === 1 ? "compra selecionada" : "compras selecionadas"}
+              </span>
+              <span className="text-slate-400 dark:text-zinc-500">·</span>
+              <span className="font-semibold tabular-nums">{brl(selectedTotal)}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-200/70 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              >
+                Desmarcar
+              </button>
+              <button
+                type="button"
+                onClick={() => setBatchDeleteModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Excluir selecionadas
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Tabela do Extrato (Desktop) + Cards Empilhados (Mobile) */}
         <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] overflow-hidden">
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/50 dark:bg-zinc-950/50 text-[11px] font-medium uppercase text-slate-400 dark:text-zinc-500 tracking-wider">
+                  {selectionMode && (
+                    <th className="py-3 px-3 w-10 text-center">
+                      <input
+                        type="checkbox"
+                        checked={filteredTransactions.length > 0 && filteredTransactions.every((t) => selectedIds.includes(t.id))}
+                        onChange={() => {
+                          const allVisibleIds = filteredTransactions.map((t) => t.id);
+                          const allSelected = allVisibleIds.every((id) => selectedIds.includes(id));
+                          setSelectedIds(allSelected ? [] : allVisibleIds);
+                        }}
+                        aria-label="Selecionar todas as compras visíveis"
+                        className="w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
+                      />
+                    </th>
+                  )}
                   <th className="py-3 px-4">DATA</th>
                   <th className="py-3 px-4">DESCRIÇÃO</th>
                   <th className="py-3 px-4">CARTÃO</th>
                   <th className="py-3 px-4">CATEGORIA</th>
                   <th className="py-3 px-4">PARCELA</th>
                   <th className="py-3 px-4 text-right">VALOR</th>
-                  <th className="py-3 px-4 text-center w-24">AÇÃO</th>
+                  <th className="py-3 px-4 text-center w-28">AÇÃO</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
+              <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-xs">
                 {filteredTransactions.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-slate-400 font-medium">
+                    <td colSpan={selectionMode ? 8 : 7} className="py-12 text-center text-slate-400 dark:text-zinc-500 font-medium">
                       {transactions.length === 0 ? (
                         "Nenhuma compra no cartão registrada para o período selecionado."
                       ) : (
@@ -843,8 +1021,9 @@ export default function CartoesPage() {
                               setCategoryFilter("ALL");
                               setTypeFilter("ALL");
                               setCardFilter("ALL");
+                              setSortBy("date_desc");
                             }}
-                            className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                            className="text-xs font-medium text-slate-700 dark:text-zinc-300 hover:underline cursor-pointer"
                           >
                             Limpar filtros de pesquisa
                           </button>
@@ -857,69 +1036,87 @@ export default function CartoesPage() {
                     const isEstorno = Boolean(tx.isEstorno || tx.tipo === "ESTORNO" || (tx.tags && tx.tags.toLowerCase().includes("estorno")));
                     const isInstallment = !isEstorno && tx.installmentsCount && tx.installmentsCount > 1;
                     const isLastInstallment = isInstallment && (tx.currentInstallment || 1) === tx.installmentsCount;
+                    const isSelected = selectedIds.includes(tx.id);
 
                     return (
                       <tr
                         key={tx.id}
-                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors group"
+                        className={`hover:bg-slate-50/80 dark:hover:bg-zinc-800/40 transition-colors group ${
+                          isSelected ? "bg-slate-100/70 dark:bg-zinc-800/60" : ""
+                        }`}
                       >
-                        <td className="py-3 px-4 font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                        {selectionMode && (
+                          <td className="py-3 px-3 text-center">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() =>
+                                setSelectedIds((prev) =>
+                                  prev.includes(tx.id) ? prev.filter((id) => id !== tx.id) : [...prev, tx.id]
+                                )
+                              }
+                              aria-label={`Selecionar ${tx.description}`}
+                              className="w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
+                            />
+                          </td>
+                        )}
+                        <td className="py-3 px-4 font-medium text-slate-600 dark:text-zinc-400 whitespace-nowrap tabular-nums">
                           {formatDateBR(tx.purchaseDate || tx.date)}
                         </td>
                         <td className="py-3 px-4">
-                          <span className="font-bold text-slate-900 dark:text-white block">
+                          <span className="font-semibold text-slate-900 dark:text-zinc-100 block">
                             {tx.description}
                           </span>
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
-                            <CreditCard className="w-3.5 h-3.5 text-indigo-500" />
+                          <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-zinc-300">
+                            <CreditCard className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
                             {tx.walletName}
                           </span>
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300">
                             {tx.category}
                           </span>
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
                           {isEstorno ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 shadow-xs">
-                              <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                               Estorno
                             </span>
                           ) : isInstallment ? (
                             <button
                               type="button"
                               onClick={() => setViewingInstallmentTx(tx)}
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold transition-all cursor-pointer border group/badge ${
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer border ${
                                 isLastInstallment
-                                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 shadow-xs"
-                                  : "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 shadow-xs"
+                                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
+                                  : "bg-slate-50 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-zinc-700"
                               }`}
                               title="Clique para ver o cronograma completo das parcelas"
                             >
                               {isLastInstallment ? (
                                 <>
                                   <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                                  <span>{tx.currentInstallment || 1}/{tx.installmentsCount} • Última parcela</span>
+                                  <span>{tx.currentInstallment || 1}/{tx.installmentsCount} · Última</span>
                                 </>
                               ) : (
                                 <>
-                                  <CalendarDays className="w-3 h-3 text-indigo-500" />
+                                  <CalendarDays className="w-3 h-3 text-slate-400 dark:text-zinc-400" />
                                   <span>{tx.currentInstallment || 1}/{tx.installmentsCount}</span>
                                 </>
                               )}
                             </button>
                           ) : tx.isRecurring ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-purple-600 dark:purple-400">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-purple-600 dark:text-purple-400">
                               <Repeat className="w-3 h-3" /> Recorrente
                             </span>
                           ) : (
-                            <span className="text-slate-400 text-[11px]">À vista</span>
+                            <span className="text-slate-400 dark:text-zinc-500 text-[11px]">À vista</span>
                           )}
                         </td>
-                        <td className={`py-3 px-4 text-right font-bold tabular-nums whitespace-nowrap ${
+                        <td className={`py-3 px-4 text-right font-semibold tabular-nums whitespace-nowrap ${
                           isEstorno ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-zinc-100"
                         }`}>
                           {isEstorno ? <CurrencyValue value={tx.amount} prefix="- " /> : <CurrencyValue value={tx.amount} />}
@@ -928,11 +1125,20 @@ export default function CartoesPage() {
                           <div className="flex items-center justify-center gap-1">
                             <button
                               type="button"
+                              disabled={duplicatingId === tx.id}
+                              onClick={() => handleDuplicatePurchase(tx)}
+                              className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer disabled:opacity-40"
+                              title="Duplicar para o próximo mês"
+                            >
+                              <CopyPlus className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => {
                                 setTxToEdit(tx);
                                 setEditModalOpen(true);
                               }}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                               title="Editar lançamento"
                             >
                               <Pencil className="w-3.5 h-3.5" />
@@ -943,7 +1149,7 @@ export default function CartoesPage() {
                                 setTxToDelete(tx);
                                 setDeleteModalOpen(true);
                               }}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                               title="Excluir lançamento"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -991,27 +1197,46 @@ export default function CartoesPage() {
                 );
                 const isInstallment = !isEstorno && tx.installmentsCount && tx.installmentsCount > 1;
                 const isLastInstallment = isInstallment && (tx.currentInstallment || 1) === tx.installmentsCount;
+                const isSelected = selectedIds.includes(tx.id);
 
                 return (
-                  <div key={`mob-tx-${tx.id}`} className="p-4 space-y-2.5">
+                  <div
+                    key={`mob-tx-${tx.id}`}
+                    className={`p-4 space-y-2.5 transition-colors ${isSelected ? "bg-slate-100/70 dark:bg-zinc-800/60" : ""}`}
+                  >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100 leading-snug break-words">
-                          {tx.description}
-                        </p>
-                        <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-400 dark:text-zinc-500 mt-1">
-                          <span>{formatDateBR(tx.purchaseDate || tx.date)}</span>
-                          <span>•</span>
-                          <span className="font-medium text-slate-600 dark:text-zinc-300">{tx.walletName}</span>
-                          <span>•</span>
-                          <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 text-[10px] font-semibold">
-                            {tx.category}
-                          </span>
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                        {selectionMode && (
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() =>
+                              setSelectedIds((prev) =>
+                                prev.includes(tx.id) ? prev.filter((id) => id !== tx.id) : [...prev, tx.id]
+                              )
+                            }
+                            aria-label={`Selecionar ${tx.description}`}
+                            className="w-4 h-4 mt-1 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100 leading-snug break-words">
+                            {tx.description}
+                          </p>
+                          <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-400 dark:text-zinc-500 mt-1">
+                            <span>{formatDateBR(tx.purchaseDate || tx.date)}</span>
+                            <span>•</span>
+                            <span className="font-medium text-slate-600 dark:text-zinc-300">{tx.walletName}</span>
+                            <span>•</span>
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 text-[10px] font-medium">
+                              {tx.category}
+                            </span>
+                          </div>
                         </div>
                       </div>
 
                       <span
-                        className={`text-base font-bold font-tnum tabular-nums shrink-0 ${
+                        className={`text-base font-semibold font-tnum tabular-nums shrink-0 ${
                           isEstorno
                             ? "text-emerald-600 dark:text-emerald-400"
                             : "text-slate-900 dark:text-zinc-100"
@@ -1024,18 +1249,18 @@ export default function CartoesPage() {
                     <div className="flex items-center justify-between gap-2 pt-1">
                       <div>
                         {isEstorno ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/25">
-                            <Check className="w-3 h-3" />
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                             Estorno
                           </span>
                         ) : isInstallment ? (
                           <button
                             type="button"
                             onClick={() => setViewingInstallmentTx(tx)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border cursor-pointer ${
                               isLastInstallment
                                 ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-500/25"
-                                : "bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-500/25"
+                                : "bg-slate-50 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-white/[0.1]"
                             }`}
                           >
                             <CalendarDays className="w-3 h-3" />
@@ -1044,7 +1269,7 @@ export default function CartoesPage() {
                             </span>
                           </button>
                         ) : tx.isRecurring ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-purple-600 dark:text-purple-400">
                             <Repeat className="w-3 h-3" /> Recorrente
                           </span>
                         ) : (
@@ -1055,11 +1280,20 @@ export default function CartoesPage() {
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
+                          disabled={duplicatingId === tx.id}
+                          onClick={() => handleDuplicatePurchase(tx)}
+                          className="p-2 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer disabled:opacity-40"
+                          title="Duplicar para o próximo mês"
+                        >
+                          <CopyPlus className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => {
                             setTxToEdit(tx);
                             setEditModalOpen(true);
                           }}
-                          className="p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors cursor-pointer"
+                          className="p-2 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                           title="Editar lançamento"
                         >
                           <Pencil className="w-4 h-4" />
@@ -1070,7 +1304,7 @@ export default function CartoesPage() {
                             setTxToDelete(tx);
                             setDeleteModalOpen(true);
                           }}
-                          className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                          className="p-2 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
                           title="Excluir lançamento"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1140,13 +1374,12 @@ export default function CartoesPage() {
                   Limite total do cartão (R$)
                 </label>
                 <input
-                  type="number"
-                  step="0.01"
-                  min="0"
+                  type="text"
+                  inputMode="decimal"
                   required
-                  placeholder="0,00"
+                  placeholder="Ex: 5.000,00"
                   value={cardFormLimit}
-                  onChange={(e) => setCardFormLimit(e.target.value === "" ? "" : Number(e.target.value))}
+                  onChange={(e) => setCardFormLimit(e.target.value)}
                   className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
@@ -1279,10 +1512,63 @@ export default function CartoesPage() {
         </div>
       )}
 
+      {/* Modal: Confirmação de Exclusão em Lote */}
+      {batchDeleteModalOpen && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] shadow-xl w-full max-w-sm p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150 flex flex-col gap-4">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                    Excluir {selectedIds.length} {selectedIds.length === 1 ? "compra" : "compras"}
+                  </h3>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1.5 leading-relaxed">
+                  Deseja excluir os <strong className="text-slate-800 dark:text-zinc-200 font-medium">{selectedIds.length} lançamentos selecionados</strong> no valor de{" "}
+                  <span className="tabular-nums font-medium text-slate-800 dark:text-zinc-200">{brl(selectedTotal)}</span>?
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBatchDeleteModalOpen(false)}
+                className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => setBatchDeleteModalOpen(false)}
+                disabled={isDeletingBatch}
+                className="flex-1 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 rounded-md text-xs font-medium transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingBatch}
+                onClick={handleConfirmBatchDelete}
+                className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-md text-xs font-medium transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {isDeletingBatch ? "Excluindo..." : "Confirmar exclusão"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal: Lançar Compra no Cartão */}
       <NewPurchaseModal
         isOpen={purchaseModalOpen}
-        onClose={() => setPurchaseModalOpen(false)}
+        onClose={() => {
+          setPurchaseModalOpen(false);
+          setPurchaseDefaultCardId("");
+        }}
+        defaultWalletId={purchaseDefaultCardId}
+        onlyCreditCards={true}
         onSuccess={loadData}
       />
 

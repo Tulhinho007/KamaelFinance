@@ -74,6 +74,7 @@ interface NewPurchaseModalProps {
   onSuccess?: () => void;
   defaultWalletId?: string;
   initialData?: ExpenseInitialData | null;
+  onlyCreditCards?: boolean;
 }
 
 const getMonthYearLabel = (val: string): string => {
@@ -97,6 +98,7 @@ export function NewPurchaseModal({
   onSuccess,
   defaultWalletId = "",
   initialData = null,
+  onlyCreditCards = false,
 }: NewPurchaseModalProps) {
   const { showAlert } = useModal();
   const [wallets, setWallets] = useState<SimpleWallet[]>([]);
@@ -119,7 +121,10 @@ export function NewPurchaseModal({
   useEffect(() => {
     if (isOpen) {
       getAllWalletsSimple()
-        .then(data => {
+        .then(rawData => {
+          const data = onlyCreditCards
+            ? rawData.filter(w => w.walletType === "CREDIT_CARD")
+            : rawData;
           setWallets(data);
           if (initialData) {
             const activeWalletId = initialData.walletId || defaultWalletId || (data.length > 0 ? data[0].id : "");
@@ -212,7 +217,7 @@ export function NewPurchaseModal({
         })
         .catch(console.error);
     }
-  }, [isOpen, defaultWalletId, initialData]);
+  }, [isOpen, defaultWalletId, initialData, onlyCreditCards]);
 
   if (!isOpen) return null;
 
@@ -378,7 +383,7 @@ export function NewPurchaseModal({
           {/* 1. Conta / Cartão */}
           <div className="flex flex-col gap-1">
             <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
-              Cartão ou conta
+              {onlyCreditCards ? "Cartão de crédito" : "Cartão ou conta"}
             </label>
             <select
               value={selectedWalletId}

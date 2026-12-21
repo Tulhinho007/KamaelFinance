@@ -97,7 +97,11 @@ export function EditCardTransactionModal({
 
       setDescription(cleanDesc || transaction.description || "");
       setCategory(transaction.category || "Outros");
-      setAmount(transaction.amount != null ? Math.abs(Number(transaction.amount)) : "");
+      setAmount(
+        transaction.amount != null
+          ? Math.abs(Number(transaction.amount)).toFixed(2).replace(".", ",")
+          : ""
+      );
 
       const isEst = Boolean(
         transaction.isEstorno ||
@@ -233,7 +237,7 @@ export function EditCardTransactionModal({
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
                   {applyToAllInstallments
-                    ? `Atualizará a descrição, categoria, valor unitário (R$ ${Number(amount || 0).toFixed(2)}) e cartão em todas as ${totalInst} parcelas.`
+                    ? `Atualizará a descrição, categoria, valor unitário (R$ ${parseCurrencyInput(amount).toFixed(2).replace(".", ",")}) e cartão em todas as ${totalInst} parcelas.`
                     : "Edita apenas a parcela desta fatura específica, sem afetar as demais parcelas."}
                 </span>
               </div>
@@ -338,15 +342,12 @@ export function EditCardTransactionModal({
                   R$
                 </span>
                 <input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
+                  type="text"
+                  inputMode="decimal"
                   required
                   placeholder="0,00"
                   value={amount}
-                  onChange={(e) =>
-                    setAmount(e.target.value === "" ? "" : Number(e.target.value))
-                  }
+                  onChange={(e) => setAmount(e.target.value)}
                   className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] pl-9 pr-3 py-2 text-sm font-medium tabular-nums text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>

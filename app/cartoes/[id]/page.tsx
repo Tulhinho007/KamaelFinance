@@ -13,16 +13,17 @@ import {
 } from "@/lib/actions";
 import {
   Trash2, X, Edit2, DollarSign, Clock, TrendingDown, TrendingUp, Settings, Plus, Sparkles,
-  ArrowLeft, CreditCard, Building2, Zap, AlertCircle, AlertTriangle, CheckCircle2, Minus, Calendar, RotateCcw, CopyPlus, ChevronDown, ChevronUp, FolderTree, List, ChevronRight, Check, Repeat
+  ArrowLeft, CreditCard, Building2, Zap, AlertCircle, AlertTriangle, CheckCircle2, Minus, Calendar, RotateCcw, CopyPlus, ChevronDown, ChevronUp, FolderTree, List, ChevronRight, Check, Repeat, Search, ListChecks
 } from "lucide-react";
 import { usePeriod } from "@/components/period-context";
 import { PeriodHeader } from "@/components/period-header";
 import { NewPurchaseModal } from "@/components/new-purchase-modal";
+import { EditCardTransactionModal } from "@/components/edit-card-transaction-modal";
 import { InjectBalanceModal } from "@/components/inject-balance-modal";
 import { CreditCardInvoiceTable } from "@/components/credit-card-invoice-table";
 import { CreditCardLimitBreakdown } from "@/components/credit-card-limit-breakdown";
 import { CurrencyValue } from "@/components/currency-value";
-import { CATEGORIES, getMonthName } from "@/lib/constants";
+import { CATEGORIES, getMonthName, MONTH_NAMES, parseCurrencyInput } from "@/lib/constants";
 import { useModal } from "@/components/ui/custom-dialog-provider";
 import { getInvoiceStatusInfo, getTransactionCompetence } from "@/lib/invoice-utils";
 
@@ -56,6 +57,54 @@ const isDifferentCompetence = (dateStr?: string, compDateStr?: string) => {
   if (dClean.length < 2 || cClean.length < 2) return false;
   return dClean[0] !== cClean[0] || dClean[1] !== cClean[1];
 };
+
+function getInstallmentSchedule(tx: any, baseMonth: number, baseYear: number) {
+  const current = tx.currentInstallment || 1;
+  const total = tx.installmentsCount || 1;
+  const amount = Number(tx.amount || 0);
+
+  const schedule = [];
+  for (let i = 1; i <= total; i++) {
+    const monthOffset = i - current;
+    let m = baseMonth + monthOffset;
+    let y = baseYear;
+    while (m < 1) {
+      m += 12;
+      y -= 1;
+    }
+    while (m > 12) {
+      m -= 12;
+      y += 1;
+    }
+
+    schedule.push({
+      num: i,
+      month: m,
+      year: y,
+      monthName: MONTH_NAMES[m - 1] || `Mês ${m}`,
+      label: `${MONTH_NAMES[m - 1] || m}/${y}`,
+      amount,
+      isPast: i < current,
+      isCurrent: i === current,
+      isFuture: i > current,
+    });
+  }
+
+  const remainingCount = Math.max(0, total - current);
+  const remainingAmount = remainingCount * amount;
+  const lastItem = schedule[schedule.length - 1];
+
+  return {
+    total,
+    current,
+    installmentAmount: amount,
+    totalAmount: total * amount,
+    remainingCount,
+    remainingAmount,
+    endsAtLabel: lastItem?.label || "-",
+    schedule,
+  };
+}
 
 type Purchase = {
   id: string;
@@ -130,12 +179,13 @@ export default function CartaoDetailPage() {
   const cardId = params?.id as string;
 
   const { selectedMonth, selectedYear } = usePeriod();
-  const { showAlert } = useModal();
+  const { showAlert, showConfirm } = useModal();
 
   const [cardData, setCardData] = useState<CardData | null>(null);
   const [loading, setLoading]   = useState(true);
 
-  // Múltipla Seleção (Exclusão em Lote)
+  // Múltipla Seleção (Exclusão / Ações em Lote sob demanda)
+  const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [batchDeleteModalOpen, setBatchDeleteModalOpen] = useState(false);
   const [batchActionsModalOpen, setBatchActionsModalOpen] = useState(false);
@@ -146,6 +196,9 @@ export default function CartaoDetailPage() {
   // Modais de edição/exclusão/carga/datas
   const [modalType, setModalType]               = useState<"limit" | "edit" | "delete" | "carga" | "cargaRemove" | "cargaSet" | "dates" | null>(null);
   const [selectedPurchase, setSelectedPurchase] = useState<Purchase | null>(null);
+  const [creditEditModalOpen, setCreditEditModalOpen] = useState(false);
+  const [creditTxToEdit, setCreditTxToEdit] = useState<any | null>(null);
+  const [viewingInstallmentTx, setViewingInstallmentTx] = useState<any | null>(null);
   const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
   const [actionDropdownOpen, setActionDropdownOpen] = useState(false);
 
@@ -153,12 +206,17 @@ export default function CartaoDetailPage() {
   const [payInvoiceModalOpen, setPayInvoiceModalOpen] = useState(false);
   const [isPayingInvoice, setIsPayingInvoice] = useState(false);
   const [selectedPaymentWalletId, setSelectedPaymentWalletId] = useState<string>("NONE");
-  const [checkingWallets, setCheckingWallets] = useState<Array<{ id: string; title: string; bankName?: string }>>([]);
+  const [paymentDate, setPaymentDate] = useState<string>(() => new Date().toISOString().split("T")[0]);
+  const [checkingWallets, setCheckingWallets] = useState<Array<{ id: string; title: string; bankName?: string; saldoAtual?: number }>>([]);
+  const [creditCardsList, setCreditCardsList] = useState<Array<{ id: string; title?: string; bankName?: string; diaFechamento?: number; diaVencimento?: number }>>([]);
 
-  // Filtro de fluxo (Todas | Entradas | Saídas)
+  // Filtros do extrato da fatura
   const [flowFilter, setFlowFilter] = useState<"all" | "income" | "expense">("all");
   const [bankFlowFilter, setBankFlowFilter] = useState<"all" | "income" | "expense">("all");
   const [showAllBankMovements, setShowAllBankMovements] = useState(false);
+  const [invoiceSearch, setInvoiceSearch] = useState("");
+  const [invoiceCategoryFilter, setInvoiceCategoryFilter] = useState("ALL");
+  const [invoiceSortBy, setInvoiceSortBy] = useState<"date_desc" | "amount_desc" | "amount_asc" | "name_asc">("date_desc");
 
   const handleBankFlowFilterChange = (filter: "all" | "income" | "expense") => {
     setBankFlowFilter(filter);
@@ -168,7 +226,7 @@ export default function CartaoDetailPage() {
   const [recurrenceFilter, setRecurrenceFilter] = useState<"all" | "single" | "recurring">("all");
   const [bankRecurrenceFilter, setBankRecurrenceFilter] = useState<"all" | "single" | "recurring">("all");
   // Form Fields
-  const [formLimit, setFormLimit] = useState<number | "">("");
+  const [formLimit, setFormLimit] = useState<string>("");
   const [formDiaFechamento, setFormDiaFechamento] = useState<number>(1);
   const [formVencimento, setFormVencimento]       = useState<number>(10);
   const [formCarga, setFormCarga] = useState<number | "">("");
@@ -227,8 +285,25 @@ export default function CartaoDetailPage() {
       }
       setCardData(data || null);
       if (overview && Array.isArray(overview)) {
-        const checking = overview.filter((c: any) => c.walletType === "CONTA_CORRENTE");
+        const checking = overview
+          .filter((c: any) => c.walletType === "CONTA_CORRENTE")
+          .map((c: any) => ({
+            id: c.id,
+            title: c.title,
+            bankName: c.bankName,
+            saldoAtual: Number(c.saldoAtual ?? c.currentRealBalance ?? c.finalBalance ?? 0),
+          }));
         setCheckingWallets(checking);
+        const credits = overview
+          .filter((c: any) => c.walletType === "CREDIT_CARD")
+          .map((c: any) => ({
+            id: c.id,
+            title: c.title,
+            bankName: c.bankName,
+            diaFechamento: c.diaFechamento,
+            diaVencimento: c.vencimento,
+          }));
+        setCreditCardsList(credits);
       }
     } catch (err) {
       console.error("Erro ao carregar dados do cartão:", err);
@@ -246,10 +321,10 @@ export default function CartaoDetailPage() {
 
   if (loading) {
     return (
-      <div className="p-6 md:p-10 max-w-6xl mx-auto flex flex-col gap-6 animate-pulse select-none">
-        <div className="h-8 bg-slate-200 rounded-xl w-48" />
-        <div className="h-44 bg-white rounded-[28px] border border-slate-100" />
-        <div className="h-64 bg-white rounded-[28px] border border-slate-100" />
+      <div className="p-4 sm:p-6 md:p-10 max-w-6xl mx-auto flex flex-col gap-6 animate-pulse select-none">
+        <div className="h-8 bg-slate-200 dark:bg-zinc-800 rounded-lg w-48" />
+        <div className="h-44 bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08]" />
+        <div className="h-64 bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08]" />
       </div>
     );
   }
@@ -494,14 +569,18 @@ export default function CartaoDetailPage() {
   // Handlers
   const handleLimitSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (formLimit === "" || isNaN(Number(formLimit)) || !cardData) return;
-    const val = Number(formLimit);
-    if (val < 0) return;
+    if (!cardData || formLimit.trim() === "") return;
+    const val = parseCurrencyInput(formLimit);
+    if (isNaN(val) || val < 0) {
+      showAlert("Informe um limite válido.", { variant: "warning" });
+      return;
+    }
     try {
       await saveCardLimit(cardData.walletId, val);
       setCardData(prev => prev ? { ...prev, creditLimit: val } : null);
       setModalType(null);
       setFormLimit("");
+      showAlert("Limite do cartão atualizado com sucesso!", { variant: "success" });
     } catch (err) {
       console.error(err);
       showAlert("Erro ao salvar limite do cartão.", { variant: "error" });
@@ -856,6 +935,26 @@ export default function CartaoDetailPage() {
   const openEditModal = (p: any) => {
     const original = purchasesList.find(item => item.id === p.id) || (cardData?.allTransactions || []).find(item => item.id === p.id);
     if (!original) return;
+    if (isCredit) {
+      setCreditTxToEdit({
+        id: original.id,
+        description: original.description,
+        amount: original.amount,
+        category: original.category,
+        purchaseDate: (original as any).purchaseDate || original.date,
+        date: original.date,
+        walletId: cardData.walletId,
+        walletName: cardData.title,
+        installmentsCount: (original as any).installmentsCount,
+        currentInstallment: (original as any).currentInstallment,
+        installmentGroupId: (original as any).installmentGroupId || undefined,
+        isEstorno: (original as any).isEstorno,
+        tags: original.tags || undefined,
+        tipo: (original as any).tipo,
+      });
+      setCreditEditModalOpen(true);
+      return;
+    }
     setSelectedPurchase(original as any);
     setModalType("edit");
   };
@@ -864,17 +963,7 @@ export default function CartaoDetailPage() {
     if (!selectedPurchase) return;
     setIsDeletingPurchase(true);
     try {
-      const isParcelado = Boolean(
-        (selectedPurchase as any).subtype === "parcelado" ||
-        selectedPurchase.type === "parcelado" ||
-        Boolean(selectedPurchase.installmentsCount && selectedPurchase.installmentsCount > 1) ||
-        Boolean((selectedPurchase as any).installmentGroupId) ||
-        Boolean((selectedPurchase as any).installmentLabel) ||
-        /\((\d+)\/(\d+)\)/.test(selectedPurchase.description) ||
-        /Parcela\s*\d+\/\d+/i.test(selectedPurchase.description)
-      );
-
-      const shouldCascade = cascadeAll || isParcelado;
+      const shouldCascade = cascadeAll;
 
       const res = await deleteCardPurchase(selectedPurchase.id, { cascadeAllInstallments: shouldCascade });
       if (res && res.success === false) {
@@ -909,6 +998,7 @@ export default function CartaoDetailPage() {
       }
       await loadData();
       setSelectedIds([]);
+      setSelectionMode(false);
       setBatchDeleteModalOpen(false);
       showAlert(`${count} ${count === 1 ? "despesa excluída" : "despesas excluídas"} com sucesso!`, { variant: "success" });
     } catch (err: any) {
@@ -993,6 +1083,19 @@ export default function CartaoDetailPage() {
               </span>
             );
           })()}
+          {isCredit && (
+            <>
+              <span>
+                Fecha <strong className="font-medium text-slate-700 dark:text-zinc-200 tabular-nums">dia {String(cardData.diaFechamento || 1).padStart(2, "0")}</strong>
+              </span>
+              <span>
+                Melhor compra <strong className="font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">dia {String(cardData.melhorDiaCompra || (((cardData.diaFechamento || 1) % 31) + 1)).padStart(2, "0")}</strong>
+              </span>
+              <span>
+                Vence <strong className="font-medium text-slate-700 dark:text-zinc-200 tabular-nums">dia {String(cardData.vencimento || 10).padStart(2, "0")}</strong>
+              </span>
+            </>
+          )}
           {!isBank && cardData.holder && (
             <span>
               Titular: <strong className="font-medium text-slate-700 dark:text-zinc-200">{cardData.holder}</strong>
@@ -1016,7 +1119,10 @@ export default function CartaoDetailPage() {
         {isCredit ? (
           <>
             <button
-              onClick={() => { setFormLimit(""); setModalType("limit"); }}
+              onClick={() => {
+                setFormLimit(cardData.creditLimit ? cardData.creditLimit.toFixed(2).replace(".", ",") : "");
+                setModalType("limit");
+              }}
               className="w-full sm:w-auto px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-200 dark:border-white/[0.1] text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Settings className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" />
@@ -1035,6 +1141,16 @@ export default function CartaoDetailPage() {
               <button
                 onClick={async () => {
                   if (!cardData) return;
+                  const confirmed = await showConfirm(
+                    `Deseja desfazer o pagamento da fatura de ${getMonthName(selectedMonth)}/${selectedYear} (${brl(impactoMes)})? O débito bancário vinculado (se houver) também será revertido.`,
+                    {
+                      title: "Desfazer pagamento da fatura",
+                      variant: "warning",
+                      confirmText: "Sim, desfazer",
+                      cancelText: "Manter paga",
+                    }
+                  );
+                  if (!confirmed) return;
                   try {
                     await undoCardInvoicePaymentAction(cardData.walletId, selectedMonth, selectedYear);
                     await loadData();
@@ -1054,7 +1170,10 @@ export default function CartaoDetailPage() {
             ) : (
               <button
                 disabled={impactoMes <= 0}
-                onClick={() => setPayInvoiceModalOpen(true)}
+                onClick={() => {
+                  setPaymentDate(new Date().toISOString().split("T")[0]);
+                  setPayInvoiceModalOpen(true);
+                }}
                 className="w-full sm:w-auto px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 dark:bg-zinc-900 dark:border-white/[0.1] dark:text-zinc-200 dark:hover:bg-zinc-800 disabled:opacity-45 disabled:cursor-not-allowed text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -1144,77 +1263,6 @@ export default function CartaoDetailPage() {
             cardTitle={cardData.title}
           />
 
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch w-full">
-            {/* Card 1 — Limite total */}
-            <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 flex flex-col justify-between h-full w-full overflow-hidden">
-              <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                Limite total
-              </span>
-              <div className="my-2 overflow-hidden">
-                <p className="text-2xl font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.025em] leading-tight tabular-nums whitespace-nowrap" title={brl(cardData.creditLimit)}>
-                  <CurrencyValue value={cardData.creditLimit} />
-                </p>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">
-                Teto definido no cartão
-              </p>
-            </div>
-
-            {/* Card 2 — Limite disponível */}
-            <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 flex flex-col justify-between h-full w-full overflow-hidden">
-              <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                Limite disponível
-              </span>
-              <div className="my-2 overflow-hidden">
-                <p className={`text-2xl font-semibold tracking-[-0.025em] leading-tight tabular-nums whitespace-nowrap ${limitAvailable < 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`} title={brl(limitAvailable)}>
-                  <CurrencyValue value={limitAvailable} />
-                </p>
-              </div>
-              <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
-                <div
-                  className={`h-full transition-all duration-500 rounded-full ${usagePct >= 90 ? "bg-rose-500" : usagePct >= 70 ? "bg-amber-500" : "bg-emerald-500"}`}
-                  style={{ width: `${usagePct}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Card 3 — Fatura do mês */}
-            <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 flex flex-col justify-between h-full w-full overflow-hidden">
-              <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                Fatura do mês
-              </span>
-              <div className="my-2 overflow-hidden">
-                <p className={`text-2xl font-semibold tracking-[-0.025em] leading-tight tabular-nums whitespace-nowrap ${impactoMes <= 0 ? "text-slate-900 dark:text-zinc-100" : (cardData as any).isPaid ? "text-emerald-600 dark:text-emerald-400" : (cardData as any).isPast ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-zinc-100"}`} title={brl(impactoMes)}>
-                  <CurrencyValue value={impactoMes} />
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400 truncate">
-                <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    impactoMes <= 0
-                      ? "bg-slate-400"
-                      : (cardData as any).isPaid
-                      ? "bg-emerald-500"
-                      : (cardData as any).isPast
-                      ? "bg-rose-500"
-                      : "bg-amber-500"
-                  }`}
-                />
-                <span className="truncate">
-                  {impactoMes <= 0
-                    ? "Fatura zerada"
-                    : (cardData as any).isPaid
-                    ? "Ciclo liquidado no período"
-                    : (cardData as any).isPast
-                    ? "Fatura vencida"
-                    : (cardData as any).vencimentoStr
-                    ? `Vence em ${(cardData as any).vencimentoStr}`
-                    : "Aguardando pagamento"}
-                </span>
-              </div>
-            </div>
-          </section>
-
           {/* EXTRATO CRONOLÓGICO — CARTÃO DE CRÉDITO */}
           {(() => {
             // Unifica todas as compras do mês em um único array
@@ -1262,16 +1310,7 @@ export default function CartaoDetailPage() {
                 currentInstallment: p.currentInstallment,
                 installmentGroupId: p.installmentGroupId || (p as any).installmentGroupId || null,
               })),
-            ].sort((a, b) => {
-              const da = new Date((a.purchaseDate || a.competenceDate || a.date).split("T")[0]).getTime();
-              const db = new Date((b.purchaseDate || b.competenceDate || b.date).split("T")[0]).getTime();
-              return db - da; // mais recente primeiro
-            });
-
-            const totalEntradas = 0; // cartão crédito só tem saídas
-            const totalSaidas = allCreditEntries.reduce((s, e) => s + e.amount, 0);
-            const entradasCount = 0;
-            const saidasCount = allCreditEntries.length;
+            ];
 
             const isRecurringEntry = (e: CreditEntry) => Boolean(
               e.isRecurring ||
@@ -1281,32 +1320,151 @@ export default function CartaoDetailPage() {
 
             const avulsasCount = allCreditEntries.filter(e => !isRecurringEntry(e)).length;
             const recorrentesCount = allCreditEntries.filter(e => isRecurringEntry(e)).length;
+            const invoiceCategories = Array.from(new Set(allCreditEntries.map(e => e.category).filter(Boolean))).sort();
 
-            const filtered = allCreditEntries.filter(entry => {
-              if (recurrenceFilter === "single") return !isRecurringEntry(entry);
-              if (recurrenceFilter === "recurring") return isRecurringEntry(entry);
-              return true;
-            });
+            const filtered = allCreditEntries
+              .filter(entry => {
+                if (recurrenceFilter === "single" && isRecurringEntry(entry)) return false;
+                if (recurrenceFilter === "recurring" && !isRecurringEntry(entry)) return false;
+                if (invoiceCategoryFilter !== "ALL" && entry.category !== invoiceCategoryFilter) return false;
+                if (invoiceSearch.trim()) {
+                  const q = invoiceSearch.toLowerCase().trim();
+                  const matchDesc = (entry.description || "").toLowerCase().includes(q);
+                  const matchCat = (entry.category || "").toLowerCase().includes(q);
+                  if (!matchDesc && !matchCat) return false;
+                }
+                return true;
+              })
+              .sort((a, b) => {
+                if (invoiceSortBy === "amount_desc") return b.amount - a.amount;
+                if (invoiceSortBy === "amount_asc") return a.amount - b.amount;
+                if (invoiceSortBy === "name_asc") return a.description.localeCompare(b.description, "pt-BR");
+                const da = new Date((a.purchaseDate || a.competenceDate || a.date).split("T")[0]).getTime();
+                const db = new Date((b.purchaseDate || b.competenceDate || b.date).split("T")[0]).getTime();
+                return db - da;
+              });
+
+            const totalSaidasAtivas = allCreditEntries.reduce((s, e) => isEstornoTx(e) ? s : s + e.amount, 0);
+            const totalFiltradoAtivo = filtered.reduce((s, e) => isEstornoTx(e) ? s : s + e.amount, 0);
+            const hasInvoiceFilters = Boolean(
+              invoiceSearch.trim() ||
+              invoiceCategoryFilter !== "ALL" ||
+              recurrenceFilter !== "all" ||
+              invoiceSortBy !== "date_desc"
+            );
 
             return (
-              <div className="bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm dark:shadow-xl overflow-hidden">
+              <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden">
                 {/* Header */}
-                <div className="px-5 pt-5 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 dark:border-white/[0.06]">
-                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Extrato da Fatura</h3>
-                  {/* Filtro de Recorrência */}
-                  <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-2xl border border-slate-200 dark:border-slate-800">
-                    <button type="button" onClick={() => setRecurrenceFilter("all")}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${ recurrenceFilter === "all" ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow" : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white" }`}>
-                      Todas <span className="text-[10px] font-black opacity-60 ml-0.5">{allCreditEntries.length}</span>
-                    </button>
-                    <button type="button" onClick={() => setRecurrenceFilter("single")}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${ recurrenceFilter === "single" ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow" : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white" }`}>
-                      Compras Avulsas <span className="text-[10px] font-black opacity-60 ml-0.5">{avulsasCount}</span>
-                    </button>
-                    <button type="button" onClick={() => setRecurrenceFilter("recurring")}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${ recurrenceFilter === "recurring" ? "bg-white dark:bg-slate-800 text-purple-600 dark:text-purple-400 shadow" : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white" }`}>
-                      Recorrentes / Fixas <span className="text-[10px] font-black opacity-60 ml-0.5">{recorrentesCount}</span>
-                    </button>
+                <div className="px-4 sm:px-5 py-4 flex flex-col gap-3 border-b border-slate-100 dark:border-white/[0.06]">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                        Extrato da fatura ({filtered.length}{filtered.length !== allCreditEntries.length ? ` de ${allCreditEntries.length}` : ""})
+                      </h3>
+                      {filtered.length > 0 && (
+                        <span className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
+                          · Total: <strong className="font-semibold text-slate-900 dark:text-zinc-100">{brl(totalFiltradoAtivo)}</strong>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Filtro de Recorrência */}
+                    <div className="flex items-center gap-1 bg-slate-100 dark:bg-zinc-950 p-1 rounded-md border border-slate-200/80 dark:border-white/[0.08]">
+                      <button type="button" onClick={() => setRecurrenceFilter("all")}
+                        className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${ recurrenceFilter === "all" ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 shadow-2xs" : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200" }`}>
+                        Todas <span className="text-[11px] opacity-65 ml-0.5 tabular-nums">{allCreditEntries.length}</span>
+                      </button>
+                      <button type="button" onClick={() => setRecurrenceFilter("single")}
+                        className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${ recurrenceFilter === "single" ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 shadow-2xs" : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200" }`}>
+                        Avulsas <span className="text-[11px] opacity-65 ml-0.5 tabular-nums">{avulsasCount}</span>
+                      </button>
+                      <button type="button" onClick={() => setRecurrenceFilter("recurring")}
+                        className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${ recurrenceFilter === "recurring" ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 shadow-2xs" : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200" }`}>
+                        Recorrentes <span className="text-[11px] opacity-65 ml-0.5 tabular-nums">{recorrentesCount}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Controles de Busca, Categoria, Ordenação e Seleção em Lote */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative flex-1 min-w-[180px] sm:max-w-xs">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        placeholder="Buscar na fatura..."
+                        value={invoiceSearch}
+                        onChange={(e) => setInvoiceSearch(e.target.value)}
+                        className="w-full pl-8 pr-7 py-1.5 text-xs bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-800 dark:text-zinc-200 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
+                      />
+                      {invoiceSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setInvoiceSearch("")}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+
+                    <select
+                      value={invoiceCategoryFilter}
+                      onChange={(e) => setInvoiceCategoryFilter(e.target.value)}
+                      className="py-1.5 pl-2.5 pr-7 text-xs bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 cursor-pointer transition-colors"
+                    >
+                      <option value="ALL">Todas as categorias</option>
+                      {invoiceCategories.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+
+                    <select
+                      value={invoiceSortBy}
+                      onChange={(e) => setInvoiceSortBy(e.target.value as any)}
+                      className="py-1.5 pl-2.5 pr-7 text-xs bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 cursor-pointer transition-colors"
+                    >
+                      <option value="date_desc">Mais recentes</option>
+                      <option value="amount_desc">Maior valor</option>
+                      <option value="amount_asc">Menor valor</option>
+                      <option value="name_asc">Descrição (A–Z)</option>
+                    </select>
+
+                    {filtered.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectionMode((prev) => {
+                            if (prev) setSelectedIds([]);
+                            return !prev;
+                          });
+                        }}
+                        className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer ${
+                          selectionMode
+                            ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+                            : "bg-white dark:bg-zinc-950 text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-white/[0.1] hover:bg-slate-50 dark:hover:bg-zinc-800"
+                        }`}
+                      >
+                        <ListChecks className="w-3.5 h-3.5" />
+                        <span>{selectionMode ? "Sair da seleção" : "Selecionar várias"}</span>
+                      </button>
+                    )}
+
+                    {hasInvoiceFilters && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInvoiceSearch("");
+                          setInvoiceCategoryFilter("ALL");
+                          setRecurrenceFilter("all");
+                          setInvoiceSortBy("date_desc");
+                        }}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 px-2.5 py-1.5 rounded-md bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                        Limpar
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1330,11 +1488,12 @@ export default function CartaoDetailPage() {
                     subtype: entry.subtype,
                     paymentMethod: (entry as any).paymentMethod,
                   }))}
-                  selectedIds={selectedIds}
-                  onToggleSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
-                  onToggleSelectAll={() => setSelectedIds(prev => prev.length === filtered.length ? [] : filtered.map(e => e.id))}
+                  selectedIds={selectionMode ? selectedIds : []}
+                  onToggleSelect={selectionMode ? (id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]) : undefined}
+                  onToggleSelectAll={selectionMode ? () => setSelectedIds(prev => prev.length === filtered.length ? [] : filtered.map(e => e.id)) : undefined}
                   onToggleStatus={togglePaymentStatus}
                   togglingId={togglingId}
+                  onViewInstallments={(tx) => setViewingInstallmentTx(tx)}
                   onEdit={(tx) => openEditModal(tx as any)}
                   onDelete={(tx) => { setSelectedPurchase(tx as any); setModalType("delete"); }}
                   onDuplicate={async (tx) => {
@@ -1346,16 +1505,25 @@ export default function CartaoDetailPage() {
                       showAlert("Erro ao duplicar.", { variant: "error" });
                     }
                   }}
-                  emptyMessage="Nenhum lançamento neste mês."
+                  emptyMessage={hasInvoiceFilters ? "Nenhum lançamento encontrado com os filtros aplicados." : "Nenhum lançamento neste mês."}
                   className="w-full overflow-x-auto"
                 />
 
                 {/* Rodapé de resumo */}
                 {filtered.length > 0 && (
-                  <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50 flex flex-wrap items-center gap-x-5 gap-y-1">
-                    <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Resumo</span>
-                    <span className="text-xs font-black text-rose-600 dark:text-rose-400 tabular-nums">Saídas: - {brl(totalSaidas)}</span>
-                    <span className="ml-auto text-xs font-black text-slate-800 dark:text-slate-200 tabular-nums">Fatura: {brl(impactoMes)}</span>
+                  <div className="px-4 sm:px-5 py-3 border-t border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-zinc-950/50 flex flex-wrap items-center gap-x-5 gap-y-1">
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 uppercase tracking-wider">Resumo</span>
+                    {filtered.length !== allCreditEntries.length && (
+                      <span className="text-xs font-medium text-slate-600 dark:text-zinc-300 tabular-nums">
+                        Filtrado: {brl(totalFiltradoAtivo)}
+                      </span>
+                    )}
+                    <span className="text-xs font-medium text-slate-600 dark:text-zinc-300 tabular-nums">
+                      Compras ativas: {brl(totalSaidasAtivas)}
+                    </span>
+                    <span className="ml-auto text-xs font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
+                      Fatura do mês: {brl(impactoMes)}
+                    </span>
                   </div>
                 )}
               </div>
@@ -1700,26 +1868,40 @@ export default function CartaoDetailPage() {
 
       {/* Modal Ajustar Limite do Cartão */}
       {modalType === "limit" && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-slate-900 rounded-3xl p-6 w-full max-w-sm flex flex-col gap-4 shadow-2xl border border-slate-800 animate-in zoom-in-95 duration-200">
-            <h3 className="text-sm font-black text-white">Ajustar Limite do Cartão</h3>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] shadow-xl w-full max-w-sm p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 flex flex-col gap-4 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-1 sm:hidden" />
+            <div className="flex justify-between items-start pb-3.5 border-b border-slate-100 dark:border-white/[0.06]">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Ajustar limite do cartão</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Limite atual: <strong className="font-medium text-slate-700 dark:text-zinc-200 tabular-nums">{brl(cardData.creditLimit)}</strong>
+                </p>
+              </div>
+              <button type="button" onClick={() => setModalType(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             <form onSubmit={handleLimitSave} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-slate-300">Novo Limite Total (R$)</label>
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Novo limite total (R$)</label>
                 <input
                   required
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   value={formLimit}
-                  onChange={e => setFormLimit(e.target.value === "" ? "" : Number(e.target.value))}
-                  placeholder="0,00"
-                  className="w-full rounded-2xl bg-slate-950 border border-slate-800 px-4 py-2.5 text-xs font-bold text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500"
+                  onChange={e => setFormLimit(e.target.value)}
+                  placeholder="Ex: 5.000,00"
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
-                <button type="button" onClick={() => setModalType(null)} className="px-4 py-2 text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-xl cursor-pointer">Cancelar</button>
-                <button type="submit" className="px-5 py-2 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-lg shadow-indigo-600/30 cursor-pointer">Salvar</button>
+              <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setModalType(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">
+                  Cancelar
+                </button>
+                <button type="submit" className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors cursor-pointer">
+                  Salvar limite
+                </button>
               </div>
             </form>
           </div>
@@ -1728,23 +1910,24 @@ export default function CartaoDetailPage() {
 
       {/* Modal Ajustar Datas do Cartão */}
       {modalType === "dates" && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-slate-900 rounded-3xl p-7 w-full max-w-md flex flex-col gap-5 shadow-2xl border border-slate-800 animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] shadow-xl w-full max-w-md p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 flex flex-col gap-4 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-1 sm:hidden" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-sm font-black text-white">Ajustar Datas do Cartão</h3>
-                <p className="text-[10px] font-semibold text-slate-400 mt-0.5">Defina o dia de fechamento e o dia de vencimento da fatura.</p>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Ajustar datas do cartão</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Defina o dia de fechamento e o dia de vencimento da fatura.</p>
               </div>
-              <button onClick={() => setModalType(null)} className="p-1 text-slate-400 hover:text-white cursor-pointer">
+              <button type="button" onClick={() => setModalType(null)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleDatesSave} className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3.5">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-300 uppercase tracking-wider">
-                    Dia de Fechamento *
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                    Dia de fechamento
                   </label>
                   <input
                     required
@@ -1754,14 +1937,14 @@ export default function CartaoDetailPage() {
                     value={formDiaFechamento}
                     onChange={e => setFormDiaFechamento(Number(e.target.value))}
                     placeholder="1"
-                    className="w-full rounded-2xl bg-slate-950 border border-slate-800 px-4 py-3 text-sm font-black text-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
-                  <span className="text-[10px] text-slate-400 font-semibold">Dia em que a fatura é fechada</span>
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500">Dia em que a fatura fecha</span>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-300 uppercase tracking-wider">
-                    Dia de Vencimento *
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                    Dia de vencimento
                   </label>
                   <input
                     required
@@ -1771,29 +1954,29 @@ export default function CartaoDetailPage() {
                     value={formVencimento}
                     onChange={e => setFormVencimento(Number(e.target.value))}
                     placeholder="10"
-                    className="w-full rounded-2xl bg-slate-950 border border-slate-800 px-4 py-3 text-sm font-black text-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
-                  <span className="text-[10px] text-slate-400 font-semibold">Dia limite do pagamento</span>
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500">Dia limite do pagamento</span>
                 </div>
               </div>
 
               {/* Preview do Melhor Dia de Compra */}
-              <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 flex items-center justify-between text-xs">
+              <div className="bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.08] rounded-lg p-3.5 flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-[10px] font-black text-emerald-300 uppercase tracking-wider block">Melhor Dia para Compra (Calculado)</span>
-                  <span className="text-[10px] font-medium text-emerald-400">Dia subsequente ao fechamento</span>
+                  <span className="text-xs font-medium text-slate-800 dark:text-zinc-200 block">Melhor dia para compra</span>
+                  <span className="text-[11px] text-slate-500 dark:text-zinc-400">Dia seguinte ao fechamento</span>
                 </div>
-                <span className="text-base font-black text-emerald-300 bg-emerald-500/20 border border-emerald-500/30 px-3.5 py-1 rounded-xl">
+                <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                   Dia {String((Number(formDiaFechamento) % 31) + 1).padStart(2, "0")}
                 </span>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
-                <button type="button" onClick={() => setModalType(null)} className="px-4 py-2.5 text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-xl cursor-pointer transition-colors">
-                  CANCELAR
+              <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+                <button type="button" onClick={() => setModalType(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md cursor-pointer transition-colors">
+                  Cancelar
                 </button>
-                <button type="submit" className="px-5 py-2.5 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-lg shadow-indigo-600/30 cursor-pointer transition-colors">
-                  SALVAR ALTERAÇÕES
+                <button type="submit" className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md cursor-pointer transition-colors">
+                  Salvar alterações
                 </button>
               </div>
             </form>
@@ -1830,90 +2013,76 @@ export default function CartaoDetailPage() {
         }
 
         return (
-          <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-            <div className="bg-slate-900 rounded-3xl p-6 w-full max-w-md flex flex-col gap-4 text-center shadow-2xl border border-slate-800 animate-in zoom-in-95">
-              <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto border border-rose-500/20">
-                <AlertTriangle className="w-6 h-6" />
-              </div>
-
-              <div>
-                <h3 className="text-base font-black text-white">
-                  {isParcelado ? "Excluir Compra Parcelada" : "Excluir Lançamento"}
-                </h3>
-                {isParcelado && parcelLabel && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 mt-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                    Parcela {parcelLabel}
-                  </span>
-                )}
-              </div>
-
-              {isParcelado ? (
-                <div className="space-y-2">
-                  <p className="text-xs text-slate-200 leading-relaxed font-semibold">
-                    Esta é uma compra parcelada{parcelLabel ? ` (ex: ${parcelLabel})` : ""}. Deseja excluir todas as parcelas desta compra de todas as faturas?
-                  </p>
-                  <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 text-left text-[11px] text-slate-400 space-y-1">
-                    <p className="font-bold text-slate-200 truncate">
-                      Item: <span className="font-medium text-slate-300">{selectedPurchase.description}</span>
-                    </p>
-                    <p className="text-[10px] text-slate-400 leading-normal">
-                      💡 Ao confirmar, todas as parcelas vinculadas serão excluídas do sistema e o seu limite disponível será recalculado e liberado imediatamente.
-                    </p>
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+            <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] shadow-xl w-full max-w-sm p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 flex flex-col gap-4 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+              <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-1 sm:hidden" />
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                    <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                      {isParcelado ? "Excluir compra parcelada" : "Excluir lançamento"}
+                    </h3>
                   </div>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1.5 leading-relaxed">
+                    {isParcelado
+                      ? `Deseja excluir "${selectedPurchase.description}"${parcelLabel ? ` (parcela ${parcelLabel})` : ""}?`
+                      : `Tem certeza que deseja excluir "${selectedPurchase.description}" de ${brl(selectedPurchase.amount)}?`}
+                  </p>
                 </div>
-              ) : (
-                <p className="text-xs text-slate-400">
-                  Tem certeza que deseja excluir "{selectedPurchase.description}"?
+                <button
+                  type="button"
+                  disabled={isDeletingPurchase}
+                  onClick={() => setModalType(null)}
+                  className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {isParcelado && (
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400 bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.06] rounded-lg p-3 leading-relaxed">
+                  Você pode remover todas as parcelas vinculadas desta compra (liberando o limite total) ou excluir apenas a parcela desta fatura.
                 </p>
               )}
 
-              <div className="flex flex-col gap-2 pt-2 border-t border-slate-800">
+              <div className="flex flex-col gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
                 {isParcelado ? (
                   <>
                     <button
                       type="button"
                       disabled={isDeletingPurchase}
                       onClick={() => handleDelete(true)}
-                      className="w-full py-2.5 px-4 text-xs font-black text-white bg-rose-600 hover:bg-rose-500 active:scale-98 rounded-xl cursor-pointer transition-all shadow-lg shadow-rose-600/30 flex items-center justify-center gap-2 disabled:opacity-50"
+                      className="w-full py-2.5 px-4 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-md cursor-pointer transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                     >
-                      {isDeletingPurchase ? (
-                        <>
-                          <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                          <span>Excluindo parcelas em cascata...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Excluir Todas as Parcelas ({parcelLabel || "Cascata"})</span>
-                        </>
-                      )}
+                      {isDeletingPurchase ? "Excluindo..." : `Excluir todas as parcelas (${parcelLabel || "todas"})`}
                     </button>
 
                     <button
                       type="button"
                       disabled={isDeletingPurchase}
                       onClick={() => handleDelete(false)}
-                      className="w-full py-2 px-3 text-xs font-semibold text-slate-400 hover:text-rose-400 hover:bg-rose-950/20 rounded-xl cursor-pointer transition-colors disabled:opacity-50"
+                      className="w-full py-2.5 px-3 text-xs font-medium text-slate-700 dark:text-zinc-200 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md cursor-pointer transition-colors disabled:opacity-50"
                     >
-                      Excluir apenas esta parcela individual
+                      Excluir apenas esta parcela
                     </button>
 
                     <button
                       type="button"
                       disabled={isDeletingPurchase}
                       onClick={() => setModalType(null)}
-                      className="w-full py-2 px-3 text-xs font-bold text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-800 rounded-xl cursor-pointer transition-colors"
+                      className="w-full py-2 text-xs text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 cursor-pointer transition-colors"
                     >
                       Cancelar
                     </button>
                   </>
                 ) : (
-                  <div className="flex items-center justify-end gap-3">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       disabled={isDeletingPurchase}
                       onClick={() => setModalType(null)}
-                      className="flex-1 py-2.5 text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-xl cursor-pointer transition-colors"
+                      className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md cursor-pointer transition-colors"
                     >
                       Cancelar
                     </button>
@@ -1921,13 +2090,9 @@ export default function CartaoDetailPage() {
                       type="button"
                       disabled={isDeletingPurchase}
                       onClick={() => handleDelete(false)}
-                      className="flex-1 py-2.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-xl cursor-pointer transition-colors shadow-md shadow-rose-600/30 flex items-center justify-center gap-1.5 disabled:opacity-50"
+                      className="flex-1 py-2.5 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-md cursor-pointer transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
                     >
-                      {isDeletingPurchase ? (
-                        <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      ) : (
-                        <span>Excluir</span>
-                      )}
+                      {isDeletingPurchase ? "Excluindo..." : "Excluir"}
                     </button>
                   </div>
                 )}
@@ -1938,41 +2103,48 @@ export default function CartaoDetailPage() {
       })()}
 
       {/* ── BARRA FLUTUANTE MÍNIMA DE SELEÇÃO EM LOTE ───────────────────── */}
-      {!isBank && selectedIds.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 dark:bg-slate-950/95 border border-slate-700/80 rounded-2xl shadow-2xl px-5 py-3 flex items-center gap-4 animate-in slide-in-from-bottom-5 duration-200 backdrop-blur-md text-white">
-          <div className="text-xs font-bold whitespace-nowrap">
+      {!isBank && selectionMode && selectedIds.length > 0 && (
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-zinc-900 dark:bg-zinc-100 border border-zinc-800 dark:border-zinc-200 rounded-lg shadow-xl px-4 py-2.5 flex flex-wrap items-center justify-center gap-3 animate-in slide-in-from-bottom-4 duration-150 text-white dark:text-zinc-950 max-w-[94vw]">
+          <div className="text-xs font-medium whitespace-nowrap">
             <span>
               {selectedIds.length} {selectedIds.length === 1 ? "item selecionado" : "itens selecionados"}
             </span>
-            <span className="mx-1.5 text-slate-500">•</span>
-            <span className="text-emerald-400 font-extrabold">{brl(selectedTotalAmount)}</span>
+            <span className="mx-1.5 opacity-40">·</span>
+            <span className="font-semibold tabular-nums">{brl(selectedTotalAmount)}</span>
           </div>
 
-          <div className="h-4 w-px bg-slate-700" />
+          <div className="h-4 w-px bg-white/15 dark:bg-black/15 hidden sm:block" />
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap justify-center">
             <button
               onClick={handleDuplicateBatchToNextMonth}
               disabled={duplicatingBatch}
-              className="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white text-xs font-black rounded-xl shadow-md shadow-purple-600/30 transition-all cursor-pointer flex items-center gap-1.5"
+              className="px-2.5 py-1.5 bg-white/10 hover:bg-white/20 dark:bg-black/10 dark:hover:bg-black/15 disabled:opacity-50 text-xs font-medium rounded-md transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <CopyPlus className="w-3.5 h-3.5" />
-              {duplicatingBatch ? "Replicando..." : `Replicar Selecionados para Próximo Mês (${nextMonthName})`}
+              {duplicatingBatch ? "Replicando..." : `Duplicar p/ ${nextMonthName}`}
             </button>
 
             <button
               onClick={() => setBatchActionsModalOpen(true)}
-              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black rounded-xl shadow-md shadow-indigo-600/30 transition-all cursor-pointer flex items-center gap-1.5"
+              className="px-2.5 py-1.5 bg-white/10 hover:bg-white/20 dark:bg-black/10 dark:hover:bg-black/15 text-xs font-medium rounded-md transition-colors cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              Mais Ações
+              Mais ações
+            </button>
+
+            <button
+              onClick={() => setBatchDeleteModalOpen(true)}
+              className="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium rounded-md transition-colors cursor-pointer flex items-center gap-1"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Excluir
             </button>
 
             <button
               onClick={() => setSelectedIds([])}
-              className="text-xs font-semibold text-slate-400 hover:text-slate-200 transition-colors px-2 py-1 cursor-pointer underline underline-offset-2"
+              className="text-xs opacity-70 hover:opacity-100 transition-opacity px-1.5 py-1 cursor-pointer"
             >
-              Desmarcar
+              Limpar
             </button>
           </div>
         </div>
@@ -1980,103 +2152,101 @@ export default function CartaoDetailPage() {
 
       {/* ── MODAL DE AÇÕES EM LOTE ─────────────────────────────────────── */}
       {!isBank && batchActionsModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-3 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 w-[95%] sm:w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-5 shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col gap-4 shadow-xl border border-slate-200 dark:border-white/[0.1] text-slate-900 dark:text-zinc-100 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-1 sm:hidden" />
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
               <div>
-                <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-indigo-500" />
-                  Ações em Lote
+                <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                  Ações em lote
                 </h3>
-                <p className="text-xs text-slate-400 font-medium mt-0.5">
-                  {selectedIds.length} {selectedIds.length === 1 ? "item selecionado" : "itens selecionados"} ({brl(selectedTotalAmount)})
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 tabular-nums">
+                  {selectedIds.length} {selectedIds.length === 1 ? "item selecionado" : "itens selecionados"} · {brl(selectedTotalAmount)}
                 </p>
               </div>
               <button
                 onClick={() => setBatchActionsModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl transition-colors cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5">
-              {/* Botão 1: Duplicar Selecionados (+1 Mês) */}
+            <div className="grid grid-cols-1 gap-2">
               <button
                 onClick={handleDuplicateBatchToNextMonth}
                 disabled={duplicatingBatch}
-                className="w-full px-4 py-3 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white text-xs font-black rounded-2xl shadow-md shadow-purple-600/30 flex items-center justify-between transition-all cursor-pointer group"
+                className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 hover:bg-slate-50 dark:hover:bg-zinc-800 disabled:opacity-50 text-slate-800 dark:text-zinc-100 text-xs font-medium rounded-md flex items-center justify-between transition-colors cursor-pointer"
               >
-                <div className="flex items-center gap-2.5">
-                  <CopyPlus className="w-4 h-4 text-purple-200 group-hover:scale-110 transition-transform" />
-                  <span>{duplicatingBatch ? "Replicando..." : `Replicar Selecionados para Próximo Mês (${nextMonthName})`}</span>
+                <div className="flex items-center gap-2">
+                  <CopyPlus className="w-4 h-4 text-slate-500 dark:text-zinc-400" />
+                  <span>{duplicatingBatch ? "Replicando..." : `Duplicar para ${nextMonthName}/${nextYearNum}`}</span>
                 </div>
-                <span className="text-[10px] uppercase font-bold bg-purple-500/30 px-2.5 py-0.5 rounded-full">Atalho</span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
               </button>
 
-              {/* Botão 2: Marcar como Pago */}
               <button
                 onClick={async () => {
                   try {
                     await markBatchTransactionsPaidAction(selectedIds);
                     setSelectedIds([]);
+                    setSelectionMode(false);
                     setBatchActionsModalOpen(false);
                     await loadData();
                   } catch (err) {
                     console.error("Erro ao marcar como pago:", err);
                   }
                 }}
-                className="w-full px-4 py-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black rounded-2xl shadow-md shadow-emerald-600/30 flex items-center justify-between transition-all cursor-pointer group"
+                className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-100 text-xs font-medium rounded-md flex items-center justify-between transition-colors cursor-pointer"
               >
-                <div className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-200 group-hover:scale-110 transition-transform" />
-                  <span>Marcar como Pago</span>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>Marcar como pago</span>
                 </div>
-                <span className="text-[10px] uppercase font-bold bg-emerald-500/30 px-2.5 py-0.5 rounded-full">✓ Liquidar</span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
               </button>
 
-              {/* Botão 3: Marcar como Pendente */}
               <button
                 onClick={async () => {
                   try {
                     await unmarkBatchTransactionsPaidAction(selectedIds);
                     setSelectedIds([]);
+                    setSelectionMode(false);
                     setBatchActionsModalOpen(false);
                     await loadData();
                   } catch (err) {
                     console.error("Erro ao marcar como pendente:", err);
                   }
                 }}
-                className="w-full px-4 py-3 bg-amber-500 hover:bg-amber-400 text-white text-xs font-black rounded-2xl shadow-md shadow-amber-500/30 flex items-center justify-between transition-all cursor-pointer group"
+                className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-100 text-xs font-medium rounded-md flex items-center justify-between transition-colors cursor-pointer"
               >
-                <div className="flex items-center gap-2.5">
-                  <RotateCcw className="w-4 h-4 text-amber-100 group-hover:scale-110 transition-transform" />
-                  <span>Marcar como Pendente</span>
+                <div className="flex items-center gap-2">
+                  <RotateCcw className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <span>Marcar como pendente</span>
                 </div>
-                <span className="text-[10px] uppercase font-bold bg-amber-400/30 px-2.5 py-0.5 rounded-full">⟲ Reverter</span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
               </button>
 
-              {/* Botão 4: Excluir Selecionados */}
               <button
                 onClick={() => {
                   setBatchActionsModalOpen(false);
                   setBatchDeleteModalOpen(true);
                 }}
-                className="w-full px-4 py-3 border border-rose-500/50 hover:bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-black rounded-2xl transition-all cursor-pointer flex items-center justify-between group mt-1"
+                className="w-full px-3.5 py-2.5 border border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 text-xs font-medium rounded-md transition-colors cursor-pointer flex items-center justify-between mt-1"
               >
-                <div className="flex items-center gap-2.5">
-                  <Trash2 className="w-4 h-4 text-rose-500 group-hover:scale-110 transition-transform" />
-                  <span>Excluir Selecionados</span>
+                <div className="flex items-center gap-2">
+                  <Trash2 className="w-4 h-4" />
+                  <span>Excluir selecionados</span>
                 </div>
-                <span className="text-[10px] uppercase font-bold bg-rose-500/10 text-rose-500 px-2.5 py-0.5 rounded-full">Remover</span>
+                <ChevronRight className="w-3.5 h-3.5 opacity-60" />
               </button>
             </div>
 
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+            <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] flex justify-end">
               <button
                 type="button"
                 onClick={() => setBatchActionsModalOpen(false)}
-                className="px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"
               >
                 Fechar
               </button>
@@ -2087,30 +2257,44 @@ export default function CartaoDetailPage() {
 
       {/* ── MODAL CUSTOMIZADO DE CONFIRMAÇÃO DE EXCLUSÃO EM LOTE ────────────── */}
       {!isBank && batchDeleteModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-3 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-slate-900 rounded-3xl p-5 sm:p-6 w-[95%] sm:w-full max-w-sm max-h-[90vh] overflow-y-auto flex flex-col gap-4 text-center shadow-2xl border border-slate-800 animate-in zoom-in-95">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto">
-              <Trash2 className="w-6 h-6" />
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-sm flex flex-col gap-4 shadow-xl border border-slate-200 dark:border-white/[0.1] animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+            <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-1 sm:hidden" />
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
+                    Excluir {selectedIds.length} {selectedIds.length === 1 ? "lançamento" : "lançamentos"}
+                  </h3>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1.5 leading-relaxed">
+                  Deseja excluir <strong className="text-slate-800 dark:text-zinc-200 font-medium">{selectedIds.length} {selectedIds.length === 1 ? "item" : "itens"}</strong> no valor total de{" "}
+                  <span className="font-medium text-slate-800 dark:text-zinc-200 tabular-nums">{brl(selectedTotalAmount)}</span>?
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBatchDeleteModalOpen(false)}
+                className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <div>
-              <h3 className="text-sm font-black text-white">Excluir {selectedIds.length} {selectedIds.length === 1 ? "despesa" : "despesas"}?</h3>
-              <p className="text-xs text-slate-400 mt-1.5 font-medium leading-relaxed">
-                Tem certeza que deseja excluir <strong className="text-white font-black">{selectedIds.length} despesas</strong> no valor total de <strong className="text-rose-400 font-black">{brl(selectedTotalAmount)}</strong>?
-              </p>
-            </div>
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
               <button
                 onClick={() => setBatchDeleteModalOpen(false)}
-                className="flex-1 py-2.5 text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-xl cursor-pointer"
+                disabled={deletingBatch}
+                className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md cursor-pointer transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleBatchDelete}
                 disabled={deletingBatch}
-                className="flex-1 py-2.5 text-xs font-black text-white bg-rose-600 hover:bg-rose-500 rounded-xl cursor-pointer shadow-lg shadow-rose-600/30"
+                className="flex-1 py-2.5 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-md cursor-pointer transition-colors disabled:opacity-50"
               >
-                {deletingBatch ? "Excluindo..." : "Confirmar Exclusão"}
+                {deletingBatch ? "Excluindo..." : "Confirmar exclusão"}
               </button>
             </div>
           </div>
@@ -2120,6 +2304,7 @@ export default function CartaoDetailPage() {
       {/* Modal Global Unificado de Lançar / Editar Despesa */}
       <NewPurchaseModal
         isOpen={purchaseModalOpen || modalType === "edit"}
+        onlyCreditCards={isCredit && !modalType}
         initialData={modalType === "edit" && selectedPurchase ? {
           id: selectedPurchase.id,
           walletId: cardData.walletId,
@@ -2150,125 +2335,330 @@ export default function CartaoDetailPage() {
         }}
       />
 
-      {/* Modal Pagar Fatura */}
-      {payInvoiceModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white dark:bg-zinc-950/95 border border-slate-200/80 dark:border-white/[0.08] rounded-2xl w-[95%] sm:w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-6 animate-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] pb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-black text-base text-slate-900 dark:text-white">Pagar Fatura</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    {cardData.title} — {getMonthName(selectedMonth)}/{selectedYear}
+      {/* Modal Dedicado de Edição de Compra no Cartão (com suporte a aplicar a todas as parcelas) */}
+      <EditCardTransactionModal
+        isOpen={creditEditModalOpen}
+        onClose={() => {
+          setCreditEditModalOpen(false);
+          setCreditTxToEdit(null);
+        }}
+        transaction={creditTxToEdit}
+        cards={
+          creditCardsList.length > 0
+            ? creditCardsList
+            : [{ id: cardData.walletId, title: cardData.title, bankName: cardData.bankName, diaFechamento: cardData.diaFechamento, diaVencimento: cardData.vencimento }]
+        }
+        onSuccess={async () => {
+          await loadData();
+          router.refresh();
+        }}
+      />
+
+      {/* Modal: Cronograma Completo de Parcelas */}
+      {viewingInstallmentTx && (() => {
+        const scheduleData = getInstallmentSchedule(viewingInstallmentTx, selectedMonth, selectedYear);
+        const progressPct = Math.round((scheduleData.current / scheduleData.total) * 100);
+
+        return (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-in fade-in duration-150">
+            <div className="bg-white dark:bg-zinc-900 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-white/[0.1] shadow-xl w-full max-w-lg p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 flex flex-col gap-5 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150 max-h-[90vh] overflow-hidden">
+              <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-2 sm:hidden shrink-0" />
+              <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-100 dark:border-white/[0.06]">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight truncate">
+                      {viewingInstallmentTx.description}
+                    </h3>
+                    {scheduleData.current === scheduleData.total && (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 shrink-0">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        Última parcela
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                    <span>{cardData.title}</span>
+                    {viewingInstallmentTx.category && (
+                      <>
+                        <span>•</span>
+                        <span>{typeof viewingInstallmentTx.category === "string" ? viewingInstallmentTx.category : viewingInstallmentTx.category?.name}</span>
+                      </>
+                    )}
+                    {viewingInstallmentTx.purchaseDate && (
+                      <>
+                        <span>•</span>
+                        <span>Comprado em {formatDateBR(String(viewingInstallmentTx.purchaseDate))}</span>
+                      </>
+                    )}
                   </p>
                 </div>
-              </div>
-              <button
-                onClick={() => setPayInvoiceModalOpen(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 rounded-2xl p-4 space-y-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Valor Total da Fatura</span>
-              <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-tnum">
-                {brl(impactoMes)}
-              </p>
-            </div>
-
-            {/* Toggle / Checkbox de Não Descontar Saldo Bancário */}
-            <div className="rounded-xl border border-purple-200 dark:border-purple-800/60 bg-purple-50/70 dark:bg-purple-950/30 p-3">
-              <label className="flex cursor-pointer items-center gap-2.5">
-                <input
-                  type="checkbox"
-                  checked={selectedPaymentWalletId === "NONE"}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      setSelectedPaymentWalletId("NONE");
-                    } else {
-                      setSelectedPaymentWalletId(checkingWallets[0]?.id || "NONE");
-                    }
-                  }}
-                  className="h-4 w-4 rounded text-purple-600 focus:ring-purple-500 cursor-pointer"
-                />
-                <span className="text-xs font-bold text-purple-900 dark:text-purple-200">
-                  Apenas baixar fatura (não debitar saldo/salário)
-                </span>
-              </label>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-purple-700 dark:text-purple-300">
-                {selectedPaymentWalletId !== "NONE"
-                  ? "Ao liquidar, o limite do cartão é restabelecido e o saldo é debitado da conta escolhida abaixo."
-                  : "Ao liquidar, o limite é restabelecido e nenhum saldo de conta bancária será debitado."}
-              </p>
-            </div>
-
-            {selectedPaymentWalletId !== "NONE" && (
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Debitar de qual Conta Bancária?
-                </label>
-                <select
-                  value={selectedPaymentWalletId}
-                  onChange={e => setSelectedPaymentWalletId(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 cursor-pointer"
+                <button
+                  type="button"
+                  onClick={() => setViewingInstallmentTx(null)}
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
                 >
-                  {checkingWallets.map(w => (
-                    <option key={w.id} value={w.id}>
-                      {w.bankName || w.title}
-                    </option>
-                  ))}
-                </select>
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-            )}
 
-            <div className="flex items-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setPayInvoiceModalOpen(false)}
-                className="flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold text-xs transition-all cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={isPayingInvoice}
-                onClick={async () => {
-                  if (!cardData) return;
-                  setIsPayingInvoice(true);
-                  try {
-                    await payCardInvoiceAction(
-                      cardData.walletId,
-                      selectedMonth,
-                      selectedYear,
-                      impactoMes,
-                      selectedPaymentWalletId,
-                      undefined,
-                      selectedPaymentWalletId !== "NONE"
-                    );
-                    await loadData();
-                    router.refresh();
-                    setPayInvoiceModalOpen(false);
-                    showAlert("Fatura marcada como PAGA com sucesso!", { variant: "success" });
-                  } catch (err) {
-                    console.error(err);
-                    showAlert("Erro ao registrar pagamento da fatura.", { variant: "error" });
-                  } finally {
-                    setIsPayingInvoice(false);
-                  }
-                }}
-                className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition-all shadow-md shadow-emerald-600/20 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {isPayingInvoice ? "Registrando..." : "Confirmar Pagamento"}
-              </button>
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="bg-slate-50 dark:bg-zinc-950/60 p-3 rounded-lg border border-slate-200/80 dark:border-white/[0.06]">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block">Valor da parcela</span>
+                  <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-zinc-100 mt-0.5 block">{brl(scheduleData.installmentAmount)}</span>
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">Total: {brl(scheduleData.totalAmount)}</span>
+                </div>
+                <div className="bg-slate-50 dark:bg-zinc-950/60 p-3 rounded-lg border border-slate-200/80 dark:border-white/[0.06]">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block">Restante a pagar</span>
+                  <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-zinc-100 mt-0.5 block">{brl(scheduleData.remainingAmount)}</span>
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500">
+                    {scheduleData.remainingCount} {scheduleData.remainingCount === 1 ? "parcela" : "parcelas"}
+                  </span>
+                </div>
+                <div className="bg-slate-50 dark:bg-zinc-950/60 p-3 rounded-lg border border-slate-200/80 dark:border-white/[0.06]">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block">Término previsto</span>
+                  <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 mt-0.5 block">{scheduleData.endsAtLabel}</span>
+                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">{progressPct}% concluído</span>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-zinc-400">
+                  <span>Progresso do parcelamento</span>
+                  <span className="tabular-nums">Parcela {scheduleData.current} de {scheduleData.total} ({progressPct}%)</span>
+                </div>
+                <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full transition-all duration-500 ${progressPct === 100 ? "bg-emerald-500" : "bg-zinc-900 dark:bg-zinc-100"}`}
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2 flex-1 overflow-hidden">
+                <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider">Cronograma mês a mês</span>
+                <div className="overflow-y-auto max-h-56 divide-y divide-slate-100 dark:divide-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] rounded-lg">
+                  {scheduleData.schedule.map((item) => (
+                    <div
+                      key={item.num}
+                      className={`flex items-center justify-between px-3 py-2.5 text-xs transition-colors ${
+                        item.isCurrent
+                          ? "bg-slate-100/80 dark:bg-zinc-800/70 font-medium"
+                          : item.isPast
+                          ? "bg-slate-50/40 dark:bg-zinc-950/30 opacity-75"
+                          : "hover:bg-slate-50 dark:hover:bg-zinc-800/40"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold ${
+                            item.isCurrent
+                              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                              : item.isPast
+                              ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/50"
+                              : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400"
+                          }`}
+                        >
+                          {item.isPast ? <Check className="w-3.5 h-3.5" /> : item.num}
+                        </span>
+                        <div>
+                          <span className="text-slate-800 dark:text-zinc-200 block font-medium">Parcela {item.num} de {scheduleData.total}</span>
+                          <span className="text-[11px] text-slate-400 dark:text-zinc-500">{item.monthName} / {item.year}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-semibold tabular-nums text-slate-900 dark:text-zinc-100">{brl(item.amount)}</span>
+                        {item.isCurrent && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-900 dark:text-zinc-100">
+                            <span className="w-1.5 h-1.5 rounded-full bg-zinc-900 dark:bg-zinc-100" />
+                            Atual
+                          </span>
+                        )}
+                        {item.isPast && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            Faturada
+                          </span>
+                        )}
+                        {item.isFuture && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 dark:text-zinc-500">
+                            <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-zinc-600" />
+                            Futura
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setViewingInstallmentTx(null)}
+                  className="px-4 py-2 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 rounded-md text-xs font-medium transition-colors cursor-pointer"
+                >
+                  Fechar
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
+
+      {/* Modal Pagar Fatura */}
+      {payInvoiceModalOpen && (() => {
+        const selectedBank = checkingWallets.find(w => w.id === selectedPaymentWalletId);
+        const currentBankBalance = Number(selectedBank?.saldoAtual ?? 0);
+        const projectedBalance = currentBankBalance - impactoMes;
+
+        return (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150">
+            <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-t-2xl sm:rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-xl flex flex-col gap-4 animate-in slide-in-from-bottom sm:zoom-in-95 duration-150">
+              <div className="w-10 h-1 bg-slate-200 dark:bg-zinc-700 rounded-full mx-auto -mb-1 sm:hidden" />
+              <div className="flex items-start justify-between border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
+                <div>
+                  <h3 className="font-semibold text-base text-slate-900 dark:text-zinc-100 tracking-tight">Pagar fatura</h3>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                    {cardData.title} · {getMonthName(selectedMonth)}/{selectedYear}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPayInvoiceModalOpen(false)}
+                  className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.06] rounded-lg p-3.5 flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">Valor total da fatura</span>
+                <span className="text-lg font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
+                  {brl(impactoMes)}
+                </span>
+              </div>
+
+              {/* Data do pagamento */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                  Data do pagamento
+                </label>
+                <input
+                  type="date"
+                  value={paymentDate}
+                  onChange={(e) => setPaymentDate(e.target.value)}
+                  className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 [color-scheme:light] dark:[color-scheme:dark] transition-colors"
+                />
+              </div>
+
+              {/* Checkbox de Não Descontar Saldo Bancário */}
+              <div className="rounded-lg border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-zinc-950/50 p-3">
+                <label className="flex cursor-pointer items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={selectedPaymentWalletId === "NONE"}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedPaymentWalletId("NONE");
+                      } else {
+                        setSelectedPaymentWalletId(checkingWallets[0]?.id || "NONE");
+                      }
+                    }}
+                    className="h-4 w-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
+                  />
+                  <span className="text-xs font-medium text-slate-800 dark:text-zinc-200">
+                    Apenas baixar fatura (não debitar de conta bancária)
+                  </span>
+                </label>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500 dark:text-zinc-400">
+                  {selectedPaymentWalletId !== "NONE"
+                    ? "Ao confirmar, o limite do cartão é liberado e o valor é debitado da conta selecionada abaixo."
+                    : "Ao confirmar, apenas o limite do cartão é liberado sem alterar o saldo de nenhuma conta bancária."}
+                </p>
+              </div>
+
+              {selectedPaymentWalletId !== "NONE" && (
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                      Debitar de qual conta bancária?
+                    </label>
+                    <select
+                      value={selectedPaymentWalletId}
+                      onChange={e => setSelectedPaymentWalletId(e.target.value)}
+                      className="w-full bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] rounded-md px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer"
+                    >
+                      {checkingWallets.map(w => (
+                        <option key={w.id} value={w.id}>
+                          {w.bankName || w.title} ({brl(Number(w.saldoAtual ?? 0))})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Prévia do saldo pós-pagamento */}
+                  {selectedBank && (
+                    <div className="rounded-lg border border-slate-200/80 dark:border-white/[0.06] bg-slate-50/70 dark:bg-zinc-950/60 p-3 flex items-center justify-between text-xs">
+                      <div>
+                        <span className="text-[11px] text-slate-500 dark:text-zinc-400 block">Saldo atual ({selectedBank.bankName || selectedBank.title})</span>
+                        <span className="font-semibold text-slate-800 dark:text-zinc-200 tabular-nums">{brl(currentBankBalance)}</span>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <div className="text-right">
+                        <span className="text-[11px] text-slate-500 dark:text-zinc-400 block">Após o pagamento</span>
+                        <span className={`font-semibold tabular-nums ${projectedBalance < 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+                          {brl(projectedBalance)}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={() => setPayInvoiceModalOpen(false)}
+                  className="flex-1 py-2.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 rounded-md font-medium text-xs transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={isPayingInvoice}
+                  onClick={async () => {
+                    if (!cardData) return;
+                    setIsPayingInvoice(true);
+                    try {
+                      await payCardInvoiceAction(
+                        cardData.walletId,
+                        selectedMonth,
+                        selectedYear,
+                        impactoMes,
+                        selectedPaymentWalletId,
+                        paymentDate || undefined,
+                        selectedPaymentWalletId !== "NONE"
+                      );
+                      await loadData();
+                      router.refresh();
+                      setPayInvoiceModalOpen(false);
+                      showAlert("Fatura marcada como paga com sucesso!", { variant: "success" });
+                    } catch (err) {
+                      console.error(err);
+                      showAlert("Erro ao registrar pagamento da fatura.", { variant: "error" });
+                    } finally {
+                      setIsPayingInvoice(false);
+                    }
+                  }}
+                  className="flex-1 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md font-medium text-xs transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                >
+                  {isPayingInvoice ? "Registrando..." : "Confirmar pagamento"}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Modal Simplificado para Conta Corrente (Único para Entradas e Saídas) */}
       {bankMovModalOpen && (

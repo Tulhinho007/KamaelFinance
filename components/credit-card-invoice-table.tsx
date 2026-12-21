@@ -51,6 +51,7 @@ export interface CreditCardInvoiceTableProps {
   onDelete?: (transaction: CreditCardTransaction) => void;
   onDuplicate?: (transaction: CreditCardTransaction) => void;
   onToggleStatus?: (id: string) => void;
+  onViewInstallments?: (transaction: CreditCardTransaction) => void;
   togglingId?: string | null;
   dateColumnHeader?: string;
   isLoading?: boolean;
@@ -217,6 +218,7 @@ export function CreditCardInvoiceTable({
   onDelete,
   onDuplicate,
   onToggleStatus,
+  onViewInstallments,
   togglingId,
   dateColumnHeader = "Data Compra",
   isLoading = false,
@@ -321,34 +323,34 @@ export function CreditCardInvoiceTable({
   };
 
   const containerClasses = [
-    "max-h-[580px] overflow-y-auto overflow-x-auto scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700",
+    "max-h-[580px] overflow-y-auto overflow-x-auto scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-zinc-700",
     className !== undefined
       ? className
-      : "bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm w-full"
+      : "bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] w-full"
   ].join(" ");
 
   return (
     <div className={containerClasses}>
       {/* Barra de Ações Rápidas: Expandir / Recolher Todos */}
       {groupedTransactions.length > 0 && (
-        <div className="flex items-center justify-between px-3.5 py-2 bg-slate-50/80 dark:bg-slate-900/60 border-b border-slate-100 dark:border-slate-800 text-xs select-none">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+        <div className="flex items-center justify-between px-4 py-2 bg-slate-50/70 dark:bg-zinc-950/50 border-b border-slate-100 dark:border-white/[0.06] text-xs select-none">
+          <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
             Extrato diário ({groupedTransactions.length} {groupedTransactions.length === 1 ? "dia" : "dias"})
           </span>
           <button
             type="button"
             onClick={toggleExpandAll}
-            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors cursor-pointer bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-2.5 py-1 rounded-lg shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-700/60"
+            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] px-2.5 py-1 rounded-md hover:bg-slate-50 dark:hover:bg-zinc-800"
           >
             {allExpanded ? (
               <>
                 <ChevronUp className="w-3.5 h-3.5" />
-                <span>Recolher Todos</span>
+                <span>Recolher todos</span>
               </>
             ) : (
               <>
                 <ChevronDown className="w-3.5 h-3.5" />
-                <span>Expandir Todos</span>
+                <span>Expandir todos</span>
               </>
             )}
           </button>
@@ -358,10 +360,10 @@ export function CreditCardInvoiceTable({
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full table-fixed border-collapse text-left">
         {/* Cabeçalho */}
-        <thead className="sticky top-0 z-10 bg-white dark:bg-slate-900 shadow-sm border-b border-slate-200 dark:border-slate-800">
+        <thead className="sticky top-0 z-10 bg-slate-50/90 dark:bg-zinc-950/90 border-b border-slate-100 dark:border-white/[0.06]">
           <tr>
             {hasSelection && (
-              <th className="w-9 px-2 py-2.5 text-center bg-white dark:bg-slate-900">
+              <th className="w-9 px-2 py-2.5 text-center">
                 <input
                   type="checkbox"
                   checked={isAllSelected}
@@ -370,33 +372,33 @@ export function CreditCardInvoiceTable({
                   }}
                   onChange={onToggleSelectAll}
                   aria-label="Selecionar todos os lançamentos"
-                  className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 accent-indigo-600 cursor-pointer"
+                  className="w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
                 />
               </th>
             )}
-            <th className="w-28 text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider py-2.5 px-3 text-left whitespace-nowrap bg-white dark:bg-slate-900">
+            <th className="w-28 text-slate-400 dark:text-zinc-500 text-[11px] font-medium uppercase tracking-wider py-2.5 px-3 text-left whitespace-nowrap">
               {dateColumnHeader}
             </th>
-            <th className="w-[38%] max-w-0 truncate text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 py-2.5 px-3 text-left bg-white dark:bg-slate-900">
+            <th className="w-[38%] max-w-0 truncate text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-zinc-500 py-2.5 px-3 text-left">
               Descrição
             </th>
-            <th className="w-32 truncate text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 py-2.5 px-3 text-left bg-white dark:bg-slate-900">
+            <th className="w-32 truncate text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-zinc-500 py-2.5 px-3 text-left">
               Categoria
             </th>
-            <th className="w-28 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 py-2.5 px-3 bg-white dark:bg-slate-900 whitespace-nowrap">
+            <th className="w-28 text-left text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-zinc-500 py-2.5 px-3 whitespace-nowrap">
               Método
             </th>
-            <th className="w-32 text-right font-semibold whitespace-nowrap text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300 py-2.5 px-3 bg-white dark:bg-slate-900">
+            <th className="w-32 text-right font-medium whitespace-nowrap text-[11px] uppercase tracking-wider text-slate-400 dark:text-zinc-500 py-2.5 px-3">
               Valor
             </th>
-            <th className="w-24 text-right whitespace-nowrap text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 py-2.5 px-3 bg-white dark:bg-slate-900">
+            <th className="w-24 text-right whitespace-nowrap text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-zinc-500 py-2.5 px-3">
               Ações
             </th>
           </tr>
         </thead>
 
         {/* Corpo da Tabela */}
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+        <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
           {isLoading ? (
             <tr>
               <td
@@ -439,24 +441,24 @@ export function CreditCardInvoiceTable({
                   {/* Linha Divisória de Data (Cabeçalho do Dia com Toggle Accordion) */}
                   <tr
                     onClick={() => toggleDay(group.dateKey, groupIndex)}
-                    className="bg-slate-50/90 dark:bg-slate-900/80 border-y border-slate-200/80 dark:border-slate-800 cursor-pointer hover:bg-slate-100/90 dark:hover:bg-slate-800/90 transition-colors select-none group"
+                    className="bg-slate-50/80 dark:bg-zinc-950/60 border-y border-slate-100 dark:border-white/[0.06] cursor-pointer hover:bg-slate-100/80 dark:hover:bg-zinc-800/60 transition-colors select-none group"
                     title={`Clique para ${isExpanded ? "recolher" : "expandir"} os lançamentos deste dia`}
                   >
                     <td colSpan={hasSelection ? 7 : 6} className="px-3 py-2">
                       <div className="flex items-center justify-between">
                         {/* Lado Esquerdo: Ícone Chevron + Data Formatada + Contador */}
                         <div className="flex items-center gap-2">
-                          <span className="p-0.5 rounded text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-colors">
+                          <span className="p-0.5 rounded text-slate-400 group-hover:text-slate-700 dark:group-hover:text-zinc-200 transition-colors">
                             <ChevronDown
                               className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                                !isExpanded ? "-rotate-90 text-slate-400" : "rotate-0 text-indigo-600 dark:text-indigo-400"
+                                !isExpanded ? "-rotate-90 text-slate-400 dark:text-zinc-500" : "rotate-0 text-slate-700 dark:text-zinc-200"
                               }`}
                             />
                           </span>
-                          <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
                             {group.dateLabel}
                           </span>
-                          <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+                          <span className="text-[11px] text-slate-400 dark:text-zinc-500">
                             ({countText})
                           </span>
                         </div>
@@ -464,13 +466,13 @@ export function CreditCardInvoiceTable({
                         {/* Lado Direito: Total Gasto / Recebido no dia */}
                         <div className="flex items-center gap-3">
                           {group.totalIncome > 0 && (
-                            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                            <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                               + {formatBRL(group.totalIncome)}
                             </span>
                           )}
                           {(group.totalExpense > 0 || group.totalIncome === 0) && (
-                            <span className="text-[11px] font-bold text-rose-500 dark:text-rose-400 tabular-nums">
-                              - {formatBRL(group.totalExpense)}
+                            <span className="text-[11px] font-semibold text-slate-700 dark:text-zinc-300 tabular-nums">
+                              {formatBRL(group.totalExpense)}
                             </span>
                           )}
                         </div>
@@ -521,33 +523,33 @@ export function CreditCardInvoiceTable({
                   return (
                     <tr
                       key={tx.id}
-                      className={`border-b border-slate-100 dark:border-slate-800/60 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors ${
-                        isSelected ? "bg-indigo-50/60 dark:bg-indigo-950/20" : ""
+                      className={`border-b border-slate-100 dark:border-white/[0.06] hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors ${
+                        isSelected ? "bg-slate-100/80 dark:bg-zinc-800/60" : ""
                       }`}
                     >
                       {/* Checkbox de Seleção */}
                       {hasSelection && (
-                        <td className="w-9 px-2 py-2 text-center">
+                        <td className="w-9 px-2 py-2.5 text-center">
                           <input
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => onToggleSelect && onToggleSelect(tx.id)}
                             aria-label={`Selecionar ${cleanDesc}`}
-                            className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 accent-indigo-600 cursor-pointer"
+                            className="w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
                           />
                         </td>
                       )}
 
                       {/* 1. DATA (exibição discreta) */}
-                      <td className="w-28 py-2 px-3 text-xs text-slate-500 dark:text-slate-400 text-left whitespace-nowrap tabular-nums">
+                      <td className="w-28 py-2.5 px-3 text-xs text-slate-500 dark:text-zinc-400 text-left whitespace-nowrap tabular-nums">
                         {dateFormatted}
                       </td>
 
                       {/* 2. DESCRIÇÃO + BADGES (limitado para não estourar layout) */}
-                      <td className="w-[38%] max-w-0 py-2 px-3 text-left">
+                      <td className="w-[38%] max-w-0 py-2.5 px-3 text-left">
                         <div className="max-w-full min-w-0">
                           <span
-                            className="block truncate text-xs font-medium text-slate-900 dark:text-white"
+                            className="block truncate text-xs font-medium text-slate-900 dark:text-zinc-100"
                             title={cleanDesc}
                           >
                             {cleanDesc}
@@ -558,22 +560,37 @@ export function CreditCardInvoiceTable({
                             <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
                               {/* Badge de Estorno */}
                               {isEstorno && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                                   Estorno
                                 </span>
                               )}
 
-                              {/* Badge de Parcela */}
+                              {/* Badge de Parcela (clicável para cronograma quando callback disponível) */}
                               {displayInstallment && !isEstorno && (
-                                <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/20 px-1.5 py-0.5 rounded-md whitespace-nowrap">
-                                  Parcela {displayInstallment}
-                                </span>
+                                onViewInstallments ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onViewInstallments(tx);
+                                    }}
+                                    className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/20 hover:bg-amber-100 dark:hover:bg-amber-500/20 px-1.5 py-0.5 rounded-md whitespace-nowrap transition-colors cursor-pointer"
+                                    title="Clique para ver o cronograma completo das parcelas"
+                                  >
+                                    Parcela {displayInstallment}
+                                  </button>
+                                ) : (
+                                  <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/20 px-1.5 py-0.5 rounded-md whitespace-nowrap">
+                                    Parcela {displayInstallment}
+                                  </span>
+                                )
                               )}
 
                               {/* Badge de Mês de Referência */}
                               {refBadge && (
                                 <span
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 whitespace-nowrap"
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.08] whitespace-nowrap"
                                   title={`Mês de Referência: ${refBadge}`}
                                 >
                                   Ref. {refBadge}
@@ -583,11 +600,11 @@ export function CreditCardInvoiceTable({
                               {/* Badge de Repetição */}
                               {isRepeating && !isEstorno && (
                                 <span
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-800 whitespace-nowrap"
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-200/70 dark:border-purple-800/60 whitespace-nowrap"
                                   title="Repete no próximo mês"
                                 >
                                   <Repeat className="w-2.5 h-2.5 text-purple-500" />
-                                  <span>Repete</span>
+                                  <span>Recorrente</span>
                                 </span>
                               )}
                             </div>
@@ -596,9 +613,9 @@ export function CreditCardInvoiceTable({
                       </td>
 
                       {/* 3. CATEGORIA */}
-                      <td className="w-32 py-2 px-3 text-left truncate">
+                      <td className="w-32 py-2.5 px-3 text-left truncate">
                         <span
-                          className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700/60 truncate max-w-full"
+                          className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 truncate max-w-full"
                           title={categoryName}
                         >
                           {categoryName}
@@ -606,37 +623,37 @@ export function CreditCardInvoiceTable({
                       </td>
 
                       {/* 4. MÉTODO DE PAGAMENTO */}
-                      <td className="w-28 py-2 px-3 text-left whitespace-nowrap">
+                      <td className="w-28 py-2.5 px-3 text-left whitespace-nowrap">
                         {renderPaymentMethodBadge(tx.paymentMethod)}
                       </td>
 
                       {/* 5. VALOR */}
-                      <td className="w-32 py-2 px-3 text-right font-semibold whitespace-nowrap">
+                      <td className="w-32 py-2.5 px-3 text-right font-semibold whitespace-nowrap">
                         <span
                           className={`text-xs font-semibold tabular-nums ${
                             isEstorno
-                              ? "text-slate-400 dark:text-slate-500 line-through"
+                              ? "text-emerald-600 dark:text-emerald-400"
                               : tx.type === "INCOME"
-                                ? "text-emerald-600 dark:text-emerald-400 font-bold"
-                                : "text-slate-900 dark:text-slate-100"
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-slate-900 dark:text-zinc-100"
                           }`}
                         >
                           {isEstorno
-                            ? formatBRL(tx.amount)
+                            ? `- ${formatBRL(tx.amount)}`
                             : tx.type === "INCOME"
                               ? `+ ${formatBRL(tx.amount)}`
-                              : `- ${formatBRL(tx.amount)}`}
+                              : formatBRL(tx.amount)}
                         </span>
                       </td>
 
                       {/* 6. AÇÕES */}
-                      <td className="w-24 py-2 px-3 text-right whitespace-nowrap">
+                      <td className="w-24 py-2.5 px-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1">
                           {onDuplicate && (
                             <button
                               type="button"
                               onClick={() => onDuplicate(tx)}
-                              className="p-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                               title="Duplicar para o próximo mês"
                               aria-label="Duplicar lançamento"
                             >
@@ -648,7 +665,7 @@ export function CreditCardInvoiceTable({
                             <button
                               type="button"
                               onClick={() => onEdit(tx)}
-                              className="p-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                               title="Editar"
                               aria-label="Editar"
                             >
@@ -660,7 +677,7 @@ export function CreditCardInvoiceTable({
                             <button
                               type="button"
                               onClick={() => onDelete(tx)}
-                              className="p-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 dark:hover:border-rose-800 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                               title="Excluir"
                               aria-label="Excluir"
                             >
@@ -681,24 +698,24 @@ export function CreditCardInvoiceTable({
     </div>
 
       {/* VISÃO MOBILE: Cards empilhados e compactos */}
-      <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+      <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
         {isLoading ? (
-          <div className="py-12 px-4 text-center text-sm text-slate-400 dark:text-slate-500">
+          <div className="py-12 px-4 text-center text-sm text-slate-400 dark:text-zinc-500">
             <div className="flex flex-col items-center justify-center gap-2">
-              <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+              <div className="w-6 h-6 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin" />
               <p className="text-xs font-medium">Carregando lançamentos...</p>
             </div>
           </div>
         ) : transactions.length === 0 ? (
-          <div className="py-14 px-4 text-center text-sm text-slate-400 dark:text-slate-500">
+          <div className="py-14 px-4 text-center text-sm text-slate-400 dark:text-zinc-500">
             <div className="flex flex-col items-center justify-center gap-2.5 max-w-sm mx-auto">
-              <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 shadow-inner">
+              <div className="w-12 h-12 rounded-xl bg-slate-50 dark:bg-zinc-800/60 border border-slate-100 dark:border-white/[0.08] flex items-center justify-center text-slate-400 dark:text-zinc-500">
                 <Inbox className="w-6 h-6" />
               </div>
-              <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+              <p className="text-sm font-semibold text-slate-700 dark:text-zinc-300">
                 Nenhuma despesa listada
               </p>
-              <p className="text-xs text-slate-400 dark:text-slate-500">
+              <p className="text-xs text-slate-400 dark:text-zinc-500">
                 {emptyMessage}
               </p>
             </div>
@@ -707,14 +724,14 @@ export function CreditCardInvoiceTable({
           groupedTransactions.map((group) => (
             <div key={group.dateKey} className="flex flex-col">
               {/* Header do dia no mobile */}
-              <div className="px-4 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-bold text-slate-700 dark:text-slate-300">{group.dateLabel}</span>
-                <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
+              <div className="px-4 py-2 bg-slate-50/80 dark:bg-zinc-950/60 border-b border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
+                <span className="font-semibold text-slate-700 dark:text-zinc-300">{group.dateLabel}</span>
+                <span className="font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
                   {formatBRL(group.totalExpense || group.totalIncome)}
                 </span>
               </div>
 
-              <div className="divide-y divide-slate-100 dark:divide-slate-800/60">
+              <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                 {group.transactions.map((tx: CreditCardTransaction) => {
                   const isSelected = selectedIds.includes(tx.id);
                   const cleanDesc = (tx.description || "Sem descrição")
@@ -729,7 +746,7 @@ export function CreditCardInvoiceTable({
                     <div
                       key={tx.id}
                       className={`p-4 flex flex-col gap-2.5 transition-colors ${
-                        isSelected ? "bg-indigo-50/50 dark:bg-indigo-950/20" : "hover:bg-slate-50/80 dark:hover:bg-slate-800/30"
+                        isSelected ? "bg-slate-100/80 dark:bg-zinc-800/60" : "hover:bg-slate-50/80 dark:hover:bg-zinc-800/30"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">
@@ -740,29 +757,40 @@ export function CreditCardInvoiceTable({
                               checked={isSelected}
                               onChange={() => onToggleSelect && onToggleSelect(tx.id)}
                               aria-label={`Selecionar ${cleanDesc}`}
-                              className="w-4 h-4 mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 accent-indigo-600 cursor-pointer shrink-0"
+                              className="w-4 h-4 mt-0.5 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer shrink-0"
                             />
                           )}
                           <div className="min-w-0 flex-1">
-                            <p className="font-bold text-slate-900 dark:text-white text-sm leading-snug break-words">
+                            <p className="font-semibold text-slate-900 dark:text-zinc-100 text-sm leading-snug break-words">
                               {cleanDesc}
                             </p>
                             <div className="flex items-center gap-1.5 flex-wrap mt-1 text-xs">
-                              <span className="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                              <span className="bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-600 dark:text-zinc-300">
                                 {catName}
                               </span>
-                              {tx.installmentsCount && tx.installmentsCount > 1 && (
-                                <span className="text-[11px] text-slate-500 font-medium">
-                                  ({tx.currentInstallment || 1}/{tx.installmentsCount})
-                                </span>
+                              {tx.installmentsCount && tx.installmentsCount > 1 && !isEstorno && (
+                                onViewInstallments ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onViewInstallments(tx)}
+                                    className="text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/20 px-1.5 py-0.5 rounded-md cursor-pointer"
+                                  >
+                                    Parcela {tx.currentInstallment || 1}/{tx.installmentsCount}
+                                  </button>
+                                ) : (
+                                  <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-medium">
+                                    ({tx.currentInstallment || 1}/{tx.installmentsCount})
+                                  </span>
+                                )
                               )}
                               {isEstorno && (
-                                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                                   Estorno
                                 </span>
                               )}
-                              {isRepeating && (
-                                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                              {isRepeating && !isEstorno && (
+                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-200/70 dark:border-purple-800/60">
                                   Recorrente
                                 </span>
                               )}
@@ -772,10 +800,10 @@ export function CreditCardInvoiceTable({
 
                         <div className="text-right shrink-0">
                           <span
-                            className={`text-sm font-black tabular-nums block ${
+                            className={`text-sm font-semibold tabular-nums block ${
                               isEstorno
                                 ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-slate-900 dark:text-white"
+                                : "text-slate-900 dark:text-zinc-100"
                             }`}
                           >
                             {isEstorno ? <CurrencyValue value={tx.amount} prefix="- " /> : <CurrencyValue value={tx.amount} />}
@@ -784,15 +812,15 @@ export function CreditCardInvoiceTable({
                       </div>
 
                       {/* Ações no Mobile com touch targets de 44px */}
-                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/60">
+                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
                         {onDuplicate && (
                           <button
                             type="button"
                             onClick={() => onDuplicate(tx)}
-                            className="min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer flex items-center justify-center gap-1.5 text-xs font-semibold"
+                            className="min-h-[40px] px-3 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer flex items-center justify-center gap-1.5 text-xs font-medium"
                             title="Duplicar"
                           >
-                            <CopyPlus className="w-4 h-4" />
+                            <CopyPlus className="w-3.5 h-3.5" />
                             <span>Duplicar</span>
                           </button>
                         )}
@@ -800,10 +828,10 @@ export function CreditCardInvoiceTable({
                           <button
                             type="button"
                             onClick={() => onEdit(tx)}
-                            className="min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer flex items-center justify-center gap-1.5 text-xs font-semibold"
+                            className="min-h-[40px] px-3 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer flex items-center justify-center gap-1.5 text-xs font-medium"
                             title="Editar"
                           >
-                            <Pencil className="w-4 h-4" />
+                            <Pencil className="w-3.5 h-3.5" />
                             <span>Editar</span>
                           </button>
                         )}
@@ -811,10 +839,10 @@ export function CreditCardInvoiceTable({
                           <button
                             type="button"
                             onClick={() => onDelete(tx)}
-                            className="min-h-[44px] px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer flex items-center justify-center gap-1.5 text-xs font-semibold"
+                            className="min-h-[40px] px-3 py-1.5 rounded-md border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer flex items-center justify-center gap-1.5 text-xs font-medium"
                             title="Excluir"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-3.5 h-3.5" />
                             <span>Excluir</span>
                           </button>
                         )}
