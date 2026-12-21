@@ -730,7 +730,8 @@ export async function createRevenueAction(
   competenceDateStr?: string,
   categoryName?: string,
   competenceMonth?: number,
-  competenceYear?: number
+  competenceYear?: number,
+  skipBalanceUpdate: boolean = false
 ) {
   const userId = await getActiveUserId();
   
@@ -808,11 +809,12 @@ export async function createRevenueAction(
       competenceDate,
       competenceMonth: compMonth,
       competenceYear: compYear,
-      source: "MANUAL"
+      source: "MANUAL",
+      ...(skipBalanceUpdate ? { tags: "saldo_ja_considerado" } : {}),
     } as any
   });
 
-  if (effectiveStatus === "COMPLETED" && wallet?.id && Number(amount) > 0) {
+  if (!skipBalanceUpdate && effectiveStatus === "COMPLETED" && wallet?.id && Number(amount) > 0) {
     await prisma.wallet.update({
       where: { id: wallet.id },
       data: { currentBalance: { increment: Number(amount) } } as any
@@ -846,7 +848,10 @@ export async function updateRevenueAction(
   walletId?: string,
   competenceDateStr?: string,
   competenceMonth?: number,
-  competenceYear?: number
+  competenceYear?: number,
+  categoryName?: string,
+  skipBalanceUpdate: boolean = false,
+  status?: string
 ) {
   const parts = dateStr.split("-");
   const date = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
@@ -864,6 +869,19 @@ export async function updateRevenueAction(
     competenceDate = new Date(Date.UTC(compYear, compMonth - 1, Number(compParts[2] || 1)));
   }
 
+  let resolvedCategoryId: string | undefined;
+  if (categoryName && categoryName.trim()) {
+    let dbCategory = await prisma.category.findFirst({
+      where: { name: { equals: categoryName.trim(), mode: "insensitive" } }
+    });
+    if (!dbCategory) {
+      dbCategory = await prisma.category.create({
+        data: { name: categoryName.trim(), color: "#10B981" }
+      });
+    }
+    resolvedCategoryId = dbCategory.id;
+  }
+
   let transaction: any;
 
   await prisma.$transaction(async (tx) => {
@@ -874,6 +892,8 @@ export async function updateRevenueAction(
 
     const oldAmount = Number(existingTx.amount);
     const oldWalletId = existingTx.walletId;
+    const oldStatus = existingTx.status || "COMPLETED";
+    const nextStatus = status || oldStatus;
     const targetWalletId = walletId || oldWalletId;
 
     const dataToUpdate: any = {
@@ -882,10 +902,14 @@ export async function updateRevenueAction(
       date,
       competenceDate,
       competenceMonth: compMonth,
-      competenceYear: compYear
+      competenceYear: compYear,
+      status: nextStatus,
     };
     if (walletId) {
       dataToUpdate.walletId = walletId;
+    }
+    if (resolvedCategoryId) {
+      dataToUpdate.categoryId = resolvedCategoryId;
     }
 
     transaction = await tx.transaction.update({
@@ -897,6 +921,50 @@ export async function updateRevenueAction(
       Boolean((existingTx as any).goalId) ||
       Boolean((existingTx as any).goalContributionId) ||
       existingTx.description.startsWith("Aporte Cofrinho:");
+
+    if (!isCofrinho && !skipBalanceUpdate) {
+      const wasCredited = oldStatus !== "PENDING";
+      const willBeCredited = nextStatus !== "PENDING";
+
+      if (wasCredited && willBeCredited) {
+        if (oldWalletId === targetWalletId && targetWalletId) {
+          const diff = amount - oldAmount;
+          if (diff !== 0) {
+            await tx.wallet.update({
+              where: { id: targetWalletId },
+              data: { currentBalance: { increment: diff } } as any
+            }).catch(() => {});
+          }
+        } else {
+          if (oldWalletId && oldAmount > 0) {
+            await tx.wallet.update({
+              where: { id: oldWalletId },
+              data: { currentBalance: { decrement: oldAmount } } as any
+            }).catch(() => {});
+          }
+          if (targetWalletId && amount > 0) {
+            await tx.wallet.update({
+              where: { id: targetWalletId },
+              data: { currentBalance: { increment: amount } } as any
+            }).catch(() => {});
+          }
+        }
+      } else if (!wasCredited && willBeCredited) {
+        if (targetWalletId && amount > 0) {
+          await tx.wallet.update({
+            where: { id: targetWalletId },
+            data: { currentBalance: { increment: amount } } as any
+          }).catch(() => {});
+        }
+      } else if (wasCredited && !willBeCredited) {
+        if (oldWalletId && oldAmount > 0) {
+          await tx.wallet.update({
+            where: { id: oldWalletId },
+            data: { currentBalance: { decrement: oldAmount } } as any
+          }).catch(() => {});
+        }
+      }
+    }
 
     if (isCofrinho) {
       // 1. Ajusta o saldo da conta se houve alteração de valor ou conta

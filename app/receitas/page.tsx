@@ -98,22 +98,22 @@ const getCategoryName = (desc: string, customCat?: string): string => {
   return "Outros";
 };
 
-const getCategoryBadgeStyle = (cat: string) => {
+const getCategoryDotColor = (cat: string) => {
   switch (cat) {
     case "Salário":
-      return "bg-emerald-50 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-400/40";
+      return "bg-emerald-500";
     case "Investimentos":
-      return "bg-indigo-50 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-400/40";
+      return "bg-indigo-500";
     case "Freelance":
-      return "bg-blue-50 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-400/40";
+      return "bg-blue-500";
     case "Bônus / PLR":
-      return "bg-purple-50 dark:bg-purple-500/20 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-400/40";
+      return "bg-violet-500";
     case "Benefícios / VR":
-      return "bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-400/40";
+      return "bg-amber-500";
     case "Reembolso":
-      return "bg-teal-50 dark:bg-teal-500/20 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-400/40";
+      return "bg-teal-500";
     default:
-      return "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700";
+      return "bg-slate-400 dark:bg-zinc-500";
   }
 };
 
@@ -259,33 +259,33 @@ function RevenueAnalytics({ list }: { list: Revenue[] }) {
               })}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-              <span className="text-[9px] font-semibold text-slate-700 dark:text-slate-400 uppercase tracking-widest">Fontes</span>
-              <span className="text-xs font-black text-slate-900 dark:text-white mt-0.5 font-tnum">{categoriesData.length} cat.</span>
+              <span className="text-[10px] font-medium text-slate-500 dark:text-zinc-400">Fontes</span>
+              <span className="text-xs font-semibold text-slate-900 dark:text-zinc-100 mt-0.5 tabular-nums">{categoriesData.length} cat.</span>
             </div>
           </div>
 
           <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 w-full">
             {slices.map((slice, i) => (
-              <div key={i} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.08] text-xs">
+              <div key={i} className="flex items-center justify-between p-2.5 rounded-md bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.08] text-xs">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: slice.color }} />
-                  <span className="font-bold text-slate-900 dark:text-slate-200 truncate">{slice.name}</span>
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: slice.color }} />
+                  <span className="font-medium text-slate-800 dark:text-zinc-200 truncate">{slice.name}</span>
                 </div>
                 <div className="text-right shrink-0 ml-2">
-                  <span className="font-black text-slate-900 dark:text-zinc-100 font-tnum block"><CurrencyValue value={slice.value} /></span>
-                  <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400">{slice.percentage}%</span>
+                  <span className="font-semibold text-slate-900 dark:text-zinc-100 tabular-nums block"><CurrencyValue value={slice.value} /></span>
+                  <span className="text-[10px] font-medium text-slate-500 dark:text-zinc-400 tabular-nums">{slice.percentage}%</span>
                 </div>
               </div>
             ))}
           </div>
         </div>
       ) : (
-        <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
           <span className="flex items-center gap-1.5 font-medium">
-            <Coins className="w-4 h-4 text-emerald-500" />
-            Fonte Principal: <strong className="text-slate-900 dark:text-white font-bold">{categoriesData[0].name}</strong>
+            <span className={`w-2 h-2 rounded-full ${getCategoryDotColor(categoriesData[0].name)}`} />
+            Fonte principal: <strong className="text-slate-900 dark:text-zinc-100 font-semibold">{categoriesData[0].name}</strong>
           </span>
-          <span className="font-extrabold text-slate-900 dark:text-white font-tnum">
+          <span className="font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
             <CurrencyValue value={categoriesData[0].value} /> (100%)
           </span>
         </div>
@@ -306,6 +306,7 @@ export default function ReceitasPage() {
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [walletFilter, setWalletFilter]     = useState<string>("ALL");
 
+  const [selectionMode, setSelectionMode]   = useState(false);
   const [selectedIds, setSelectedIds]       = useState<string[]>([]);
   const [currentPage, setCurrentPage]       = useState(1);
   const itemsPerPage = 10;
@@ -317,6 +318,7 @@ export default function ReceitasPage() {
   const [formCategory, setFormCategory]           = useState("Salário");
   const [formAmount, setFormAmount]               = useState<string | number>("");
   const [formDate, setFormDate]                   = useState("");
+  const [formStatus, setFormStatus]               = useState<"COMPLETED" | "PENDING">("COMPLETED");
   const [formCompetenceMonth, setFormCompetenceMonth] = useState<number>(selectedMonth);
   const [formCompetenceYear, setFormCompetenceYear]   = useState<number>(selectedYear);
   const [competenceSuggested, setCompetenceSuggested] = useState(false);
@@ -386,6 +388,7 @@ export default function ReceitasPage() {
 
     loadData(active, cacheKey);
     setSelectedIds([]);
+    setSelectionMode(false);
     setCurrentPage(1);
 
     return () => {
@@ -409,23 +412,48 @@ export default function ReceitasPage() {
     return true;
   });
 
+  const bankWallets = wallets.filter(
+    (w) => w.walletType !== "CREDIT_CARD" && (w as any).tipo !== "CREDITO" && !isBenefitWallet(w.walletType)
+  );
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" ||
+    statusFilter !== "ALL" ||
+    categoryFilter !== "ALL" ||
+    walletFilter !== "ALL";
+
+  const clearAllFilters = () => {
+    setSearchQuery("");
+    setStatusFilter("ALL");
+    setCategoryFilter("ALL");
+    setWalletFilter("ALL");
+    setCurrentPage(1);
+  };
+
   // Filtragem por Conta de Destino
   const walletFilteredRevenues = activeRevenues.filter((rev) => {
     return walletFilter === "ALL" ? true : rev.walletId === walletFilter;
   });
 
-  const filteredRevenues = walletFilteredRevenues.filter((rev) => {
-    const matchesSearch = rev.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus =
-      statusFilter === "ALL" ? true :
-      statusFilter === "RECEIVED" ? rev.status !== "PENDING" :
-      rev.status === "PENDING";
-    
-    const catName = getCategoryName(rev.description, rev.category);
-    const matchesCategory = categoryFilter === "ALL" ? true : catName === categoryFilter;
+  const filteredRevenues = walletFilteredRevenues
+    .filter((rev) => {
+      const matchesSearch = rev.description.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesStatus =
+        statusFilter === "ALL" ? true :
+        statusFilter === "RECEIVED" ? rev.status !== "PENDING" :
+        rev.status === "PENDING";
+      
+      const catName = getCategoryName(rev.description, rev.category);
+      const matchesCategory = categoryFilter === "ALL" ? true : catName === categoryFilter;
 
-    return matchesSearch && matchesStatus && matchesCategory;
-  });
+      return matchesSearch && matchesStatus && matchesCategory;
+    })
+    .sort((a, b) => {
+      const aPending = a.status === "PENDING" ? 0 : 1;
+      const bPending = b.status === "PENDING" ? 0 : 1;
+      if (aPending !== bPending) return aPending - bPending;
+      return b.date.localeCompare(a.date);
+    });
 
   const totalPages = Math.ceil(filteredRevenues.length / itemsPerPage) || 1;
   const paginatedRevenues = filteredRevenues.slice(
@@ -487,6 +515,7 @@ export default function ReceitasPage() {
       await loadData();
       showAlert(`${selectedIds.length} receita(s) confirmada(s) e creditada(s) no saldo da conta!`, { variant: "success" });
       setSelectedIds([]);
+      setSelectionMode(false);
     } catch (err) {
       console.error(err);
       await loadData();
@@ -506,6 +535,7 @@ export default function ReceitasPage() {
       await loadData();
       showAlert(`${selectedIds.length} receita(s) excluída(s) com sucesso.`, { variant: "success" });
       setSelectedIds([]);
+      setSelectionMode(false);
     } catch (err) {
       console.error(err);
       showAlert("Erro ao excluir receitas em lote.", { variant: "error" });
@@ -566,6 +596,7 @@ export default function ReceitasPage() {
     setFormDescription("");
     setFormCategory("Salário");
     setFormAmount("");
+    setFormStatus("COMPLETED");
     const defaultDate = `${selectedYear}-${String(selectedMonth).padStart(2, "0")}-05`;
     setFormDate(defaultDate);
     
@@ -596,11 +627,12 @@ export default function ReceitasPage() {
         amountNum,
         finalDate,
         formWalletId || undefined,
-        "COMPLETED",
+        formStatus,
         compDateStr,
         formCategory,
         formCompetenceMonth,
-        formCompetenceYear
+        formCompetenceYear,
+        formStatus === "COMPLETED" ? formSkipDeduction : true
       );
       await loadData();
       setModalType(null);
@@ -616,6 +648,7 @@ export default function ReceitasPage() {
     setFormCategory(getCategoryName(rev.description, rev.category));
     setFormAmount(rev.amount);
     setFormDate(rev.date);
+    setFormStatus(rev.status === "PENDING" ? "PENDING" : "COMPLETED");
     if ((rev as any).competenceMonth && (rev as any).competenceYear) {
       setFormCompetenceYear(Number((rev as any).competenceYear));
       setFormCompetenceMonth(Number((rev as any).competenceMonth));
@@ -655,7 +688,10 @@ export default function ReceitasPage() {
         formWalletId || undefined,
         compDateStr,
         formCompetenceMonth,
-        formCompetenceYear
+        formCompetenceYear,
+        formCategory,
+        formSkipDeduction,
+        formStatus
       );
       await loadData();
       setModalType(null);
@@ -764,14 +800,45 @@ export default function ReceitasPage() {
             className="w-full sm:w-auto px-3 py-2 text-xs font-medium bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 cursor-pointer"
           >
             <option value="ALL">Todas as contas</option>
-            {wallets.map(w => (
+            {bankWallets.map(w => (
               <option key={w.id} value={w.id}>{w.bankName || w.title}</option>
             ))}
           </select>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="px-2.5 py-2 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors cursor-pointer text-left sm:text-center"
+            >
+              Limpar filtros
+            </button>
+          )}
         </div>
 
         {/* Botão Exportar CSV & Botão Nova Receita */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
+          {filteredRevenues.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (selectionMode) {
+                  setSelectionMode(false);
+                  setSelectedIds([]);
+                } else {
+                  setSelectionMode(true);
+                }
+              }}
+              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer border ${
+                selectionMode
+                  ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-50 dark:text-zinc-950 dark:border-zinc-50"
+                  : "bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 border-slate-200 dark:border-white/[0.1] text-slate-700 dark:text-zinc-200"
+              }`}
+            >
+              <span>{selectionMode ? "Cancelar seleção" : "Selecionar várias"}</span>
+            </button>
+          )}
+
           <button
             onClick={() => exportRevenuesCSV(filteredRevenues, selectedMonth, selectedYear)}
             className="flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200 dark:border-white/[0.1] text-slate-700 dark:text-zinc-200 px-3 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer"
@@ -792,7 +859,7 @@ export default function ReceitasPage() {
 
       </div>
 
-      {/* ── 5. PAINEL DE AÇÕES EM LOTE (BULK ACTIONS BAR) ──────────────────────── */}
+      {/* ── 5. PAINEL DE AÇÕES EM LOTE (ÚNICA BARRA LIMPA) ──────────────────────── */}
       {selectedIds.length > 0 && (
         <div className="bg-zinc-900 dark:bg-zinc-800 border border-zinc-800 dark:border-white/[0.1] text-white p-3.5 rounded-lg flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 duration-150">
           <span className="text-xs font-medium flex items-center gap-2">
@@ -816,7 +883,10 @@ export default function ReceitasPage() {
               Excluir selecionados
             </button>
             <button
-              onClick={() => setSelectedIds([])}
+              onClick={() => {
+                setSelectedIds([]);
+                setSelectionMode(false);
+              }}
               className="text-zinc-400 hover:text-white p-1 ml-auto sm:ml-2 cursor-pointer"
               title="Cancelar seleção"
             >
@@ -828,38 +898,40 @@ export default function ReceitasPage() {
 
       {/* ── 6. TABELA DE RECEITAS (DESKTOP) & LISTA DE CARDS (MOBILE) ────────── */}
       <section className="p-4 sm:p-5 flex flex-col gap-4 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg">
-        {/* 1. Visão Desktop/Tablet Médio: Tabela Tradicional */}
+        {/* 1. Visão Desktop/Tablet Médio: Tabela Limpa */}
         <div className="hidden md:block overflow-x-auto w-full max-w-full">
           <table className="w-full text-xs">
             <thead>
               <tr className="text-left text-slate-400 dark:text-zinc-500 font-medium text-[11px] uppercase tracking-wider border-b border-slate-200 dark:border-white/[0.06]">
-                <th className="px-3 py-3 w-10 text-center">
-                  <input
-                    type="checkbox"
-                    checked={selectedIds.length > 0 && selectedIds.length === filteredRevenues.length}
-                    onChange={(e) => handleSelectAll(e.target.checked)}
-                    className="rounded border-slate-300 dark:border-slate-700 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                  />
-                </th>
+                {selectionMode && (
+                  <th className="px-3 py-3 w-10 text-center">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.length > 0 && selectedIds.length === filteredRevenues.length}
+                      onChange={(e) => handleSelectAll(e.target.checked)}
+                      className="rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
+                    />
+                  </th>
+                )}
+                <th className="px-3 py-3 w-28 text-center">Status</th>
                 <th className="px-3 sm:px-4 py-3">Descrição</th>
                 <th className="hidden sm:table-cell px-4 py-3">Categoria</th>
-                <th className="hidden md:table-cell px-4 py-3">Conta de Destino</th>
-                <th className="px-3 sm:px-4 py-3 text-right">DATA PREVISTA</th>
+                <th className="hidden md:table-cell px-4 py-3">Conta de destino</th>
+                <th className="px-3 sm:px-4 py-3 text-right">Data prevista</th>
                 <th className="px-3 sm:px-4 py-3 text-right">Valor</th>
-                <th className="px-2 sm:px-4 py-3 text-center">Status</th>
                 <th className="px-2 sm:px-4 py-3 text-center whitespace-nowrap">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-emerald-600 dark:text-emerald-400 font-bold animate-pulse text-xs uppercase tracking-wider">
-                    Carregando receitas do banco...
+                  <td colSpan={selectionMode ? 8 : 7} className="px-4 py-10 text-center text-slate-500 dark:text-zinc-400 font-medium animate-pulse text-xs">
+                    Carregando receitas...
                   </td>
                 </tr>
               ) : paginatedRevenues.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400 font-medium">
+                  <td colSpan={selectionMode ? 8 : 7} className="px-4 py-10 text-center text-slate-500 dark:text-zinc-400 text-xs">
                     Nenhuma receita registrada com os filtros ativos.
                   </td>
                 </tr>
@@ -868,57 +940,76 @@ export default function ReceitasPage() {
                   const isReceived = rev.status !== "PENDING";
                   const isSelected = selectedIds.includes(rev.id);
                   const catName = getCategoryName(rev.description, rev.category);
+                  const accountLabel =
+                    rev.account ||
+                    (wallets.find(w => w.id === rev.walletId)?.bankName || wallets.find(w => w.id === rev.walletId)?.title) ||
+                    (bankWallets[0]?.bankName || bankWallets[0]?.title) ||
+                    "Conta bancária";
 
                   return (
                     <tr
                       key={rev.id}
-                      className={`transition-colors border-b border-slate-100 dark:border-slate-800/60 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 ${
-                        isSelected ? "bg-indigo-50/50 dark:bg-indigo-900/30" :
-                        isReceived ? "bg-emerald-50/30 dark:bg-emerald-500/10" : ""
+                      className={`transition-colors hover:bg-slate-50/80 dark:hover:bg-zinc-800/40 ${
+                        isSelected ? "bg-slate-100/70 dark:bg-zinc-800/50" : ""
                       }`}
                     >
-                      <td className="px-3 py-3.5 text-center">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => handleSelectOne(rev.id)}
-                          className="rounded border-slate-300 dark:border-slate-700 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                        />
+                      {selectionMode && (
+                        <td className="px-3 py-3 text-center">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => handleSelectOne(rev.id)}
+                            className="rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
+                          />
+                        </td>
+                      )}
+
+                      <td className="px-3 py-3 text-center whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(rev.id)}
+                          className={`inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                            isReceived
+                              ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/30 hover:opacity-80"
+                              : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-dashed border-slate-300 dark:border-zinc-700 hover:border-slate-400 dark:hover:border-zinc-500"
+                          }`}
+                          title={isReceived ? "Recebido — clique para voltar para pendente" : "A receber — clique para confirmar recebimento"}
+                        >
+                          {isReceived ? (
+                            <>
+                              <Check className="w-3 h-3" />
+                              <span>Recebido</span>
+                            </>
+                          ) : (
+                            <span>Receber</span>
+                          )}
+                        </button>
                       </td>
 
-                      <td className="px-3 sm:px-4 py-3.5 font-bold text-slate-900 dark:text-white">
+                      <td className="px-3 sm:px-4 py-3 font-medium text-slate-900 dark:text-zinc-100">
                         <div>{rev.description}</div>
-                        <div className="sm:hidden text-[10px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5 mt-0.5">
-                          <span className="font-semibold text-purple-600 dark:text-purple-400">{catName}</span>
-                          <span>•</span>
-                          <span>{rev.account || (wallets.find(w => w.id === rev.walletId)?.bankName || wallets.find(w => w.id === rev.walletId)?.title) || "Santander"}</span>
-                        </div>
                       </td>
 
-                      <td className="hidden sm:table-cell px-4 py-3.5">
-                        <span className={`text-[10px] font-black px-2.5 py-1 rounded-md uppercase tracking-wider ${getCategoryBadgeStyle(catName)}`}>
-                          {catName}
+                      <td className="hidden sm:table-cell px-4 py-3">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-zinc-300">
+                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${getCategoryDotColor(catName)}`} />
+                          <span>{catName}</span>
                         </span>
                       </td>
 
-                      <td className="hidden md:table-cell px-4 py-3.5 text-slate-700 dark:text-slate-200 font-semibold">
+                      <td className="hidden md:table-cell px-4 py-3 text-slate-600 dark:text-zinc-300">
                         <div className="flex items-center gap-1.5">
-                          <Wallet className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                          <span>
-                            {rev.account ||
-                              (wallets.find(w => w.id === rev.walletId)?.bankName || wallets.find(w => w.id === rev.walletId)?.title) ||
-                              (wallets.find(w => w.walletType !== "CREDIT_CARD" && (w as any).tipo !== "CREDITO")?.bankName ||
-                               wallets.find(w => w.walletType !== "CREDIT_CARD" && (w as any).tipo !== "CREDITO")?.title) ||
-                              "Conta Bancária"}
-                          </span>
+                          <Wallet className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 shrink-0" />
+                          <span>{accountLabel}</span>
                         </div>
                       </td>
 
-                      <td className="px-4 py-3.5 text-right font-semibold text-slate-700 dark:text-slate-200">
+                      <td className="px-4 py-3 text-right text-slate-600 dark:text-zinc-300 tabular-nums">
                         <div>{rev.date.split("-").reverse().join("/")}</div>
                         {rev.competenceDate && (
-                          <span className="inline-block mt-0.5 text-[9px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-1.5 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
-                            Ref: {(() => {
+                          <span className="block text-[10px] text-slate-400 dark:text-zinc-500">
+                            Ref:{" "}
+                            {(() => {
                               const parts = rev.competenceDate.split("-");
                               const monthShorts = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
                               return `${monthShorts[Number(parts[1]) - 1]}/${parts[0]}`;
@@ -927,40 +1018,12 @@ export default function ReceitasPage() {
                         )}
                       </td>
 
-                      <td className={`px-4 py-3.5 text-right font-extrabold font-tnum tabular-nums text-sm ${isReceived ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-slate-100"}`}>
+                      <td className={`px-4 py-3 text-right font-semibold tabular-nums text-sm ${isReceived ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-zinc-100"}`}>
                         <CurrencyValue value={rev.amount} />
                       </td>
 
-                      <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                        {isReceived ? (
-                          <button
-                            onClick={() => handleToggleStatus(rev.id)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30 shadow-2xs hover:opacity-80 transition-all cursor-pointer"
-                            title="Status: RECEBIDO. Clique para reabrir como pendente"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                            <span>RECEBIDO</span>
-                          </button>
-                        ) : (
-                          <div className="inline-flex items-center gap-2">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-500/30">
-                              <Clock className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-                              PENDENTE
-                            </span>
-                            <button
-                              onClick={() => handleToggleStatus(rev.id)}
-                              className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-[11px] px-3 py-1.5 rounded-xl shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
-                              title="Clique para confirmar o recebimento e creditar no saldo bancário"
-                            >
-                              <Check className="w-3.5 h-3.5 stroke-[3]" />
-                              <span>Confirmar</span>
-                            </button>
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1.5">
+                      <td className="px-4 py-3 text-center whitespace-nowrap">
+                        <div className="flex items-center justify-center gap-1">
                           <button
                             onClick={async () => {
                               try {
@@ -972,21 +1035,21 @@ export default function ReceitasPage() {
                                 showAlert("Erro ao duplicar receita.", { variant: "error" });
                               }
                             }}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                            title="Duplicar para o Mês Seguinte"
+                            className="p-1.5 rounded-md text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                            title="Duplicar para o mês seguinte"
                           >
                             <CopyPlus className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => openEditModal(rev)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-md text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                             title="Editar"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => openDeleteModal(rev)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-md text-slate-400 dark:text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
                             title="Excluir"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1002,13 +1065,13 @@ export default function ReceitasPage() {
         </div>
 
         {/* 2. Visão Mobile (Celulares): Lista de Cards Empilhados */}
-        <div className="md:hidden space-y-3">
+        <div className="md:hidden space-y-2.5">
           {loading ? (
-            <div className="py-8 text-center text-emerald-600 dark:text-emerald-400 font-bold animate-pulse text-xs">
-              Carregando receitas do banco...
+            <div className="py-8 text-center text-slate-500 dark:text-zinc-400 font-medium animate-pulse text-xs">
+              Carregando receitas...
             </div>
           ) : paginatedRevenues.length === 0 ? (
-            <div className="py-8 text-center text-slate-500 dark:text-slate-400 text-xs">
+            <div className="py-8 text-center text-slate-500 dark:text-zinc-400 text-xs">
               Nenhuma receita registrada com os filtros ativos.
             </div>
           ) : (
@@ -1016,68 +1079,93 @@ export default function ReceitasPage() {
               const isReceived = rev.status !== "PENDING";
               const isSelected = selectedIds.includes(rev.id);
               const catName = getCategoryName(rev.description, rev.category);
+              const accountLabel =
+                rev.account ||
+                (wallets.find(w => w.id === rev.walletId)?.bankName || wallets.find(w => w.id === rev.walletId)?.title) ||
+                "Conta";
 
               return (
                 <div
                   key={rev.id}
-                  className={`bg-white dark:bg-zinc-900/70 p-4 rounded-2xl border shadow-sm space-y-3 transition-all ${
-                    isSelected ? "border-indigo-500 bg-indigo-50/20 dark:bg-indigo-950/30" :
-                    isReceived ? "border-emerald-200/80 dark:border-emerald-900/50" : "border-slate-200 dark:border-slate-800"
+                  className={`bg-white dark:bg-zinc-900/70 p-4 rounded-lg border space-y-3 transition-colors ${
+                    isSelected
+                      ? "border-zinc-900 dark:border-zinc-200"
+                      : "border-slate-200 dark:border-white/[0.08]"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5 min-w-0">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => handleSelectOne(rev.id)}
-                        className="rounded border-slate-300 dark:border-slate-700 text-emerald-600 focus:ring-emerald-500 cursor-pointer mt-0.5"
-                      />
+                      {selectionMode && (
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleSelectOne(rev.id)}
+                          className="rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer mt-1"
+                        />
+                      )}
                       <div className="min-w-0">
-                        <h4 className="font-bold text-slate-900 dark:text-white text-sm truncate">
+                        <h4 className="font-semibold text-slate-900 dark:text-zinc-100 text-sm truncate">
                           {rev.description}
                         </h4>
-                        <span className="text-[11px] text-slate-400 block mt-0.5">
-                          Prevista para: {rev.date.split("-").reverse().join("/")}
-                        </span>
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 flex-wrap">
+                          <span className="tabular-nums">{rev.date.split("-").reverse().join("/")}</span>
+                          <span>•</span>
+                          <span>{accountLabel}</span>
+                        </div>
                       </div>
                     </div>
 
-                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0 ${getCategoryBadgeStyle(catName)}`}>
-                      {catName}
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-zinc-300 shrink-0">
+                      <span className={`w-1.5 h-1.5 rounded-full ${getCategoryDotColor(catName)}`} />
+                      <span>{catName}</span>
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/[0.06]">
-                    <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Valor</span>
-                      <span className={`text-base font-black tabular-nums ${isReceived ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-white"}`}>
-                        <CurrencyValue value={rev.amount} prefix="+ " />
-                      </span>
-                    </div>
+                  <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-white/[0.06] gap-2">
+                    <span className={`text-base font-semibold tabular-nums ${isReceived ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-zinc-100"}`}>
+                      <CurrencyValue value={rev.amount} prefix="+ " />
+                    </span>
 
-                    <div className="flex items-center gap-1.5">
-                      {!isReceived ? (
-                        <button
-                          onClick={() => handleToggleStatus(rev.id)}
-                          className="min-h-[38px] px-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Recebido</span>
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => handleToggleStatus(rev.id)}
-                          className="min-h-[38px] px-2.5 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-300/80 text-xs font-bold rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Recebido</span>
-                        </button>
-                      )}
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus(rev.id)}
+                        className={`min-h-[34px] px-3 rounded-full text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer ${
+                          isReceived
+                            ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/30"
+                            : "bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 border border-dashed border-slate-300 dark:border-zinc-700"
+                        }`}
+                      >
+                        {isReceived ? (
+                          <>
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Recebido</span>
+                          </>
+                        ) : (
+                          <span>Receber</span>
+                        )}
+                      </button>
+
+                      <button
+                        onClick={async () => {
+                          try {
+                            const res = await duplicateRevenueToNextMonthAction(rev.id);
+                            await loadData();
+                            showAlert(`Receita "${rev.description}" duplicada para ${res.newMonthLabel} com sucesso!`, { variant: "success" });
+                          } catch (err) {
+                            console.error(err);
+                            showAlert("Erro ao duplicar receita.", { variant: "error" });
+                          }
+                        }}
+                        className="min-w-[34px] min-h-[34px] flex items-center justify-center p-1.5 text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md transition-colors cursor-pointer"
+                        title="Duplicar para o mês seguinte"
+                      >
+                        <CopyPlus className="w-3.5 h-3.5" />
+                      </button>
 
                       <button
                         onClick={() => openEditModal(rev)}
-                        className="min-w-[38px] min-h-[38px] flex items-center justify-center p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-xl transition-colors cursor-pointer"
+                        className="min-w-[34px] min-h-[34px] flex items-center justify-center p-1.5 text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md transition-colors cursor-pointer"
                         title="Editar"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -1085,7 +1173,7 @@ export default function ReceitasPage() {
 
                       <button
                         onClick={() => openDeleteModal(rev)}
-                        className="min-w-[38px] min-h-[38px] flex items-center justify-center p-2 text-slate-400 hover:text-rose-600 rounded-xl transition-colors cursor-pointer"
+                        className="min-w-[34px] min-h-[34px] flex items-center justify-center p-1.5 text-slate-400 dark:text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-md transition-colors cursor-pointer"
                         title="Excluir"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1100,28 +1188,28 @@ export default function ReceitasPage() {
 
         {/* CONTROLES DE PAGINAÇÃO */}
         {filteredRevenues.length > 0 && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-600 dark:text-slate-400">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-white/[0.08] text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
             <div>
-              Mostrando <span className="font-bold text-slate-900 dark:text-white">{((currentPage - 1) * itemsPerPage) + 1}</span> até{" "}
-              <span className="font-bold text-slate-900 dark:text-white">{Math.min(currentPage * itemsPerPage, filteredRevenues.length)}</span> de{" "}
-              <span className="font-bold text-slate-900 dark:text-white">{filteredRevenues.length}</span> lançamentos
+              Mostrando <span className="font-semibold text-slate-900 dark:text-zinc-100">{((currentPage - 1) * itemsPerPage) + 1}</span> até{" "}
+              <span className="font-semibold text-slate-900 dark:text-zinc-100">{Math.min(currentPage * itemsPerPage, filteredRevenues.length)}</span> de{" "}
+              <span className="font-semibold text-slate-900 dark:text-zinc-100">{filteredRevenues.length}</span> lançamentos
             </div>
 
             <div className="flex items-center gap-1.5">
               <button
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                className="p-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="px-3 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-zinc-800 cursor-pointer font-medium transition-colors"
               >
                 Anterior
               </button>
-              <span className="px-2 font-bold text-slate-900 dark:text-white">
+              <span className="px-2 font-medium text-slate-900 dark:text-zinc-100">
                 {currentPage} de {Math.max(1, Math.ceil(filteredRevenues.length / itemsPerPage))}
               </span>
               <button
                 disabled={currentPage >= Math.ceil(filteredRevenues.length / itemsPerPage)}
                 onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredRevenues.length / itemsPerPage), p + 1))}
-                className="p-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="px-3 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-zinc-800 cursor-pointer font-medium transition-colors"
               >
                 Próximo
               </button>
@@ -1129,37 +1217,6 @@ export default function ReceitasPage() {
           </div>
         )}
       </section>
-
-      {/* ── 7. BARRA FLUTUANTE DE AÇÕES EM LOTE ──────────────────────────────── */}
-      {selectedIds.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#111625]/95 backdrop-blur-md border border-slate-700/80 shadow-2xl rounded-2xl px-5 py-3 flex items-center gap-4 text-white animate-in slide-in-from-bottom-5">
-          <span className="text-xs font-bold text-slate-300">
-            <strong className="text-emerald-400 font-extrabold">{selectedIds.length}</strong> selecionado{selectedIds.length > 1 ? "s" : ""}
-          </span>
-          <div className="h-4 w-px bg-slate-700" />
-          <button
-            onClick={handleBulkMarkAsReceived}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-md shadow-emerald-600/30 transition-all hover:scale-[1.02] cursor-pointer"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            Marcar todos como Recebidos
-          </button>
-          <button
-            onClick={handleBulkDelete}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 font-bold text-xs transition-colors cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            Excluir selecionados
-          </button>
-          <button
-            onClick={() => setSelectedIds([])}
-            className="p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer ml-1"
-            title="Cancelar seleção"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
 
       {/* ── MODAIS ────────────────────────────────────────────────────────────── */}
       {modalType && (
@@ -1322,22 +1379,55 @@ export default function ReceitasPage() {
                   </select>
                 </div>
 
-                {/* Checkbox Opção 'Saldo já considerado' */}
-                <div className="flex items-start gap-2.5 p-3 rounded-lg bg-slate-50/80 dark:bg-zinc-950/50 border border-slate-200/80 dark:border-white/[0.06]">
-                  <input
-                    type="checkbox"
-                    id="formSkipDeduction"
-                    checked={formSkipDeduction}
-                    onChange={(e) => setFormSkipDeduction(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
-                  />
-                  <label htmlFor="formSkipDeduction" className="text-xs text-slate-700 dark:text-zinc-300 cursor-pointer select-none">
-                    <strong className="block text-slate-900 dark:text-zinc-100 font-medium mb-0.5">Saldo já considerado (não alterar saldo)</strong>
-                    <span className="text-[11px] text-slate-400 dark:text-zinc-500 leading-snug block">
-                      Registra apenas no histórico do mês sem somar novamente ao saldo da conta.
-                    </span>
+                {/* Status do Recebimento */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                    Status do recebimento
                   </label>
+                  <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.08] rounded-md">
+                    <button
+                      type="button"
+                      onClick={() => setFormStatus("COMPLETED")}
+                      className={`py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer ${
+                        formStatus === "COMPLETED"
+                          ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                          : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100"
+                      }`}
+                    >
+                      Já recebido
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormStatus("PENDING")}
+                      className={`py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer ${
+                        formStatus === "PENDING"
+                          ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                          : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100"
+                      }`}
+                    >
+                      A receber (pendente)
+                    </button>
+                  </div>
                 </div>
+
+                {/* Checkbox Opção 'Saldo já considerado' */}
+                {formStatus === "COMPLETED" && (
+                  <div className="flex items-start gap-2.5 p-3 rounded-lg bg-slate-50/80 dark:bg-zinc-950/50 border border-slate-200/80 dark:border-white/[0.06]">
+                    <input
+                      type="checkbox"
+                      id="formSkipDeduction"
+                      checked={formSkipDeduction}
+                      onChange={(e) => setFormSkipDeduction(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
+                    />
+                    <label htmlFor="formSkipDeduction" className="text-xs text-slate-700 dark:text-zinc-300 cursor-pointer select-none">
+                      <strong className="block text-slate-900 dark:text-zinc-100 font-medium mb-0.5">Saldo já considerado (não alterar saldo)</strong>
+                      <span className="text-[11px] text-slate-400 dark:text-zinc-500 leading-snug block">
+                        Registra apenas no histórico do mês sem somar novamente ao saldo da conta.
+                      </span>
+                    </label>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-end gap-2 pt-1">
                   <button
