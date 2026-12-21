@@ -1240,4 +1240,206 @@ export async function stopImpersonationAction(): Promise<ImpersonationResult> {
   }
 }
 
+/**
+ * LGPD — Portabilidade / Acesso: exporta todos os dados pessoais e financeiros
+ * estritamente pertencentes ao usuário autenticado (sem hash de senha).
+ */
+export async function exportMyPersonalDataAction(): Promise<{
+  success: boolean;
+  filename?: string;
+  json?: string;
+  error?: string;
+}> {
+  try {
+    const currentUser = await getCurrentUserAction();
+    if (!currentUser) {
+      return { success: false, error: "Sessão inválida ou expirada." };
+    }
+
+    const userId = currentUser.id;
+    const db = prisma as any;
+
+    const [
+      userProfile,
+      wallets,
+      transactions,
+      goals,
+      investments,
+      variableAssets,
+      cryptoAssets,
+      otherInvestments,
+      subscriptions,
+      eventProjects,
+      recurringCommitments,
+      categoryBudgets,
+      financialNotes,
+    ] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          role: true,
+          status: true,
+          createdAt: true,
+        },
+      }),
+      prisma.wallet.findMany({
+        where: { userId },
+        orderBy: { title: "asc" },
+      }),
+      prisma.transaction.findMany({
+        where: { wallet: { userId }, deletedAt: null },
+        include: { category: { select: { name: true } } },
+        orderBy: { date: "desc" },
+      }),
+      prisma.goal.findMany({
+        where: { userId },
+        include: { history: true },
+      }),
+      db.investment?.findMany ? db.investment.findMany({ where: { userId } }).catch(() => []) : [],
+      db.variableAsset?.findMany
+        ? db.variableAsset.findMany({ where: { userId }, include: { transactions: true } }).catch(() => [])
+        : [],
+      db.cryptoAsset?.findMany
+        ? db.cryptoAsset.findMany({ where: { userId }, include: { transactions: true } }).catch(() => [])
+        : [],
+      db.otherInvestment?.findMany ? db.otherInvestment.findMany({ where: { userId } }).catch(() => []) : [],
+      db.subscription?.findMany
+        ? db.subscription.findMany({ where: { userId }, include: { payments: true } }).catch(() => [])
+        : [],
+      db.eventProject?.findMany
+        ? db.eventProject.findMany({ where: { userId }, include: { items: true } }).catch(() => [])
+        : [],
+      db.recurringCommitment?.findMany
+        ? db.recurringCommitment.findMany({ where: { userId } }).catch(() => [])
+        : [],
+      db.categoryBudget?.findMany ? db.categoryBudget.findMany({ where: { userId } }).catch(() => []) : [],
+      db.financialNote?.findMany ? db.financialNote.findMany({ where: { userId } }).catch(() => []) : [],
+    ]);
+
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      platform: "Kamael Finance",
+      lgpdNotice: "Exportação completa dos dados pessoais e financeiros vinculados à sua conta.",
+      profile: userProfile,
+      wallets,
+      transactions,
+      goals,
+      investments,
+      variableAssets,
+      cryptoAssets,
+      otherInvestments,
+      subscriptions,
+      eventProjects,
+      recurringCommitments,
+      categoryBudgets,
+      financialNotes,
+    };
+
+    const todayStr = new Date().toISOString().split("T")[0];
+    return {
+      success: true,
+      filename: `kamael-finance-meus-dados-${todayStr}.json`,
+      json: JSON.stringify(payload, null, 2),
+    };
+  } catch (error) {
+    console.error("Erro ao exportar dados LGPD:", error);
+    return { success: false, error: "Não foi possível gerar a exportação dos seus dados." };
+  }
+}
+
+/**
+ * LGPD — Direito à eliminação: exclui permanentemente a própria conta e todos os
+ * registros financeiros vinculados mediante confirmação de senha.
+ * Contas MASTER não podem se autoexcluir para evitar perda de administração do sistema.
+ */
+export async function deleteMyAccountAction(password: string): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  try {
+    const currentUser = await getCurrentUserAction();
+    if (!currentUser) {
+      return { success: false, error: "Sessão inválida ou expirada." };
+    }
+
+    if (currentUser.impersonatedBy) {
+      return {
+        success: false,
+        error: "Encerre o gerenciamento da conta antes de executar ações de exclusão.",
+      };
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: currentUser.id },
+      select: { id: true, role: true, password: true },
+    });
+
+    if (!user) {
+      return { success: false, error: "Conta não encontrada." };
+    }
+
+    if (user.role === "MASTER") {
+      return {
+        success: false,
+        error: "Contas Administrador Master não podem ser autoexcluídas por segurança.",
+      };
+    }
+
+    const pwd = (password || "").trim();
+    if (!pwd || !user.password || !verifyPassword(pwd, user.password).valid) {
+      return { success: false, error: "Senha incorreta. Confirme sua senha atual para continuar." };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const userWallets = await tx.wallet.findMany({
+        where: { userId: user.id },
+        select: { id: true },
+      });
+      const walletIds = userWallets.map((w) => w.id);
+
+      await tx.goalHistory.deleteMany({
+        where: { goal: { userId: user.id } },
+      });
+
+      await tx.transaction.deleteMany({
+        where: {
+          OR: [
+            { userId: user.id },
+            ...(walletIds.length > 0 ? [{ walletId: { in: walletIds } }] : []),
+          ],
+        },
+      });
+
+      await tx.goal.deleteMany({
+        where: { userId: user.id },
+      });
+
+      await tx.wallet.deleteMany({
+        where: { userId: user.id },
+      });
+
+      await tx.auditLog.deleteMany({
+        where: { userId: user.id },
+      });
+
+      await tx.user.delete({
+        where: { id: user.id },
+      });
+    });
+
+    const cookieStore = await cookies();
+    cookieStore.delete(COOKIE_NAME);
+
+    return { success: true };
+  } catch (error) {
+    console.error("Erro ao excluir própria conta (LGPD):", error);
+    return { success: false, error: "Não foi possível excluir a conta no momento. Tente novamente." };
+  }
+}
+
+
 

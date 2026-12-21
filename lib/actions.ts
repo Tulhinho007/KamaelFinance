@@ -511,12 +511,13 @@ export async function getSalaryCycleSummary(month: number, year: number) {
 }
 
 export async function toggleTransactionStatusAction(id: string) {
-  // Busca sem select para evitar conflito de tipos no Prisma Client
-  const transaction = await prisma.transaction.findUnique({
-    where: { id }
+  const userId = await requireActiveUserId();
+  // Garante isolamento multi-tenant: transação precisa pertencer a uma carteira do usuário logado
+  const transaction = await prisma.transaction.findFirst({
+    where: { id, wallet: { userId } }
   });
 
-  if (!transaction) throw new Error("Transação não encontrada");
+  if (!transaction) throw new Error("Transação não encontrada ou não autorizada.");
 
   // Inverte o status: PENDING → COMPLETED ou COMPLETED → PENDING
   const currentStatus = transaction.status ?? "COMPLETED";
@@ -733,7 +734,7 @@ export async function createRevenueAction(
   competenceYear?: number,
   skipBalanceUpdate: boolean = false
 ) {
-  const userId = await getActiveUserId();
+  const userId = await requireActiveUserId();
   
   let wallet = null;
   if (walletId) {
@@ -853,8 +854,14 @@ export async function updateRevenueAction(
   skipBalanceUpdate: boolean = false,
   status?: string
 ) {
+  const userId = await requireActiveUserId();
   const parts = dateStr.split("-");
   const date = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+
+  if (walletId) {
+    const ownedWallet = await prisma.wallet.findFirst({ where: { id: walletId, userId }, select: { id: true } });
+    if (!ownedWallet) throw new Error("Conta bancária não encontrada ou não autorizada.");
+  }
 
   let competenceDate: Date = date;
   let compMonth: number = competenceMonth || (date.getUTCMonth() + 1);
@@ -885,10 +892,10 @@ export async function updateRevenueAction(
   let transaction: any;
 
   await prisma.$transaction(async (tx) => {
-    const existingTx = await tx.transaction.findUnique({
-      where: { id }
+    const existingTx = await tx.transaction.findFirst({
+      where: { id, wallet: { userId } }
     });
-    if (!existingTx) throw new Error("Receita não encontrada.");
+    if (!existingTx) throw new Error("Receita não encontrada ou não autorizada.");
 
     const oldAmount = Number(existingTx.amount);
     const oldWalletId = existingTx.walletId;
@@ -1048,9 +1055,10 @@ export async function updateRevenueAction(
 }
 
 export async function deleteRevenueAction(id: string) {
+  const userId = await requireActiveUserId();
   await prisma.$transaction(async (tx) => {
-    const transaction = await tx.transaction.findUnique({
-      where: { id }
+    const transaction = await tx.transaction.findFirst({
+      where: { id, wallet: { userId } }
     });
 
     if (!transaction) return;
@@ -1396,8 +1404,14 @@ export async function updateGoalAction(
   tipo?: "VISUAL" | "COFRINHO",
   isRealSaving?: boolean
 ) {
-  const currentGoal = await prisma.goal.findUnique({ where: { id } });
-  const isCompleted = currentGoal ? Number(currentGoal.acumulado) >= objetivo : false;
+  const userId = await requireActiveUserId();
+  const currentGoal = await prisma.goal.findFirst({ where: { id, userId } });
+  if (!currentGoal) throw new Error("Meta não encontrada ou não autorizada.");
+  if (walletId) {
+    const ownedWallet = await prisma.wallet.findFirst({ where: { id: walletId, userId }, select: { id: true } });
+    if (!ownedWallet) throw new Error("Conta bancária vinculada não autorizada.");
+  }
+  const isCompleted = Number(currentGoal.acumulado) >= objetivo;
   const resolvedTipo = tipo || (currentGoal as any)?.tipo || "VISUAL";
   const resolvedIsReal = isRealSaving !== undefined ? isRealSaving : (resolvedTipo === "COFRINHO" || !!(currentGoal as any)?.isRealSaving);
 
@@ -1406,6 +1420,7 @@ export async function updateGoalAction(
     if (currentGoal && currentGoal.title !== title) {
       await tx.transaction.updateMany({
         where: {
+          wallet: { userId },
           OR: [
             { goalId: id } as any,
             { description: `Aporte Cofrinho: ${currentGoal.title}`, source: "COFRINHO" }
@@ -1421,6 +1436,7 @@ export async function updateGoalAction(
     if (currentGoal && walletId && currentGoal.walletId !== walletId) {
       const linkedTxs = await tx.transaction.findMany({
         where: {
+          wallet: { userId },
           OR: [
             { goalId: id } as any,
             { description: `Aporte Cofrinho: ${title}`, source: "COFRINHO" }
@@ -1473,11 +1489,12 @@ export async function updateGoalAction(
 }
 
 export async function deleteGoalAction(id: string) {
+  const userId = await requireActiveUserId();
   const affectedWalletIds: string[] = [];
 
   await prisma.$transaction(async (tx) => {
-    const goal = await tx.goal.findUnique({
-      where: { id },
+    const goal = await tx.goal.findFirst({
+      where: { id, userId },
       include: { history: true }
     });
 
@@ -1494,6 +1511,7 @@ export async function deleteGoalAction(id: string) {
 
     const linkedTxs = await tx.transaction.findMany({
       where: {
+        wallet: { userId },
         OR: [
           { goalId: id } as any,
           ...(historyTxIds.length > 0 ? [{ id: { in: historyTxIds } }] : []),
@@ -1560,6 +1578,10 @@ export async function deleteGoalAction(id: string) {
 }
 
 export async function toggleGoalStatusAction(goalId: string, status: "ACTIVE" | "COMPLETED") {
+  const userId = await requireActiveUserId();
+  const existing = await prisma.goal.findFirst({ where: { id: goalId, userId }, select: { id: true } });
+  if (!existing) throw new Error("Meta não encontrada ou não autorizada.");
+
   const isCompleted = status === "COMPLETED";
   await prisma.goal.update({
     where: { id: goalId },
@@ -1728,15 +1750,21 @@ export async function addAporteAction(
     if (typeof arg5 === "string" && /^\d{4}-\d{2}-\d{2}/.test(arg5)) dateStr = arg5;
   }
 
-  const goal = await prisma.goal.findUnique({
-    where: { id: goalId }
+  const userId = await requireActiveUserId();
+  const goal = await prisma.goal.findFirst({
+    where: { id: goalId, userId }
   });
 
-  if (!goal) throw new Error("Meta não encontrada.");
+  if (!goal) throw new Error("Meta não encontrada ou não autorizada.");
 
   const isCofrinho = (goal as any).tipo === "COFRINHO" || !!(goal as any).isRealSaving;
   const resolvedWalletId = walletId || goal.walletId || undefined;
   const shouldMoveBalance = moveRealBalance !== false && (isCofrinho || !!resolvedWalletId);
+
+  if (resolvedWalletId) {
+    const ownedWallet = await prisma.wallet.findFirst({ where: { id: resolvedWalletId, userId }, select: { id: true } });
+    if (!ownedWallet) throw new Error("Conta bancária vinculada não autorizada.");
+  }
 
   if (isCofrinho && !resolvedWalletId) {
     throw new Error("Conta bancária vinculada é obrigatória para o Cofrinho.");
@@ -1830,12 +1858,17 @@ export async function addAporteAction(
 }
 
 export async function updateAporteAction(historyId: string, amount: number, dateStr?: string, walletId?: string) {
+  const userId = await requireActiveUserId();
+  if (walletId) {
+    const ownedWallet = await prisma.wallet.findFirst({ where: { id: walletId, userId }, select: { id: true } });
+    if (!ownedWallet) throw new Error("Conta bancária não autorizada.");
+  }
   let targetWalletId: string | null = null;
   let oldWalletId: string | null = null;
 
   await prisma.$transaction(async (tx) => {
-    const existingHistory = await tx.goalHistory.findUnique({
-      where: { id: historyId },
+    const existingHistory = await tx.goalHistory.findFirst({
+      where: { id: historyId, goal: { userId } },
       include: { goal: true }
     });
 
@@ -1874,6 +1907,7 @@ export async function updateAporteAction(historyId: string, amount: number, date
     if (!linkedTx) {
       linkedTx = await tx.transaction.findFirst({
         where: {
+          wallet: { userId },
           OR: [
             { goalContributionId: historyId } as any,
             ...(existingHistory.goal ? [{
@@ -2021,11 +2055,12 @@ export async function updateAporteAction(historyId: string, amount: number, date
 }
 
 export async function deleteAporteAction(historyId: string) {
+  const userId = await requireActiveUserId();
   let targetWalletId: string | null = null;
 
   await prisma.$transaction(async (tx) => {
-    const existingHistory = await tx.goalHistory.findUnique({
-      where: { id: historyId },
+    const existingHistory = await tx.goalHistory.findFirst({
+      where: { id: historyId, goal: { userId } },
       include: { goal: true }
     });
 
@@ -2046,6 +2081,7 @@ export async function deleteAporteAction(historyId: string) {
     if (!linkedTx) {
       linkedTx = await tx.transaction.findFirst({
         where: {
+          wallet: { userId },
           OR: [
             { goalContributionId: historyId } as any,
             ...(existingHistory.goal ? [{
@@ -3396,22 +3432,26 @@ export async function getAllWalletsSimple() {
 }
 
 export async function saveCardLimit(walletId: string, limit: number) {
-  await prisma.wallet.update({
-    where: { id: walletId },
+  const userId = await requireActiveUserId();
+  const res = await prisma.wallet.updateMany({
+    where: { id: walletId, userId },
     data: { creditLimit: limit }
   });
+  if (res.count === 0) throw new Error("Cartão não encontrado ou não autorizado.");
   revalidatePath("/cartoes");
   revalidatePath("/despesas");
 }
 
 export async function saveCardDates(walletId: string, diaFechamento: number, diaVencimento: number) {
-  await prisma.wallet.update({
-    where: { id: walletId },
+  const userId = await requireActiveUserId();
+  const res = await prisma.wallet.updateMany({
+    where: { id: walletId, userId },
     data: {
       diaFechamento: Number(diaFechamento) || 1,
       vencimento: Number(diaVencimento) || 10,
     } as any,
   });
+  if (res.count === 0) throw new Error("Cartão não encontrado ou não autorizado.");
   revalidatePath("/cartoes");
   revalidatePath("/despesas");
   revalidatePath(`/cartoes/${walletId}`);
@@ -4443,9 +4483,10 @@ export async function cleanFutureRecurringProjectionsAction() {
 }
 
 export async function markBatchTransactionsPaidAction(ids: string[]) {
+  const userId = await requireActiveUserId();
   if (!ids || ids.length === 0) return { success: true };
   await prisma.transaction.updateMany({
-    where: { id: { in: ids } },
+    where: { id: { in: ids }, wallet: { userId } },
     data: { status: "COMPLETED" }
   });
   revalidatePath("/cartoes");
@@ -4455,9 +4496,10 @@ export async function markBatchTransactionsPaidAction(ids: string[]) {
 }
 
 export async function unmarkBatchTransactionsPaidAction(ids: string[]) {
+  const userId = await requireActiveUserId();
   if (!ids || ids.length === 0) return { success: true };
   await prisma.transaction.updateMany({
-    where: { id: { in: ids } },
+    where: { id: { in: ids }, wallet: { userId } },
     data: { status: "PENDING" }
   });
   revalidatePath("/cartoes");
@@ -8951,6 +8993,7 @@ export async function getAllCategoriesAction() {
 }
 
 export async function createCategoryAction(name: string, color?: string) {
+  await requireActiveUserId();
   const finalColor = color || getCategoryColor(name);
   const created = await prisma.category.create({
     data: {
@@ -8963,6 +9006,7 @@ export async function createCategoryAction(name: string, color?: string) {
 }
 
 export async function updateCategoryAction(id: string, name: string, color?: string) {
+  await requireActiveUserId();
   const finalColor = color || getCategoryColor(name);
   try {
     const updated = await prisma.category.update({
@@ -8977,6 +9021,7 @@ export async function updateCategoryAction(id: string, name: string, color?: str
 }
 
 export async function deleteCategoryAction(id: string) {
+  await requireActiveUserId();
   try {
     await prisma.category.delete({
       where: { id },

@@ -301,7 +301,12 @@ export function Sidebar() {
           {theme === "dark" ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
         </button>
         <button
-          onClick={() => logoutAction()}
+          onClick={() => {
+            try {
+              sessionStorage.clear();
+            } catch {}
+            logoutAction();
+          }}
           title="Encerrar Sessão (Sair)"
           className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-all cursor-pointer flex-shrink-0"
         >

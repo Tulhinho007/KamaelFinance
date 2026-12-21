@@ -393,6 +393,17 @@ export async function undoSubscriptionPaymentAction(
   month: number,
   year: number
 ) {
+  const userId = await getActiveUserId();
+  if (!userId) throw new Error("Não autorizado: Sessão de usuário inválida.");
+
+  const sub = await db.subscription.findFirst({
+    where: { id: subscriptionId, userId },
+    select: { id: true },
+  });
+  if (!sub) {
+    throw new Error("Assinatura não encontrada ou não pertence ao usuário.");
+  }
+
   const payment = await db.subscriptionPayment.findUnique({
     where: {
       subscriptionId_month_year: {
@@ -406,8 +417,8 @@ export async function undoSubscriptionPaymentAction(
   if (payment) {
     if (payment.paymentTransactionId) {
       try {
-        await prisma.transaction.delete({
-          where: { id: payment.paymentTransactionId }
+        await prisma.transaction.deleteMany({
+          where: { id: payment.paymentTransactionId, wallet: { userId } }
         });
       } catch (e) {
         console.error("Transação associada já havia sido removida:", e);

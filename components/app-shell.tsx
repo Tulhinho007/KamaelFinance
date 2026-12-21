@@ -10,9 +10,14 @@ import { CommandPalette } from "@/components/command-palette";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAuthPage = pathname === "/login" || pathname === "/cadastro";
+  const isLegalPage = pathname === "/privacidade" || pathname === "/termos";
 
   if (isAuthPage) {
     return <main className="w-full min-h-screen bg-[#09090b] text-zinc-100 auth-dark-surface">{children}</main>;
+  }
+
+  if (isLegalPage) {
+    return <main className="w-full min-h-screen bg-[#f8fafc] text-slate-900 dark:bg-[#09090b] dark:text-zinc-100">{children}</main>;
   }
 
   return (

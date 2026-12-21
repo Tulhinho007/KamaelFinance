@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import {
   User,
   Settings,
@@ -58,6 +59,8 @@ import {
   getRecentSecurityEventsAction,
   getMasterRecoveryKeyStatusAction,
   setMasterRecoveryKeyAction,
+  exportMyPersonalDataAction,
+  deleteMyAccountAction,
   type SecurityEventItem,
 } from "@/lib/auth-actions";
 
@@ -455,10 +458,81 @@ export default function ConfiguracoesPage() {
 
     setLoggingOut(true);
     try {
+      try {
+        sessionStorage.clear();
+      } catch {}
       await logoutAction();
     } catch (err) {
       console.error(err);
       setLoggingOut(false);
+    }
+  };
+
+  // LGPD: Exportar meus dados + Exclusão definitiva da própria conta
+  const [lgpdExporting, setLgpdExporting] = useState(false);
+  const [showDeleteAccountForm, setShowDeleteAccountForm] = useState(false);
+  const [deleteAccountPass, setDeleteAccountPass] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState("");
+
+  const handleExportLgpdData = async () => {
+    setLgpdExporting(true);
+    try {
+      const res = await exportMyPersonalDataAction();
+      if (!res.success || !res.json) {
+        showAlert(res.error || "Não foi possível exportar seus dados.", { variant: "error" });
+        return;
+      }
+      const blob = new Blob([res.json], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = res.filename || "kamael-finance-meus-dados.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showAlert("Seus dados foram exportados com sucesso.", { variant: "success" });
+    } catch {
+      showAlert("Erro ao exportar dados.", { variant: "error" });
+    } finally {
+      setLgpdExporting(false);
+    }
+  };
+
+  const handleDeleteOwnAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDeleteAccountError("");
+    if (!deleteAccountPass.trim()) {
+      setDeleteAccountError("Informe sua senha atual para confirmar.");
+      return;
+    }
+
+    const confirmed = await showConfirm(
+      "Esta ação é irreversível: sua conta e todos os seus dados financeiros serão apagados permanentemente.",
+      {
+        title: "Excluir conta permanentemente",
+        variant: "danger",
+        confirmText: "Sim, excluir tudo",
+      }
+    );
+    if (!confirmed) return;
+
+    setDeletingAccount(true);
+    try {
+      const res = await deleteMyAccountAction(deleteAccountPass);
+      if (!res.success) {
+        setDeleteAccountError(res.error || "Não foi possível excluir a conta.");
+        return;
+      }
+      try {
+        sessionStorage.clear();
+      } catch {}
+      window.location.href = "/login";
+    } catch {
+      setDeleteAccountError("Erro inesperado ao excluir conta.");
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -1364,6 +1438,102 @@ export default function ConfiguracoesPage() {
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>{revokeFeedback}</span>
                   </div>
+                )}
+              </div>
+
+              {/* CARD 3.5: PRIVACIDADE E DADOS PESSOAIS (LGPD) */}
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-slate-700 dark:text-zinc-300" />
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                        Privacidade e seus dados (LGPD)
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                      Baixe uma cópia completa dos seus registros ou solicite a exclusão definitiva da sua conta.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-zinc-400 shrink-0">
+                    <Link
+                      href="/privacidade"
+                      className="underline underline-offset-2 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
+                    >
+                      Privacidade
+                    </Link>
+                    <span>·</span>
+                    <Link
+                      href="/termos"
+                      className="underline underline-offset-2 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
+                    >
+                      Termos
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={handleExportLgpdData}
+                    disabled={lgpdExporting}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{lgpdExporting ? "Exportando..." : "Exportar meus dados (JSON)"}</span>
+                  </button>
+
+                  {!isMasterAccount && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowDeleteAccountForm((v) => !v);
+                        setDeleteAccountError("");
+                        setDeleteAccountPass("");
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{showDeleteAccountForm ? "Cancelar exclusão" : "Excluir minha conta"}</span>
+                    </button>
+                  )}
+                </div>
+
+                {!isMasterAccount && showDeleteAccountForm && (
+                  <form
+                    onSubmit={handleDeleteOwnAccount}
+                    className="p-4 rounded-lg bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-500/30 space-y-3"
+                  >
+                    <p className="text-xs text-rose-700 dark:text-rose-300 leading-relaxed">
+                      Ao confirmar, sua conta e <strong>todos os seus lançamentos, cartões, metas e investimentos</strong>{" "}
+                      serão apagados permanentemente, sem possibilidade de recuperação.
+                    </p>
+
+                    {deleteAccountError && (
+                      <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                        {deleteAccountError}
+                      </p>
+                    )}
+
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="password"
+                        required
+                        value={deleteAccountPass}
+                        onChange={(e) => setDeleteAccountPass(e.target.value)}
+                        placeholder="Digite sua senha atual para confirmar"
+                        className="flex-1 rounded-md bg-white dark:bg-zinc-950 border border-rose-200 dark:border-rose-500/40 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-rose-500"
+                      />
+                      <button
+                        type="submit"
+                        disabled={deletingAccount || !deleteAccountPass.trim()}
+                        className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                      >
+                        {deletingAccount ? "Excluindo..." : "Confirmar exclusão"}
+                      </button>
+                    </div>
+                  </form>
                 )}
               </div>
 

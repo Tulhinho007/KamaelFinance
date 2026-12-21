@@ -48,6 +48,7 @@ function RegisterFormContent() {
   const [powSolution, setPowSolution] = useState<PowSolution | null>(null);
   const [powResetKey, setPowResetKey] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedLgpd, setAcceptedLgpd] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [pendingMessage, setPendingMessage] = useState("");
@@ -108,6 +109,11 @@ function RegisterFormContent() {
     }
     if (password !== confirmPassword) {
       setErrorMessage("As senhas informadas não coincidem.");
+      return;
+    }
+
+    if (!acceptedLgpd) {
+      setErrorMessage("Para criar sua conta, concorde com os Termos de Uso e a Política de Privacidade.");
       return;
     }
 
@@ -443,6 +449,36 @@ function RegisterFormContent() {
                   )}
                 </div>
 
+                {/* Aceite LGPD / Termos de Uso */}
+                <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={acceptedLgpd}
+                    onChange={(e) => setAcceptedLgpd(e.target.checked)}
+                    required
+                    className="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer shrink-0"
+                  />
+                  <span className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed">
+                    Li e concordo com os{" "}
+                    <Link
+                      href="/termos"
+                      target="_blank"
+                      className="font-medium text-slate-900 dark:text-zinc-100 underline underline-offset-2"
+                    >
+                      Termos de Uso
+                    </Link>{" "}
+                    e a{" "}
+                    <Link
+                      href="/privacidade"
+                      target="_blank"
+                      className="font-medium text-slate-900 dark:text-zinc-100 underline underline-offset-2"
+                    >
+                      Política de Privacidade (LGPD)
+                    </Link>
+                    .
+                  </span>
+                </label>
+
                 {/* Proteção Anti-Bot 100% Nativa (Proof-of-Work SHA-256 invisível) */}
                 <NativeBotShield
                   onSolved={(sol) => setPowSolution(sol)}
@@ -452,7 +488,7 @@ function RegisterFormContent() {
                 {/* Botão Registrar */}
                 <button
                   type="submit"
-                  disabled={isLoading || !powSolution}
+                  disabled={isLoading || !powSolution || !acceptedLgpd}
                   className="w-full mt-2 py-2.5 px-4 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? (
@@ -523,6 +559,15 @@ function RegisterFormContent() {
           <div className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-zinc-500">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             <span>Acesso protegido e criptografado</span>
+          </div>
+          <div className="flex items-center gap-3 text-[11px] text-slate-400 dark:text-zinc-500">
+            <Link href="/privacidade" className="hover:text-slate-700 dark:hover:text-zinc-300 underline underline-offset-2">
+              Privacidade (LGPD)
+            </Link>
+            <span>·</span>
+            <Link href="/termos" className="hover:text-slate-700 dark:hover:text-zinc-300 underline underline-offset-2">
+              Termos de Uso
+            </Link>
           </div>
           <p className="text-center text-[11px] text-slate-400 dark:text-zinc-500">
             © {new Date().getFullYear()} Kamael Finance. Todos os direitos reservados.

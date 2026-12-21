@@ -37,7 +37,7 @@ export async function PUT(
   } catch (error: any) {
     console.error("Erro na rota PUT /api/credit-cards/transactions/[id]:", error);
     return NextResponse.json(
-      { error: error?.message || "Erro interno do servidor" },
+      { error: "Não foi possível atualizar o lançamento. Tente novamente." },
       { status: 500 }
     );
   }

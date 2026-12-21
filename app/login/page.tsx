@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Loader2, KeyRound, CheckCircle2, X, ShieldAlert, Sun, Moon } from "lucide-react";
@@ -21,6 +21,13 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  // Limpa caches locais de sessão anterior ao abrir a tela de login (evita flash de dados entre contas no mesmo navegador)
+  useEffect(() => {
+    try {
+      sessionStorage.clear();
+    } catch {}
+  }, []);
 
   // Modal de Recuperação de Senha
   const [showForgotModal, setShowForgotModal] = useState(false);
@@ -360,6 +367,15 @@ export default function LoginPage() {
           <div className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-zinc-500">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             <span>Acesso protegido e criptografado</span>
+          </div>
+          <div className="flex items-center gap-3 text-[11px] text-slate-400 dark:text-zinc-500">
+            <Link href="/privacidade" className="hover:text-slate-700 dark:hover:text-zinc-300 underline underline-offset-2">
+              Privacidade (LGPD)
+            </Link>
+            <span>·</span>
+            <Link href="/termos" className="hover:text-slate-700 dark:hover:text-zinc-300 underline underline-offset-2">
+              Termos de Uso
+            </Link>
           </div>
           <p className="text-center text-[11px] text-slate-400 dark:text-zinc-500">
             © {new Date().getFullYear()} Kamael Finance. Todos os direitos reservados.

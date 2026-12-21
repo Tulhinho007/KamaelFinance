@@ -7,7 +7,7 @@ import { extractCategoryAndNotes, detectCategory } from "./planning-utils";
 
 const db = prisma as any;
 
-import { getActiveUserId } from "@/lib/actions";
+import { getActiveUserId, requireActiveUserId } from "@/lib/actions";
 
 export async function getEventProjects() {
   const userId = await getActiveUserId();
@@ -60,7 +60,7 @@ export async function createEventProjectAction(data: {
   notes?: string;
   checklist?: any;
 }) {
-  const userId = await getActiveUserId();
+  const userId = await requireActiveUserId();
 
   const project = await db.eventProject.create({
     data: {
@@ -91,6 +91,10 @@ export async function updateEventProjectAction(
     checklist?: any;
   }
 ) {
+  const userId = await requireActiveUserId();
+  const existing = await db.eventProject.findFirst({ where: { id, userId }, select: { id: true } });
+  if (!existing) throw new Error("Projeto não encontrado ou não autorizado.");
+
   const updateData: any = {};
   if (data.title !== undefined) updateData.title = data.title;
   if (data.dateStr !== undefined) updateData.dateStr = data.dateStr;
@@ -110,6 +114,10 @@ export async function updateEventProjectAction(
 }
 
 export async function updateEventProjectChecklistAction(id: string, checklist: any[]) {
+  const userId = await requireActiveUserId();
+  const existing = await db.eventProject.findFirst({ where: { id, userId }, select: { id: true } });
+  if (!existing) throw new Error("Projeto não encontrado ou não autorizado.");
+
   const updated = await db.eventProject.update({
     where: { id },
     data: { checklist } as any,
@@ -120,8 +128,9 @@ export async function updateEventProjectChecklistAction(id: string, checklist: a
 }
 
 export async function toggleEventProjectStatusAction(id: string) {
-  const project = await db.eventProject.findUnique({ where: { id } });
-  if (!project) throw new Error("Projeto não encontrado.");
+  const userId = await requireActiveUserId();
+  const project = await db.eventProject.findFirst({ where: { id, userId } });
+  if (!project) throw new Error("Projeto não encontrado ou não autorizado.");
 
   const isCompleted = project.status === "COMPLETED" || project.status === "Concluído";
   const newStatus = isCompleted ? "Em Planejamento" : "COMPLETED";
@@ -136,9 +145,11 @@ export async function toggleEventProjectStatusAction(id: string) {
 }
 
 export async function deleteEventProjectAction(id: string) {
-  await db.eventProject.delete({
-    where: { id },
+  const userId = await requireActiveUserId();
+  const res = await db.eventProject.deleteMany({
+    where: { id, userId },
   });
+  if (res.count === 0) throw new Error("Projeto não encontrado ou não autorizado.");
 
   revalidatePath("/planejamento");
 }
@@ -155,6 +166,10 @@ export async function createEventItemAction(
     category?: string;
   }
 ) {
+  const userId = await requireActiveUserId();
+  const project = await db.eventProject.findFirst({ where: { id: projectId, userId }, select: { id: true } });
+  if (!project) throw new Error("Projeto não encontrado ou não autorizado.");
+
   const isPaid = data.isPaid || false;
   const paidVal = isPaid ? (data.paidAmount ?? data.maxAmount) : (data.paidAmount ?? 0);
   let finalNotes = (data.notes || "").trim();
@@ -190,8 +205,9 @@ export async function updateEventItemAction(
     category?: string;
   }
 ) {
-  const item = await db.eventItem.findUnique({ where: { id } });
-  if (!item) throw new Error("Item não encontrado");
+  const userId = await requireActiveUserId();
+  const item = await db.eventItem.findFirst({ where: { id, project: { userId } } });
+  if (!item) throw new Error("Item não encontrado ou não autorizado.");
 
   const updateData: any = {};
   if (data.description !== undefined) updateData.description = data.description;
@@ -244,6 +260,10 @@ export async function updateEventItemAction(
 }
 
 export async function deleteEventItemAction(id: string) {
+  const userId = await requireActiveUserId();
+  const existing = await db.eventItem.findFirst({ where: { id, project: { userId } }, select: { id: true } });
+  if (!existing) throw new Error("Item não encontrado ou não autorizado.");
+
   await db.eventItem.delete({
     where: { id }
   });
@@ -252,12 +272,13 @@ export async function deleteEventItemAction(id: string) {
 }
 
 export async function toggleItemPaidAction(id: string) {
-  const current = await db.eventItem.findUnique({
-    where: { id },
+  const userId = await requireActiveUserId();
+  const current = await db.eventItem.findFirst({
+    where: { id, project: { userId } },
     select: { isPaid: true, maxAmount: true, paidAmount: true }
   });
 
-  if (!current) throw new Error("Item não encontrado");
+  if (!current) throw new Error("Item não encontrado ou não autorizado.");
 
   const nextPaidState = !current.isPaid;
   const updateData: any = { isPaid: nextPaidState };

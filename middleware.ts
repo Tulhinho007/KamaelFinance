@@ -146,6 +146,8 @@ export async function middleware(request: NextRequest) {
   const isPublicRoute =
     pathname === "/login" ||
     pathname === "/cadastro" ||
+    pathname === "/privacidade" ||
+    pathname === "/termos" ||
     pathname === "/manifest.json" ||
     pathname === "/sw.js" ||
     pathname === "/icon.svg" ||
