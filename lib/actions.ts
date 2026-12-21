@@ -8919,15 +8919,37 @@ export async function deleteCategoryAction(id: string) {
   }
 }
 
-export async function exportTransactionsCSVAction() {
+function getExportDateRange(period: "month" | "year" | "all" = "all") {
+  const now = new Date();
+  if (period === "month") {
+    const start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+    const label = now.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    return { start, end, label: label.charAt(0).toUpperCase() + label.slice(1) };
+  }
+  if (period === "year") {
+    const start = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
+    const end = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
+    return { start, end, label: `Ano de ${now.getFullYear()}` };
+  }
+  return { start: null, end: null, label: "Todo o histórico" };
+}
+
+export async function exportTransactionsCSVAction(period: "month" | "year" | "all" = "all") {
   const userId = await requireActiveUserId();
+  const { start, end } = getExportDateRange(period);
+
   const transactions = await prisma.transaction.findMany({
-    where: { deletedAt: null, wallet: { userId } },
+    where: {
+      deletedAt: null,
+      wallet: { userId },
+      ...(start && end ? { date: { gte: start, lte: end } } : {}),
+    },
     include: { wallet: true, category: true },
     orderBy: { date: "desc" },
   });
 
-  const header = "ID,Data,Descricao,Tipo,Valor,Categoria,Conta_Cartao,Fonte\n";
+  const header = "\uFEFFID,Data,Descricao,Tipo,Valor,Categoria,Conta_Cartao,Fonte\n";
   const rows = transactions.map((t) => {
     const dateStr = t.date.toISOString().split("T")[0];
     const desc = `"${t.description.replace(/"/g, '""')}"`;
@@ -8940,6 +8962,152 @@ export async function exportTransactionsCSVAction() {
   });
 
   return header + rows.join("\n");
+}
+
+export async function getFinancialReportDataAction(period: "month" | "year" | "all" = "month") {
+  const userId = await requireActiveUserId();
+  const { start, end, label } = getExportDateRange(period);
+
+  const [user, wallets, transactions] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { name: true, email: true },
+    }),
+    prisma.wallet.findMany({
+      where: { userId },
+      select: {
+        id: true,
+        title: true,
+        walletType: true,
+        currentBalance: true,
+        initialBalance: true,
+        creditLimit: true,
+      },
+      orderBy: { title: "asc" },
+    }),
+    prisma.transaction.findMany({
+      where: {
+        deletedAt: null,
+        wallet: { userId },
+        ...(start && end ? { date: { gte: start, lte: end } } : {}),
+      },
+      include: { wallet: true, category: true },
+      orderBy: { date: "desc" },
+    }),
+  ]);
+
+  let totalIncome = 0;
+  let totalExpense = 0;
+
+  const items = transactions.map((t) => {
+    const amount = Number(t.amount);
+    if (t.type === "INCOME") totalIncome += amount;
+    else totalExpense += amount;
+
+    return {
+      id: t.id,
+      date: t.date.toISOString().split("T")[0],
+      description: t.description,
+      type: t.type,
+      amount,
+      category: t.category?.name || "Sem categoria",
+      wallet: t.wallet?.title || "Conta",
+      status: t.status,
+    };
+  });
+
+  const accounts = wallets
+    .filter((w) => w.walletType !== "CREDIT_CARD")
+    .map((w) => ({
+      title: w.title,
+      balance: Number(w.currentBalance ?? w.initialBalance ?? 0),
+    }));
+
+  const consolidatedBalance = accounts.reduce((acc, a) => acc + a.balance, 0);
+
+  return {
+    generatedAt: new Date().toISOString(),
+    periodLabel: label,
+    userName: user?.name || "Usuário",
+    userEmail: user?.email || "",
+    summary: {
+      totalIncome,
+      totalExpense,
+      netPeriod: totalIncome - totalExpense,
+      consolidatedBalance,
+      count: items.length,
+    },
+    accounts,
+    items,
+  };
+}
+
+export async function exportFullBackupJSONAction() {
+  const userId = await requireActiveUserId();
+
+  const [user, wallets, categories, transactions, goals, anotacoes] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, email: true, role: true, createdAt: true },
+    }),
+    prisma.wallet.findMany({
+      where: { userId },
+      orderBy: { title: "asc" },
+    }),
+    prisma.category.findMany({
+      orderBy: { name: "asc" },
+    }),
+    prisma.transaction.findMany({
+      where: { deletedAt: null, wallet: { userId } },
+      orderBy: { date: "desc" },
+    }),
+    prisma.goal.findMany({
+      where: { userId },
+      include: { history: true },
+    }),
+    prisma.anotacao.findMany({
+      where: { userId },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
+
+  const payload = {
+    app: "Kamael Finance",
+    exportedAt: new Date().toISOString(),
+    version: "1.0",
+    user,
+    counts: {
+      wallets: wallets.length,
+      categories: categories.length,
+      transactions: transactions.length,
+      goals: goals.length,
+      notes: anotacoes.length,
+    },
+    wallets: wallets.map((w) => ({
+      ...w,
+      initialBalance: Number(w.initialBalance),
+      currentBalance: w.currentBalance !== null ? Number(w.currentBalance) : null,
+      creditLimit: w.creditLimit !== null ? Number(w.creditLimit) : null,
+    })),
+    categories: categories.map((c) => ({
+      ...c,
+      budget: c.budget !== null ? Number(c.budget) : null,
+      defaultMaxAmount: c.defaultMaxAmount !== null ? Number(c.defaultMaxAmount) : null,
+    })),
+    transactions: transactions.map((t) => ({
+      ...t,
+      amount: Number(t.amount),
+    })),
+    goals: goals.map((g) => ({
+      ...g,
+      acumulado: Number(g.acumulado),
+      objetivo: Number(g.objetivo),
+      history: g.history.map((h) => ({ ...h, amount: Number(h.amount) })),
+    })),
+    notes: anotacoes,
+  };
+
+  return JSON.stringify(payload, null, 2);
 }
 
 export async function getUserProfile() {

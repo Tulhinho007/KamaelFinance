@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   User,
-  Shield,
   Settings,
   Tag,
   Download,
@@ -13,30 +12,40 @@ import {
   Sun,
   Eye,
   EyeOff,
-  Calendar,
   Plus,
   Trash2,
   Edit2,
   FileSpreadsheet,
   FileText,
+  FileJson,
   Save,
   X,
-  Sparkles
+  Camera,
+  Image as ImageIcon,
+  Check,
+  AlertTriangle,
+  Search,
+  LogOut,
+  RotateCcw,
+  Command,
+  Loader2,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-context";
+import { usePrivacyMode } from "@/components/privacy-context";
 import { useModal } from "@/components/ui/custom-dialog-provider";
+import { openCommandPalette } from "@/components/command-palette";
 import {
   getAllCategoriesAction,
   createCategoryAction,
   updateCategoryAction,
   deleteCategoryAction,
   exportTransactionsCSVAction,
+  getFinancialReportDataAction,
+  exportFullBackupJSONAction,
   getUserProfile,
-  updateUserProfile
+  updateUserProfile,
 } from "@/lib/actions";
-
-import { changeCurrentUserPasswordAction } from "@/lib/auth-actions";
-import { Camera, Image as ImageIcon, Check, AlertTriangle } from "lucide-react";
+import { changeCurrentUserPasswordAction, logoutAction } from "@/lib/auth-actions";
 
 type CategoryItem = {
   id: string;
@@ -44,23 +53,59 @@ type CategoryItem = {
   color: string;
 };
 
+type ExportPeriod = "month" | "year" | "all";
+
+const PRESET_COLORS = [
+  "#18181B",
+  "#4F46E5",
+  "#2563EB",
+  "#0EA5E9",
+  "#10B981",
+  "#16A34A",
+  "#84CC16",
+  "#F59E0B",
+  "#F97316",
+  "#EF4444",
+  "#EC4899",
+  "#8B5CF6",
+];
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatBRL(value: number): string {
+  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function formatISODate(iso: string): string {
+  const parts = iso.split("-");
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
 export default function ConfiguracoesPage() {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
+  const { isPrivate, setPrivacy } = usePrivacyMode();
   const { showAlert, showConfirm } = useModal();
   const [activeTab, setActiveTab] = useState<"profile" | "preferences" | "categories" | "export">("profile");
 
   // ── ABA 1: Perfil & Conta State ──
   const [userName, setUserName] = useState("");
   const [userEmail, setUserEmail] = useState("");
+  const [userRole, setUserRole] = useState("MEMBRO");
   const [userAvatar, setUserAvatar] = useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
-  // Estados de Dados Pessoais
   const [dataSaving, setDataSaving] = useState(false);
   const [dataSuccess, setDataSuccess] = useState(false);
   const [dataError, setDataError] = useState("");
 
-  // Estados de Senha & Segurança
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -70,84 +115,43 @@ export default function ConfiguracoesPage() {
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [passwordError, setPasswordError] = useState("");
-
-  useEffect(() => {
-    getUserProfile().then((u) => {
-      if (u?.name) setUserName(u.name);
-      if (u?.email) setUserEmail(u.email);
-    });
-
-    const savedAvatar = localStorage.getItem("kamael-user-avatar");
-    if (savedAvatar) {
-      setUserAvatar(savedAvatar);
-    }
-  }, []);
-
-  // ── Validação de Força da Nova Senha em Tempo Real ──
-  const passwordCriteria = {
-    minLength: newPassword.length >= 8,
-    hasNumber: /\d/.test(newPassword),
-    hasSpecialOrUpper: /[^a-z0-9]/i.test(newPassword) || /[A-Z]/.test(newPassword),
-  };
-
-  const passwordScore =
-    (passwordCriteria.minLength ? 1 : 0) +
-    (passwordCriteria.hasNumber ? 1 : 0) +
-    (passwordCriteria.hasSpecialOrUpper ? 1 : 0);
-
-  const getStrengthLabel = () => {
-    if (!newPassword) return { text: "Não preenchida", color: "text-slate-400", bg: "bg-slate-200" };
-    if (passwordScore <= 1) return { text: "Fraca", color: "text-rose-500", bg: "bg-rose-500" };
-    if (passwordScore === 2) return { text: "Média", color: "text-amber-500", bg: "bg-amber-500" };
-    return { text: "Forte", color: "text-emerald-500", bg: "bg-emerald-500" };
-  };
-
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 2 * 1024 * 1024) {
-      showAlert("A imagem deve ter no máximo 2MB.", { variant: "warning" });
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = reader.result as string;
-      setUserAvatar(base64);
-      localStorage.setItem("kamael-user-avatar", base64);
-      window.dispatchEvent(new Event("storage"));
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleRemoveAvatar = () => {
-    setUserAvatar(null);
-    localStorage.removeItem("kamael-user-avatar");
-    window.dispatchEvent(new Event("storage"));
-  };
+  const [loggingOut, setLoggingOut] = useState(false);
 
   // ── ABA 2: Preferências State ──
-  const [hideBalances, setHideBalances] = useState(false);
-  const [startDay, setStartDay] = useState(1);
-  const [prefSuccess, setPrefSuccess] = useState(false);
-
-  useEffect(() => {
-    const hidePref = localStorage.getItem("kamael-hide-balances");
-    if (hidePref === "true") setHideBalances(true);
-
-    const dayPref = localStorage.getItem("kamael-start-day");
-    if (dayPref) setStartDay(Number(dayPref));
-  }, []);
+  const [prefFeedback, setPrefFeedback] = useState("");
 
   // ── ABA 3: Categorias State ──
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [catLoading, setCatLoading] = useState(true);
+  const [catSearch, setCatSearch] = useState("");
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [editingCat, setEditingCat] = useState<CategoryItem | null>(null);
   const [catNameInput, setCatNameInput] = useState("");
   const [catColorInput, setCatColorInput] = useState("#4F46E5");
   const [catSaving, setCatSaving] = useState(false);
+
+  // ── ABA 4: Exportação State ──
+  const [exportPeriod, setExportPeriod] = useState<ExportPeriod>("month");
+  const [exportingCSV, setExportingCSV] = useState(false);
+  const [exportingPDF, setExportingPDF] = useState(false);
+  const [exportingJSON, setExportingJSON] = useState(false);
+
+  useEffect(() => {
+    getUserProfile().then((u) => {
+      if (u?.name) setUserName(u.name);
+      if (u?.email) setUserEmail(u.email);
+      if (u?.role) setUserRole(u.role);
+    });
+
+    try {
+      const savedAvatar = localStorage.getItem("kamael-user-avatar");
+      if (savedAvatar) {
+        setUserAvatar(savedAvatar);
+      }
+    } catch {
+      // Ignora erro de localStorage
+    }
+  }, []);
 
   const loadCategories = async () => {
     setCatLoading(true);
@@ -165,12 +169,90 @@ export default function ConfiguracoesPage() {
     loadCategories();
   }, []);
 
-  // ── ABA 4: Exportação State ──
-  const [exportingCSV, setExportingCSV] = useState(false);
+  const filteredCategories = useMemo(() => {
+    const q = catSearch.trim().toLowerCase();
+    if (!q) return categories;
+    return categories.filter((c) => c.name.toLowerCase().includes(q));
+  }, [categories, catSearch]);
 
-  // ── HANDLERS INDEPENDENTES ──
+  // ── Validação de Força da Nova Senha em Tempo Real ──
+  const passwordCriteria = {
+    minLength: newPassword.length >= 8,
+    hasNumber: /\d/.test(newPassword),
+    hasSpecialOrUpper: /[^a-z0-9]/i.test(newPassword) || /[A-Z]/.test(newPassword),
+  };
 
-  // 1. Salvar Apenas Dados Pessoais
+  const passwordScore =
+    (passwordCriteria.minLength ? 1 : 0) +
+    (passwordCriteria.hasNumber ? 1 : 0) +
+    (passwordCriteria.hasSpecialOrUpper ? 1 : 0);
+
+  const passwordsMatch = confirmPassword.length > 0 && newPassword === confirmPassword;
+  const passwordsMismatch = confirmPassword.length > 0 && newPassword !== confirmPassword;
+
+  const getStrengthLabel = () => {
+    if (!newPassword) return { text: "Não preenchida", color: "text-slate-400", bg: "bg-slate-200" };
+    if (passwordScore <= 1) return { text: "Fraca", color: "text-rose-500", bg: "bg-rose-500" };
+    if (passwordScore === 2) return { text: "Média", color: "text-amber-500", bg: "bg-amber-500" };
+    return { text: "Forte", color: "text-emerald-500", bg: "bg-emerald-500" };
+  };
+
+  // Comprime e redimensiona a imagem (máx 256px) antes de salvar no localStorage
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 4 * 1024 * 1024) {
+      showAlert("A imagem deve ter no máximo 4MB.", { variant: "warning" });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      const img = new window.Image();
+      img.onload = () => {
+        const maxSide = 256;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL("image/jpeg", 0.85);
+          setUserAvatar(compressed);
+          try {
+            localStorage.setItem("kamael-user-avatar", compressed);
+            window.dispatchEvent(new Event("storage"));
+          } catch {
+            showAlert("Não foi possível salvar a foto localmente.", { variant: "warning" });
+          }
+        }
+      };
+      img.onerror = () => {
+        showAlert("Formato de imagem inválido.", { variant: "error" });
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const handleRemoveAvatar = () => {
+    setUserAvatar(null);
+    try {
+      localStorage.removeItem("kamael-user-avatar");
+      window.dispatchEvent(new Event("storage"));
+    } catch {
+      // Ignora erro
+    }
+  };
+
+  // ── HANDLERS ──
   const handleSaveUserData = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userName.trim()) {
@@ -182,8 +264,12 @@ export default function ConfiguracoesPage() {
     setDataSuccess(false);
     try {
       await updateUserProfile(userName.trim(), userEmail.trim());
-      localStorage.setItem("kamael-user-name", userName.trim());
-      window.dispatchEvent(new Event("storage"));
+      try {
+        localStorage.setItem("kamael-user-name", userName.trim());
+        window.dispatchEvent(new Event("storage"));
+      } catch {
+        // Ignora erro
+      }
       setDataSuccess(true);
       setTimeout(() => setDataSuccess(false), 3500);
     } catch (err: any) {
@@ -194,11 +280,15 @@ export default function ConfiguracoesPage() {
     }
   };
 
-  // 2. Atualizar Apenas Senha
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError("");
     setPasswordSuccess(false);
+
+    if (!currentPassword.trim()) {
+      setPasswordError("Informe sua senha atual para confirmar a alteração.");
+      return;
+    }
 
     if (!newPassword) {
       setPasswordError("Informe a nova senha.");
@@ -240,18 +330,41 @@ export default function ConfiguracoesPage() {
     }
   };
 
-  const handleTogglePrivacy = (checked: boolean) => {
-    setHideBalances(checked);
-    localStorage.setItem("kamael-hide-balances", String(checked));
-    setPrefSuccess(true);
-    setTimeout(() => setPrefSuccess(false), 2000);
+  const handleLogout = async () => {
+    const confirmed = await showConfirm("Deseja encerrar sua sessão atual neste dispositivo?", {
+      title: "Sair da conta",
+      variant: "danger",
+      confirmText: "Sair",
+    });
+    if (!confirmed) return;
+
+    setLoggingOut(true);
+    try {
+      await logoutAction();
+    } catch (err) {
+      console.error(err);
+      setLoggingOut(false);
+    }
   };
 
-  const handleChangeStartDay = (day: number) => {
-    setStartDay(day);
-    localStorage.setItem("kamael-start-day", String(day));
-    setPrefSuccess(true);
-    setTimeout(() => setPrefSuccess(false), 2000);
+  const showPrefToast = (msg: string) => {
+    setPrefFeedback(msg);
+    setTimeout(() => setPrefFeedback(""), 2500);
+  };
+
+  const handleResetLocalPreferences = async () => {
+    const confirmed = await showConfirm(
+      "Isso restaurará o tema para Claro e desativará o Modo Privacidade neste navegador. Seus dados financeiros não serão alterados.",
+      {
+        title: "Restaurar preferências visuais",
+        confirmText: "Restaurar",
+      }
+    );
+    if (!confirmed) return;
+
+    setTheme("light");
+    setPrivacy(false);
+    showPrefToast("Preferências visuais restauradas para o padrão.");
   };
 
   const openCategoryCreate = () => {
@@ -290,7 +403,7 @@ export default function ConfiguracoesPage() {
 
   const handleDeleteCategory = async (id: string) => {
     const confirmed = await showConfirm("Tem certeza que deseja excluir esta categoria?", {
-      title: "Excluir Categoria",
+      title: "Excluir categoria",
       variant: "danger",
       confirmText: "Excluir",
     });
@@ -307,15 +420,17 @@ export default function ConfiguracoesPage() {
   const handleExportCSV = async () => {
     setExportingCSV(true);
     try {
-      const csvData = await exportTransactionsCSVAction();
+      const csvData = await exportTransactionsCSVAction(exportPeriod);
       const blob = new Blob([csvData], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `kamael_finance_extrato_${new Date().toISOString().split("T")[0]}.csv`);
+      const suffix = exportPeriod === "month" ? "mes_atual" : exportPeriod === "year" ? "ano_atual" : "completo";
+      link.setAttribute("download", `kamael_finance_extrato_${suffix}_${new Date().toISOString().split("T")[0]}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     } catch (err) {
       console.error(err);
       showAlert("Erro ao exportar arquivo CSV.", { variant: "error" });
@@ -324,12 +439,166 @@ export default function ConfiguracoesPage() {
     }
   };
 
-  const handleExportPDF = () => {
-    window.print();
+  const handleExportPDF = async () => {
+    setExportingPDF(true);
+    try {
+      const report = await getFinancialReportDataAction(exportPeriod);
+      const printWindow = window.open("", "_blank", "width=960,height=720");
+      if (!printWindow) {
+        showAlert("Permita pop-ups no navegador para gerar o relatório em PDF.", { variant: "warning" });
+        return;
+      }
+
+      const accountsHtml = report.accounts.length
+        ? report.accounts
+            .map(
+              (acc) => `
+              <tr>
+                <td>${escapeHtml(acc.title)}</td>
+                <td class="num">${escapeHtml(formatBRL(acc.balance))}</td>
+              </tr>`
+            )
+            .join("")
+        : `<tr><td colspan="2" class="muted">Nenhuma conta bancária cadastrada.</td></tr>`;
+
+      const rowsHtml = report.items.length
+        ? report.items
+            .map(
+              (item) => `
+              <tr>
+                <td class="num">${escapeHtml(formatISODate(item.date))}</td>
+                <td>${escapeHtml(item.description)}</td>
+                <td>${escapeHtml(item.category)}</td>
+                <td>${escapeHtml(item.wallet)}</td>
+                <td class="num ${item.type === "INCOME" ? "pos" : "neg"}">
+                  ${item.type === "INCOME" ? "+" : "-"}${escapeHtml(formatBRL(item.amount))}
+                </td>
+              </tr>`
+            )
+            .join("")
+        : `<tr><td colspan="5" class="muted">Nenhuma movimentação registrada neste período.</td></tr>`;
+
+      const generatedLabel = new Date(report.generatedAt).toLocaleString("pt-BR");
+
+      printWindow.document.open();
+      printWindow.document.write(`<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Relatório Financeiro — Kamael Finance (${escapeHtml(report.periodLabel)})</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 32px; font-size: 12px; line-height: 1.5; }
+    header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; }
+    h1 { font-size: 20px; margin: 0; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { font-size: 13px; margin: 22px 0 10px; font-weight: 600; color: #334155; }
+    .meta { color: #64748b; font-size: 11px; margin-top: 4px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    .kpi { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
+    .kpi-label { font-size: 11px; color: #64748b; margin-bottom: 4px; }
+    .kpi-value { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; background: #f8fafc; font-weight: 600; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pos { color: #059669; font-weight: 600; }
+    .neg { color: #e11d48; font-weight: 600; }
+    .muted { color: #94a3b8; text-align: center; padding: 16px; }
+    @media print { body { margin: 16px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Kamael Finance — Relatório financeiro</h1>
+      <div class="meta">Titular: ${escapeHtml(report.userName)} • Período: ${escapeHtml(report.periodLabel)}</div>
+    </div>
+    <div class="meta">Gerado em ${escapeHtml(generatedLabel)}</div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">Saldo consolidado atual</div>
+      <div class="kpi-value">${escapeHtml(formatBRL(report.summary.consolidatedBalance))}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Entradas no período</div>
+      <div class="kpi-value pos">${escapeHtml(formatBRL(report.summary.totalIncome))}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Saídas no período</div>
+      <div class="kpi-value neg">${escapeHtml(formatBRL(report.summary.totalExpense))}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Resultado líquido</div>
+      <div class="kpi-value ${report.summary.netPeriod >= 0 ? "pos" : "neg"}">${escapeHtml(formatBRL(report.summary.netPeriod))}</div>
+    </div>
+  </section>
+
+  <h2>Contas bancárias</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Conta</th>
+        <th class="num">Saldo atual</th>
+      </tr>
+    </thead>
+    <tbody>${accountsHtml}</tbody>
+  </table>
+
+  <h2>Movimentações (${report.summary.count})</h2>
+  <table>
+    <thead>
+      <tr>
+        <th class="num">Data</th>
+        <th>Descrição</th>
+        <th>Categoria</th>
+        <th>Conta / Cartão</th>
+        <th class="num">Valor</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+
+  <script>
+    window.onload = function() {
+      setTimeout(function() { window.print(); }, 250);
+    };
+  </script>
+</body>
+</html>`);
+      printWindow.document.close();
+    } catch (err) {
+      console.error(err);
+      showAlert("Erro ao gerar relatório PDF.", { variant: "error" });
+    } finally {
+      setExportingPDF(false);
+    }
+  };
+
+  const handleExportJSON = async () => {
+    setExportingJSON(true);
+    try {
+      const jsonData = await exportFullBackupJSONAction();
+      const blob = new Blob([jsonData], { type: "application/json;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", `kamael_finance_backup_${new Date().toISOString().split("T")[0]}.json`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error(err);
+      showAlert("Erro ao gerar backup completo em JSON.", { variant: "error" });
+    } finally {
+      setExportingJSON(false);
+    }
   };
 
   const getInitials = (name: string) => {
-    if (!name) return "TC";
+    if (!name) return "US";
     const parts = name.trim().split(" ");
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
@@ -337,7 +606,6 @@ export default function ConfiguracoesPage() {
 
   return (
     <div className="p-4 sm:p-6 md:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
-      
       {/* ── HEADER ───────────────────────────────────────────────────────────── */}
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 dark:border-white/[0.08] pb-5">
         <div>
@@ -352,14 +620,13 @@ export default function ConfiguracoesPage() {
 
       {/* ── CONTEÚDO COM NAVEGAÇÃO LATERAL DE ABAS ──────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
         {/* Sidebar Interna de Abas (3 colunas) */}
         <nav className="lg:col-span-3 bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-1.5 flex flex-row lg:flex-col gap-1 overflow-x-auto">
           {[
-            { id: "profile", label: "Perfil e conta", icon: User, desc: "Dados e senha" },
-            { id: "preferences", label: "Preferências", icon: Settings, desc: "Tema e aparência" },
+            { id: "profile", label: "Perfil e conta", icon: User, desc: "Dados, senha e sessão" },
+            { id: "preferences", label: "Preferências", icon: Settings, desc: "Tema e privacidade" },
             { id: "categories", label: "Categorias", icon: Tag, desc: "Gestão de despesas" },
-            { id: "export", label: "Exportação", icon: Download, desc: "CSV e PDF" },
+            { id: "export", label: "Exportação", icon: Download, desc: "CSV, PDF e backup" },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -373,7 +640,11 @@ export default function ConfiguracoesPage() {
                     : "text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-slate-900 dark:hover:text-zinc-200"
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? "text-slate-900 dark:text-zinc-100" : "text-slate-400 dark:text-zinc-500"}`} />
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    active ? "text-slate-900 dark:text-zinc-100" : "text-slate-400 dark:text-zinc-500"
+                  }`}
+                />
                 <div className="min-w-0">
                   <p className="text-xs font-medium leading-tight whitespace-nowrap">{tab.label}</p>
                   <p className="hidden lg:block text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5">
@@ -387,11 +658,9 @@ export default function ConfiguracoesPage() {
 
         {/* Área Principal de Conteúdo da Aba (9 colunas) */}
         <main className="lg:col-span-9">
-          
           {/* ── ABA 1: PERFIL & CONTA ──────────────── */}
           {activeTab === "profile" && (
             <div className="space-y-5 animate-in fade-in duration-200">
-              
               {/* CARD 1: DADOS DO USUÁRIO & FOTO DE PERFIL */}
               <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-5">
                 <div className="border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
@@ -399,7 +668,7 @@ export default function ConfiguracoesPage() {
                     Dados do usuário
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                    Informações de identidade e exibição no sistema.
+                    Informações de identidade e exibição na barra lateral.
                   </p>
                 </div>
 
@@ -446,7 +715,7 @@ export default function ConfiguracoesPage() {
                       <div>
                         <h4 className="text-xs font-semibold text-slate-900 dark:text-zinc-100">Foto de perfil</h4>
                         <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
-                          Formatos aceitos: JPG, PNG ou GIF (máximo 2MB).
+                          JPG, PNG ou WebP (máximo 4MB). A imagem é otimizada e exibida também na barra lateral.
                         </p>
                       </div>
 
@@ -557,6 +826,7 @@ export default function ConfiguracoesPage() {
                       </label>
                       <div className="relative">
                         <input
+                          required
                           type={showCurrentPass ? "text" : "password"}
                           value={currentPassword}
                           onChange={(e) => setCurrentPassword(e.target.value)}
@@ -579,6 +849,7 @@ export default function ConfiguracoesPage() {
                       </label>
                       <div className="relative">
                         <input
+                          required
                           type={showNewPass ? "text" : "password"}
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
@@ -601,10 +872,17 @@ export default function ConfiguracoesPage() {
                       </label>
                       <div className="relative">
                         <input
+                          required
                           type={showConfirmPass ? "text" : "password"}
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
-                          className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] pl-3 pr-9 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
+                          className={`w-full rounded-md bg-white dark:bg-zinc-950 border pl-3 pr-9 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none transition-colors ${
+                            passwordsMismatch
+                              ? "border-rose-400 dark:border-rose-500/70"
+                              : passwordsMatch
+                              ? "border-emerald-400 dark:border-emerald-500/60"
+                              : "border-slate-200 dark:border-white/[0.1] focus:border-slate-400 dark:focus:border-zinc-500"
+                          }`}
                           placeholder="••••••••"
                         />
                         <button
@@ -615,6 +893,16 @@ export default function ConfiguracoesPage() {
                           {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
                       </div>
+                      {passwordsMismatch && (
+                        <span className="text-[11px] font-medium text-rose-500">
+                          As senhas não conferem.
+                        </span>
+                      )}
+                      {passwordsMatch && (
+                        <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                          Senhas conferem.
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -650,15 +938,33 @@ export default function ConfiguracoesPage() {
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
-                        <div className={`flex items-center gap-1.5 font-medium ${passwordCriteria.minLength ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-zinc-500"}`}>
+                        <div
+                          className={`flex items-center gap-1.5 font-medium ${
+                            passwordCriteria.minLength
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-slate-400 dark:text-zinc-500"
+                          }`}
+                        >
                           <Check className="w-3.5 h-3.5 shrink-0" />
                           <span>Mínimo 8 caracteres</span>
                         </div>
-                        <div className={`flex items-center gap-1.5 font-medium ${passwordCriteria.hasNumber ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-zinc-500"}`}>
+                        <div
+                          className={`flex items-center gap-1.5 font-medium ${
+                            passwordCriteria.hasNumber
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-slate-400 dark:text-zinc-500"
+                          }`}
+                        >
                           <Check className="w-3.5 h-3.5 shrink-0" />
                           <span>Contém números (0-9)</span>
                         </div>
-                        <div className={`flex items-center gap-1.5 font-medium ${passwordCriteria.hasSpecialOrUpper ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-zinc-500"}`}>
+                        <div
+                          className={`flex items-center gap-1.5 font-medium ${
+                            passwordCriteria.hasSpecialOrUpper
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-slate-400 dark:text-zinc-500"
+                          }`}
+                        >
                           <Check className="w-3.5 h-3.5 shrink-0" />
                           <span>Símbolos ou maiúsculas</span>
                         </div>
@@ -669,7 +975,7 @@ export default function ConfiguracoesPage() {
                   <div className="flex justify-end pt-2 border-t border-slate-100 dark:border-white/[0.06]">
                     <button
                       type="submit"
-                      disabled={passwordSaving || !newPassword}
+                      disabled={passwordSaving || !currentPassword || !newPassword || passwordsMismatch}
                       className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-4 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <Lock className="w-3.5 h-3.5" />
@@ -678,35 +984,167 @@ export default function ConfiguracoesPage() {
                   </div>
                 </form>
               </div>
+
+              {/* CARD 3: SESSÃO E ACESSO */}
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                      Sessão atual
+                    </h3>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      {userRole === "ADMIN" ? "Administrador" : "Membro"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                    Encerre sua sessão com segurança neste navegador ou celular.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={loggingOut}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>{loggingOut ? "Saindo..." : "Sair da conta"}</span>
+                </button>
+              </div>
             </div>
           )}
 
           {/* ── ABA 2: PREFERÊNCIAS GLOBAIS ─────────────────────────────────── */}
           {activeTab === "preferences" && (
             <div className="space-y-4 animate-in fade-in duration-200">
-              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 flex items-center justify-between gap-4">
+              {prefFeedback && (
+                <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 px-3.5 py-2.5 rounded-md text-xs font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>{prefFeedback}</span>
+                </div>
+              )}
+
+              {/* Aparência (Claro / Escuro) */}
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
-                    {theme === "dark" ? <Moon className="w-4 h-4 text-zinc-400" /> : <Sun className="w-4 h-4 text-slate-500" />}
+                    {theme === "dark" ? (
+                      <Moon className="w-4 h-4 text-zinc-400" />
+                    ) : (
+                      <Sun className="w-4 h-4 text-slate-500" />
+                    )}
                     Aparência da plataforma
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-                    Alternar entre Modo Escuro grafite neutro e Modo Claro.
+                    Escolha entre o Modo Claro ou o Modo Escuro grafite neutro.
+                  </p>
+                </div>
+
+                <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.08] rounded-md self-start sm:self-auto shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTheme("light");
+                      showPrefToast("Modo claro ativado.");
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer ${
+                      theme === "light"
+                        ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-50 border border-slate-200/80 dark:border-white/[0.08]"
+                        : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100"
+                    }`}
+                  >
+                    <Sun className="w-3.5 h-3.5" />
+                    <span>Claro</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTheme("dark");
+                      showPrefToast("Modo escuro grafite ativado.");
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer ${
+                      theme === "dark"
+                        ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-50 border border-slate-200/80 dark:border-white/[0.08]"
+                        : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100"
+                    }`}
+                  >
+                    <Moon className="w-3.5 h-3.5" />
+                    <span>Escuro</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Modo Privacidade Global */}
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 flex items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
+                    {isPrivate ? (
+                      <EyeOff className="w-4 h-4 text-amber-500" />
+                    ) : (
+                      <Eye className="w-4 h-4 text-slate-500 dark:text-zinc-400" />
+                    )}
+                    Modo privacidade (ocultar valores)
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                    Esconde saldos e valores monetários em todas as telas — ideal para abrir o sistema em público.
                   </p>
                 </div>
 
                 <button
-                  onClick={toggleTheme}
+                  type="button"
+                  role="switch"
+                  aria-checked={isPrivate}
+                  onClick={() => {
+                    const next = !isPrivate;
+                    setPrivacy(next);
+                    showPrefToast(next ? "Modo privacidade ativado." : "Valores visíveis novamente.");
+                  }}
                   className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none cursor-pointer shrink-0 ${
-                    theme === "dark" ? "bg-zinc-100" : "bg-slate-300"
+                    isPrivate ? "bg-zinc-900 dark:bg-zinc-100" : "bg-slate-300 dark:bg-zinc-700"
                   }`}
                 >
                   <span
                     className={`inline-block h-4 w-4 transform rounded-full transition-transform ${
-                      theme === "dark" ? "translate-x-6 bg-zinc-950" : "translate-x-1 bg-white"
+                      isPrivate
+                        ? "translate-x-6 bg-white dark:bg-zinc-950"
+                        : "translate-x-1 bg-white dark:bg-zinc-300"
                     }`}
                   />
                 </button>
+              </div>
+
+              {/* Atalhos rápidos e restauração */}
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
+                      <Command className="w-4 h-4 text-slate-500 dark:text-zinc-400" />
+                      Navegação rápida e preferências locais
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                      Use <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-white/[0.1] rounded">Ctrl</kbd> + <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-white/[0.1] rounded">K</kbd> para pular entre telas ou redefina as preferências deste navegador.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openCommandPalette()}
+                      className="px-3 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      Abrir busca rápida
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResetLocalPreferences}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Restaurar padrão</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -714,30 +1152,82 @@ export default function ConfiguracoesPage() {
           {/* ── ABA 3: CATEGORIAS DE DESPESAS ──────────────────────────────── */}
           {activeTab === "categories" && (
             <div className="space-y-4 animate-in fade-in duration-200">
-              
-              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">Categorias de despesas</h3>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                    Gerencie a lista de categorias e suas cores de identificação.
-                  </p>
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                      Categorias de despesas ({categories.length})
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                      Gerencie a lista de categorias e suas cores de identificação.
+                    </p>
+                  </div>
+                  <button
+                    onClick={openCategoryCreate}
+                    className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-3.5 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer self-start sm:self-auto"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Nova categoria</span>
+                  </button>
                 </div>
-                <button
-                  onClick={openCategoryCreate}
-                  className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-3.5 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer self-start sm:self-auto"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Nova categoria</span>
-                </button>
+
+                {/* Busca de categorias */}
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={catSearch}
+                    onChange={(e) => setCatSearch(e.target.value)}
+                    placeholder="Buscar categoria pelo nome..."
+                    className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] pl-8 pr-8 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
+                  />
+                  {catSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setCatSearch("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 cursor-pointer"
+                      aria-label="Limpar busca"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {catLoading ? (
                 <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-12 text-center text-xs text-slate-400 dark:text-zinc-500">
                   Carregando categorias...
                 </div>
+              ) : filteredCategories.length === 0 ? (
+                <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-10 text-center space-y-2.5">
+                  <Tag className="w-6 h-6 text-slate-400 dark:text-zinc-500 mx-auto" />
+                  <p className="text-xs font-medium text-slate-600 dark:text-zinc-300">
+                    {catSearch
+                      ? `Nenhuma categoria encontrada para "${catSearch}".`
+                      : "Nenhuma categoria cadastrada ainda."}
+                  </p>
+                  {catSearch ? (
+                    <button
+                      type="button"
+                      onClick={() => setCatSearch("")}
+                      className="text-xs font-medium text-slate-900 dark:text-zinc-100 underline underline-offset-2 cursor-pointer"
+                    >
+                      Limpar busca
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={openCategoryCreate}
+                      className="inline-flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-3.5 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Criar primeira categoria</span>
+                    </button>
+                  )}
+                </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  {categories.map((cat) => (
+                  {filteredCategories.map((cat) => (
                     <div
                       key={cat.id}
                       className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] px-4 py-3 flex items-center justify-between hover:border-slate-300 dark:hover:border-white/[0.16] transition-colors group"
@@ -747,7 +1237,9 @@ export default function ConfiguracoesPage() {
                           className="w-3 h-3 rounded-full shrink-0"
                           style={{ backgroundColor: cat.color }}
                         />
-                        <span className="text-xs font-medium text-slate-900 dark:text-zinc-100 truncate">{cat.name}</span>
+                        <span className="text-xs font-medium text-slate-900 dark:text-zinc-100 truncate">
+                          {cat.name}
+                        </span>
                       </div>
 
                       <div className="flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
@@ -770,14 +1262,47 @@ export default function ConfiguracoesPage() {
                   ))}
                 </div>
               )}
-
             </div>
           )}
 
           {/* ── ABA 4: DADOS & EXPORTAÇÃO ────────────────────────────────────── */}
           {activeTab === "export" && (
             <div className="space-y-4 animate-in fade-in duration-200">
-              
+              {/* Seletor de Período para CSV e PDF */}
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                    Período dos relatórios
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                    Escolha o intervalo usado nas exportações em CSV e PDF.
+                  </p>
+                </div>
+
+                <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.08] rounded-md self-start sm:self-auto shrink-0">
+                  {(
+                    [
+                      { id: "month", label: "Mês atual" },
+                      { id: "year", label: "Ano atual" },
+                      { id: "all", label: "Tudo" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setExportPeriod(opt.id)}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer ${
+                        exportPeriod === opt.id
+                          ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-50 border border-slate-200/80 dark:border-white/[0.08]"
+                          : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Exportar CSV */}
               <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -786,7 +1311,7 @@ export default function ConfiguracoesPage() {
                     Exportar relatório em CSV / Excel
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-                    Gere um arquivo estruturado com todas as transações, receitas e despesas registradas.
+                    Planilha compatível com Excel (com acentuação UTF-8) contendo receitas e despesas do período selecionado.
                   </p>
                 </div>
 
@@ -795,35 +1320,56 @@ export default function ConfiguracoesPage() {
                   disabled={exportingCSV}
                   className="flex items-center justify-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-3.5 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  {exportingCSV ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                   <span>{exportingCSV ? "Gerando..." : "Exportar CSV"}</span>
                 </button>
               </div>
 
-              {/* Exportar PDF */}
+              {/* Exportar PDF Real */}
               <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
                     <FileText className="w-4 h-4 text-slate-400 dark:text-zinc-400" />
-                    Exportar extrato em PDF
+                    Gerar relatório financeiro em PDF
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-                    Imprima ou salve em formato PDF a visualização completa do relatório.
+                    Monta um documento limpo com saldo consolidado, resumo de entradas/saídas, contas e extrato pronto para salvar em PDF.
                   </p>
                 </div>
 
                 <button
                   onClick={handleExportPDF}
-                  className="flex items-center justify-center gap-1.5 border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 px-3.5 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer shrink-0"
+                  disabled={exportingPDF}
+                  className="flex items-center justify-center gap-1.5 border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 px-3.5 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Exportar PDF</span>
+                  {exportingPDF ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
+                  <span>{exportingPDF ? "Preparando..." : "Gerar PDF"}</span>
                 </button>
               </div>
 
+              {/* Backup Completo em JSON */}
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
+                    <FileJson className="w-4 h-4 text-slate-400 dark:text-zinc-400" />
+                    Backup completo da conta (JSON)
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                    Baixe uma cópia de segurança com todas as suas contas, categorias, transações, metas e anotações.
+                  </p>
+                </div>
+
+                <button
+                  onClick={handleExportJSON}
+                  disabled={exportingJSON}
+                  className="flex items-center justify-center gap-1.5 border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 px-3.5 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  {exportingJSON ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                  <span>{exportingJSON ? "Gerando..." : "Baixar backup JSON"}</span>
+                </button>
+              </div>
             </div>
           )}
-
         </main>
       </div>
 
@@ -855,28 +1401,54 @@ export default function ConfiguracoesPage() {
                 <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Nome da categoria</label>
                 <input
                   required
+                  autoFocus
                   type="text"
                   value={catNameInput}
-                  onChange={e => setCatNameInput(e.target.value)}
+                  onChange={(e) => setCatNameInput(e.target.value)}
                   placeholder="Ex: Investimentos, Lazer..."
                   className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
 
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Cor de identificação</label>
-                <div className="flex items-center gap-2.5">
+
+                {/* Paleta de cores prontas */}
+                <div className="grid grid-cols-6 gap-2">
+                  {PRESET_COLORS.map((hex) => {
+                    const selected = catColorInput.toUpperCase() === hex.toUpperCase();
+                    return (
+                      <button
+                        key={hex}
+                        type="button"
+                        onClick={() => setCatColorInput(hex)}
+                        title={hex}
+                        className={`h-7 rounded-md flex items-center justify-center transition-transform cursor-pointer border ${
+                          selected
+                            ? "border-zinc-900 dark:border-zinc-100 scale-105 ring-2 ring-zinc-900/20 dark:ring-zinc-100/20"
+                            : "border-black/10 dark:border-white/10 hover:scale-105"
+                        }`}
+                        style={{ backgroundColor: hex }}
+                      >
+                        {selected && <Check className="w-3.5 h-3.5 text-white drop-shadow-xs" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Seletor livre opcional */}
+                <div className="flex items-center gap-2.5 pt-1">
                   <input
                     type="color"
                     value={catColorInput}
-                    onChange={e => setCatColorInput(e.target.value)}
+                    onChange={(e) => setCatColorInput(e.target.value)}
                     className="w-9 h-9 rounded-md cursor-pointer border border-slate-200 dark:border-white/[0.1] p-0.5 bg-white dark:bg-zinc-950"
                   />
                   <input
                     type="text"
                     value={catColorInput}
-                    onChange={e => setCatColorInput(e.target.value)}
-                    className="flex-1 rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm font-mono text-slate-900 dark:text-zinc-100 uppercase focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
+                    onChange={(e) => setCatColorInput(e.target.value)}
+                    className="flex-1 rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-mono text-slate-900 dark:text-zinc-100 uppercase focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
                 </div>
               </div>
@@ -901,7 +1473,6 @@ export default function ConfiguracoesPage() {
           </div>
         </div>
       )}
-
     </div>
   );
 }

@@ -83,6 +83,7 @@ export function Sidebar() {
   const { theme, toggleTheme } = useTheme();
   const { isPrivate, togglePrivacy } = usePrivacyMode();
   const [userName, setUserName] = useState("Usuário");
+  const [userAvatar, setUserAvatar] = useState<string | null>(null);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [moreToolsOpen, setMoreToolsOpen] = useState(false);
 
@@ -101,9 +102,21 @@ export function Sidebar() {
       }
     });
 
+    try {
+      const savedAvatar = localStorage.getItem("kamael-user-avatar");
+      if (savedAvatar) setUserAvatar(savedAvatar);
+    } catch {
+      // Ignora erro de acesso a localStorage
+    }
+
     const handleStorage = () => {
-      const name = localStorage.getItem("kamael-user-name");
-      if (name) setUserName(name);
+      try {
+        const name = localStorage.getItem("kamael-user-name");
+        if (name) setUserName(name);
+        setUserAvatar(localStorage.getItem("kamael-user-avatar"));
+      } catch {
+        // Ignora erro
+      }
     };
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
@@ -247,9 +260,17 @@ export function Sidebar() {
           onClick={() => setIsMobileOpen(false)}
           className="flex-1 min-w-0 flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-zinc-900/60 transition-colors duration-150 group"
         >
-          <div className="w-7 h-7 rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center font-semibold text-xs flex-shrink-0">
-            {initials}
-          </div>
+          {userAvatar ? (
+            <img
+              src={userAvatar}
+              alt={userName}
+              className="w-7 h-7 rounded-md object-cover border border-slate-200 dark:border-white/[0.12] flex-shrink-0"
+            />
+          ) : (
+            <div className="w-7 h-7 rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center font-semibold text-xs flex-shrink-0">
+              {initials}
+            </div>
+          )}
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-slate-900 dark:text-zinc-100 truncate">{userName}</p>
             <p className="text-[11px] text-slate-400 dark:text-zinc-500 truncate">Minha conta</p>
