@@ -486,7 +486,7 @@ const getBankStyle = (name: string = "") => {
 
 export default function GestaoCaixaContasPage() {
   const { selectedYear, prevYear, nextYear, setYear, goToCurrentMonth } = usePeriod();
-  const { showAlert } = useModal();
+  const { showAlert, showConfirm } = useModal();
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
@@ -528,10 +528,13 @@ export default function GestaoCaixaContasPage() {
   // Filtros de Busca e Seleção
   const [agendaSearch, setAgendaSearch] = useState("");
   const [selectedBankFilter, setSelectedBankFilter] = useState<string>("ALL");
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("ALL");
+  const [sortBy, setSortBy] = useState<"DEFAULT" | "AMOUNT_DESC" | "AMOUNT_ASC" | "NAME_ASC">("DEFAULT");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "PENDING" | "PAID">("ALL");
   const [paidSectionExpanded, setPaidSectionExpanded] = useState<boolean>(true);
   const [selectedCommitmentIds, setSelectedCommitmentIds] = useState<string[]>([]);
   const [batchSelectMode, setBatchSelectMode] = useState(false);
+  const [deletingBatchCommitments, setDeletingBatchCommitments] = useState(false);
   const [activeActionMenuId, setActiveActionMenuId] = useState<string | null>(null);
 
   // Modal: Transferência entre Contas Bancárias
@@ -569,6 +572,7 @@ export default function GestaoCaixaContasPage() {
   const [baixaContaId, setBaixaContaId] = useState("");
   const [baixaCartaoId, setBaixaCartaoId] = useState("");
   const [baixaData, setBaixaData] = useState(new Date().toISOString().split("T")[0]);
+  const [baixaSkipBalance, setBaixaSkipBalance] = useState(false);
   const [paidAccountByBill, setPaidAccountByBill] = useState<Record<string, string>>(() => getSavedPaidAccounts());
 
   // Modal de Baixa em Lote
@@ -587,6 +591,7 @@ export default function GestaoCaixaContasPage() {
   const [newCommitmentYear, setNewCommitmentYear] = useState<number>(selectedYear || currentYearNum);
   const [newCommitmentCategory, setNewCommitmentCategory] = useState("Moradia & Aluguel");
   const [newCommitmentCustomCat, setNewCommitmentCustomCat] = useState("");
+  const [newCommitmentRepeatMonths, setNewCommitmentRepeatMonths] = useState<number>(1);
   const [newCommitmentWalletId, setNewCommitmentWalletId] = useState("");
 
   // Form: Nova Conta Bancária
@@ -939,7 +944,31 @@ export default function GestaoCaixaContasPage() {
     return Array.from(set).sort();
   }, [allRegisteredWallets, bills]);
 
-  // Lista filtrada de contas por Mês, Ano, Banco e Busca
+  const availableCategoryNames = useMemo(() => {
+    const set = new Set<string>();
+    bills.forEach((b) => {
+      const cat = (b.category || "").trim();
+      if (cat) set.add(cat);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  }, [bills]);
+
+  const hasActiveFilters =
+    agendaSearch.trim() !== "" ||
+    selectedBankFilter !== "ALL" ||
+    selectedCategoryFilter !== "ALL" ||
+    statusFilter !== "ALL" ||
+    sortBy !== "DEFAULT";
+
+  const clearAllFilters = () => {
+    setAgendaSearch("");
+    setSelectedBankFilter("ALL");
+    setSelectedCategoryFilter("ALL");
+    setStatusFilter("ALL");
+    setSortBy("DEFAULT");
+  };
+
+  // Lista filtrada de contas por Mês, Ano, Banco, Categoria, Busca e Ordenação
   const filteredBills = useMemo(() => {
     const activeYear = selectedYear;
     const selectedYearMonth =
@@ -954,7 +983,6 @@ export default function GestaoCaixaContasPage() {
       if (isBillDeleted(item.id, deletedIds)) return false;
 
       // 1. Filtro estrito por Mês e Ano:
-      // Cada conta pertence única e exclusivamente ao seu month (YYYY-MM), sem replicação para meses posteriores
       const itemMonthKey = getBillMonth(item);
 
       if (selectedYearMonth) {
@@ -962,7 +990,6 @@ export default function GestaoCaixaContasPage() {
           return false;
         }
       } else {
-        // Modo "ALL" (Ano Todo): exibe apenas itens pertencentes ao selectedYear
         if (!itemMonthKey.startsWith(`${activeYear}-`)) {
           return false;
         }
@@ -976,7 +1003,15 @@ export default function GestaoCaixaContasPage() {
         }
       }
 
-      // 3. Busca por texto
+      // 3. Filtro por Categoria selecionada
+      if (selectedCategoryFilter !== "ALL") {
+        const itemCat = (item.category || "").trim();
+        if (itemCat.toLowerCase() !== selectedCategoryFilter.toLowerCase()) {
+          return false;
+        }
+      }
+
+      // 4. Busca por texto
       if (!agendaSearch.trim()) return true;
       const q = agendaSearch.toLowerCase().trim();
       const bank = getBillBankName(item, allRegisteredWallets).toLowerCase();
@@ -986,11 +1021,25 @@ export default function GestaoCaixaContasPage() {
       const matchCat = (item.category || "").toLowerCase().includes(q);
       return matchDesc || matchType || matchCat || matchBank;
     }).slice().sort((a, b) => {
+      if (sortBy === "AMOUNT_DESC") {
+        return Number(b.amount || 0) - Number(a.amount || 0);
+      }
+      if (sortBy === "AMOUNT_ASC") {
+        return Number(a.amount || 0) - Number(b.amount || 0);
+      }
+      if (sortBy === "NAME_ASC") {
+        return (a.description || "").localeCompare(b.description || "", "pt-BR");
+      }
+      if (selectedMonth === "ALL") {
+        const monthA = getBillMonth(a);
+        const monthB = getBillMonth(b);
+        if (monthA !== monthB) return monthA.localeCompare(monthB);
+      }
       const dayA = a.dueDay || 10;
       const dayB = b.dueDay || 10;
       return dayA - dayB;
     });
-  }, [bills, selectedMonth, selectedYear, selectedBankFilter, agendaSearch, allRegisteredWallets]);
+  }, [bills, selectedMonth, selectedYear, selectedBankFilter, selectedCategoryFilter, agendaSearch, allRegisteredWallets, sortBy]);
 
   // Helper consistente para verificar se uma conta está paga no período exibido
   const getBillActiveMonth = (b: any) =>
@@ -1240,7 +1289,9 @@ export default function GestaoCaixaContasPage() {
   // Handlers: Pagamento / Baixa de Compromisso
   const handleOpenBaixaModal = (item: any) => {
     setPayCommitmentItem(item);
-    const listContas = accounts.length > 0 ? accounts : contasBancarias;
+    setBaixaData(new Date().toISOString().split("T")[0]);
+    setBaixaSkipBalance(false);
+    const listContas = contasCorrentes.length > 0 ? contasCorrentes : (accounts.length > 0 ? accounts : contasBancarias);
     if (listContas.length > 0) {
       setBaixaContaId(listContas[0].id);
     }
@@ -1251,11 +1302,13 @@ export default function GestaoCaixaContasPage() {
 
     const itemToPay = payCommitmentItem;
     const itemAmount = Number(itemToPay.amount || 0);
+    const skipBalance = baixaSkipBalance;
+    const effectiveDate = baixaData || new Date().toISOString().split("T")[0];
 
-    const availableAccounts = accounts.length > 0 ? accounts : contasBancarias;
+    const availableAccounts = contasCorrentes.length > 0 ? contasCorrentes : (accounts.length > 0 ? accounts : contasBancarias);
     const chosenAccountId = baixaContaId || availableAccounts[0]?.id;
 
-    if (!chosenAccountId) {
+    if (!skipBalance && !chosenAccountId) {
       showAlert("Selecione a conta bancária de onde sairá o pagamento.", { variant: "warning" });
       return;
     }
@@ -1275,15 +1328,17 @@ export default function GestaoCaixaContasPage() {
     }));
 
     // Salva o vínculo da conta bancária utilizada para este pagamento
-    savePaidAccountForBill(itemToPay.id, payMonth, chosenAccountId);
-    setPaidAccountByBill((prev) => ({
-      ...prev,
-      [itemToPay.id]: chosenAccountId,
-      [`${itemToPay.id}_${payMonth}`]: chosenAccountId,
-    }));
+    if (chosenAccountId) {
+      savePaidAccountForBill(itemToPay.id, payMonth, chosenAccountId);
+      setPaidAccountByBill((prev) => ({
+        ...prev,
+        [itemToPay.id]: chosenAccountId,
+        [`${itemToPay.id}_${payMonth}`]: chosenAccountId,
+      }));
+    }
 
-    // Subtrai automaticamente o valor da conta do saldo do banco selecionado
-    if (chosenAccountId && itemAmount > 0) {
+    // Subtrai automaticamente o valor da conta apenas quando não marcou "não descontar"
+    if (!skipBalance && chosenAccountId && itemAmount > 0) {
       setAccounts((prev) =>
         prev.map((acc) => {
           if (acc.id === chosenAccountId) {
@@ -1321,9 +1376,9 @@ export default function GestaoCaixaContasPage() {
               ...b,
               status: "COMPLETED",
               paid: true,
-              walletId: chosenAccountId,
+              walletId: chosenAccountId || b.walletId,
               bank: chosenBankName,
-              paidWalletId: chosenAccountId,
+              paidWalletId: chosenAccountId || b.paidWalletId,
             }
           : b
       )
@@ -1331,7 +1386,12 @@ export default function GestaoCaixaContasPage() {
 
     // Fecha o modal imediatamente para resposta visual instantânea
     setPayCommitmentItem(null);
-    showAlert(`Pagamento de ${formatBRL(itemAmount)} confirmado via ${chosenBankName}!`, { variant: "success" });
+    showAlert(
+      skipBalance
+        ? `Pagamento de ${formatBRL(itemAmount)} marcado como pago sem alterar o saldo bancário.`
+        : `Pagamento de ${formatBRL(itemAmount)} confirmado via ${chosenBankName}!`,
+      { variant: "success" }
+    );
 
     // 2. Se for item real do backend, dispara requisição no servidor
     const isDbUuid =
@@ -1349,8 +1409,8 @@ export default function GestaoCaixaContasPage() {
           commitmentId: itemToPay.id,
           formaPagamento: "SALDO_CONTA",
           contaBancariaId: chosenAccountId,
-          dataBaixa: new Date().toISOString().split("T")[0],
-          deductFromBalance: true,
+          dataBaixa: effectiveDate,
+          deductFromBalance: !skipBalance,
         });
         if (res && res.success === false) {
           throw new Error(res.error || "Não foi possível salvar o pagamento no servidor.");
@@ -1367,10 +1427,61 @@ export default function GestaoCaixaContasPage() {
     }
   };
 
+  // Handler: Exclusão em Lote de Contas Fixas Selecionadas
+  const handleBatchDeleteCommitments = async () => {
+    if (selectedCommitmentIds.length === 0) return;
+    const selectedItems = pendingBills.filter((b) => selectedCommitmentIds.includes(b.id));
+    if (selectedItems.length === 0) return;
+
+    const totalSum = selectedItems.reduce((s, b) => s + Number(b.amount || 0), 0);
+    const confirmed = await showConfirm(
+      `Deseja excluir ${selectedItems.length} ${selectedItems.length === 1 ? "conta selecionada" : "contas selecionadas"} (total de ${formatBRL(totalSum)})? Esta ação não pode ser desfeita.`,
+      {
+        title: "Excluir contas em lote",
+        variant: "danger",
+        confirmText: "Excluir selecionadas",
+      }
+    );
+    if (!confirmed) return;
+
+    setDeletingBatchCommitments(true);
+    try {
+      for (const target of selectedItems) {
+        addDeletedBillId(target.id);
+        const isCardInvoice = target.isCardInvoice || target.tipo === "FATURA_CARTAO" || target.id.startsWith("invoice-");
+        const isDbUuid =
+          target.id &&
+          target.id.length >= 32 &&
+          !target.id.includes("-acc-") &&
+          !target.id.startsWith("mock-") &&
+          !target.id.startsWith("local-") &&
+          !target.id.startsWith("bill-");
+        if (isCardInvoice || isDbUuid) {
+          await deleteCommitmentAction(target.id).catch(() => {});
+        }
+      }
+
+      const deletedSet = new Set(selectedItems.map((i) => i.id));
+      setBills((prev) => prev.filter((b) => !deletedSet.has(b.id)));
+      setSelectedCommitmentIds([]);
+      setBatchSelectMode(false);
+      await loadData(false);
+      showAlert(
+        `${selectedItems.length} ${selectedItems.length === 1 ? "conta excluída" : "contas excluídas"} com sucesso!`,
+        { variant: "success" }
+      );
+    } catch (err: any) {
+      console.error("Erro na exclusão em lote:", err);
+      showAlert(err?.message || "Erro ao excluir contas selecionadas.", { variant: "error" });
+    } finally {
+      setDeletingBatchCommitments(false);
+    }
+  };
+
   // Handlers: Baixa em Lote
   const handleOpenBatchModal = () => {
     setBatchBaixaForma("SALDO_CONTA");
-    const listContas = accounts.length > 0 ? accounts : contasBancarias;
+    const listContas = contasCorrentes.length > 0 ? contasCorrentes : (accounts.length > 0 ? accounts : contasBancarias);
     if (listContas.length > 0) {
       setBatchBaixaContaId((prev) => prev || listContas[0].id);
     }
@@ -1457,7 +1568,7 @@ export default function GestaoCaixaContasPage() {
     }
   };
 
-  // Handler: Novo Boleto / Conta Fixa (NENHUM CAMPO OBRIGATÓRIO PARA SALVAR)
+  // Handler: Novo Boleto / Conta Fixa (com suporte a repetição por X meses)
   const handleSaveNewCommitment = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingCommitment(true);
@@ -1468,50 +1579,56 @@ export default function GestaoCaixaContasPage() {
       const chosenMonth = Number(newCommitmentMonth) || (selectedMonth === "ALL" ? currentMonthNum : selectedMonth);
       const chosenYear = Number(newCommitmentYear) || selectedYear || currentYearNum;
       const finalCategory = (newCommitmentCategory === "OUTRO" ? newCommitmentCustomCat : newCommitmentCategory)?.trim() || "Moradia & Aluguel";
-      const targetMonthKey = `${chosenYear}-${String(chosenMonth).padStart(2, "0")}`;
-      const newBillId = `bill-${Date.now()}-${targetMonthKey}`;
+      const repeatCount = Math.min(12, Math.max(1, Number(newCommitmentRepeatMonths) || 1));
 
-      removeDeletedBillId(newBillId);
+      for (let i = 0; i < repeatCount; i++) {
+        const totalMonthsOffset = (chosenMonth - 1) + i;
+        const targetYear = chosenYear + Math.floor(totalMonthsOffset / 12);
+        const targetMonth = (totalMonthsOffset % 12) + 1;
+        const targetMonthKey = `${targetYear}-${String(targetMonth).padStart(2, "0")}`;
+        const newBillId = `bill-${Date.now()}-${i}-${targetMonthKey}`;
 
-      // Adiciona localmente para feedback instantâneo quando for no mesmo ano selecionado
-      if (chosenYear === selectedYear) {
-        const newLocalItem: BillItem = {
-          id: newBillId,
+        removeDeletedBillId(newBillId);
+
+        if (i === 0 && targetYear === selectedYear) {
+          const newLocalItem: BillItem = {
+            id: newBillId,
+            description: finalDesc,
+            amount: finalAmount,
+            category: finalCategory,
+            tipoLabel: "Boleto / Conta Fixa",
+            tipo: "BOLETO",
+            month: targetMonthKey,
+            startMonth: targetMonthKey,
+            competenceMonth: targetMonth,
+            competenceYear: targetYear,
+            walletId: undefined,
+            walletTitle: "",
+            bank: "",
+            status: "PENDING",
+            recorrencia: repeatCount > 1 ? "MENSAL" : "UNICO",
+            recorrenciaLabel: repeatCount > 1 ? "Mensal" : "Apenas neste mês",
+          };
+          setBills((prev) => [newLocalItem, ...prev]);
+        }
+
+        const createdRes = await createCommitmentAction({
           description: finalDesc,
           amount: finalAmount,
-          category: finalCategory,
-          tipoLabel: "Boleto / Conta Fixa",
-          tipo: "BOLETO",
-          month: targetMonthKey,
-          startMonth: targetMonthKey,
-          competenceMonth: chosenMonth,
-          competenceYear: chosenYear,
+          categoryName: finalCategory,
           walletId: undefined,
-          walletTitle: "",
           bank: "",
-          status: "PENDING",
-          recorrencia: "UNICO",
-          recorrenciaLabel: "Apenas neste mês",
-        };
-        setBills((prev) => [newLocalItem, ...prev]);
-      }
+          tipo: "BOLETO",
+          recorrencia: repeatCount > 1 ? "MENSAL" : "UNICO",
+          competenceMonth: targetMonth,
+          competenceYear: targetYear,
+        });
 
-      const createdRes = await createCommitmentAction({
-        description: finalDesc,
-        amount: finalAmount,
-        categoryName: finalCategory,
-        walletId: undefined,
-        bank: "",
-        tipo: "BOLETO",
-        recorrencia: "UNICO",
-        competenceMonth: chosenMonth,
-        competenceYear: chosenYear,
-      });
-
-      if (createdRes?.id && chosenYear === selectedYear) {
-        setBills((prev) =>
-          prev.map((b) => (b.id === newBillId ? { ...b, id: createdRes.id, walletId: createdRes.walletId } : b))
-        );
+        if (i === 0 && createdRes?.id && targetYear === selectedYear) {
+          setBills((prev) =>
+            prev.map((b) => (b.id === newBillId ? { ...b, id: createdRes.id, walletId: createdRes.walletId } : b))
+          );
+        }
       }
 
       setNewCommitmentModalOpen(false);
@@ -1521,6 +1638,7 @@ export default function GestaoCaixaContasPage() {
       setNewCommitmentYear(chosenYear);
       setNewCommitmentCategory("Moradia & Aluguel");
       setNewCommitmentCustomCat("");
+      setNewCommitmentRepeatMonths(1);
 
       // Se cadastrou para um ano/mês futuro (ex: Janeiro/2027), navega direto para ele para visualização imediata
       if (chosenYear !== selectedYear) {
@@ -1530,7 +1648,12 @@ export default function GestaoCaixaContasPage() {
         await loadData(false);
       }
 
-      showAlert(`Conta cadastrada com sucesso para ${MONTH_NAMES_LIST[chosenMonth - 1]}/${chosenYear}!`, { variant: "success" });
+      showAlert(
+        repeatCount > 1
+          ? `"${finalDesc}" cadastrada para ${repeatCount} meses a partir de ${MONTH_NAMES_LIST[chosenMonth - 1]}/${chosenYear}!`
+          : `Conta cadastrada com sucesso para ${MONTH_NAMES_LIST[chosenMonth - 1]}/${chosenYear}!`,
+        { variant: "success" }
+      );
     } catch (err: any) {
       showAlert(err?.message || "Erro ao cadastrar conta fixa.", { variant: "error" });
     } finally {
@@ -2207,76 +2330,113 @@ export default function GestaoCaixaContasPage() {
             </button>
           </div>
 
-          {/* Linha de Filtros: Status (Todas / A Pagar / Pagas) + Filtro de Banco + Busca Rápida */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-white/[0.06]">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <div className="inline-flex items-center p-0.5 rounded-md bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.08]">
-                <button
-                  type="button"
-                  onClick={() => setStatusFilter("ALL")}
-                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    statusFilter === "ALL"
-                      ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100"
-                      : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
-                  }`}
-                >
-                  <span>Todas</span>
-                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
-                    {filteredBills.length}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStatusFilter("PENDING")}
-                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    statusFilter === "PENDING"
-                      ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100"
-                      : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
-                  }`}
-                >
-                  <span>A pagar</span>
-                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
-                    {pendingBills.length}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStatusFilter("PAID")}
-                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    statusFilter === "PAID"
-                      ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100"
-                      : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
-                  }`}
-                >
-                  <span>Pagas</span>
-                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
-                    {paidBillsList.length}
-                  </span>
-                </button>
+          {/* Linha de Filtros: Status + Categoria + Banco + Ordenação + Busca */}
+          <div className="flex flex-col gap-2 pt-2 border-t border-slate-200/60 dark:border-white/[0.06]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="inline-flex items-center p-0.5 rounded-md bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("ALL")}
+                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                      statusFilter === "ALL"
+                        ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100"
+                        : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
+                    }`}
+                  >
+                    <span>Todas</span>
+                    <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                      {filteredBills.length}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("PENDING")}
+                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                      statusFilter === "PENDING"
+                        ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100"
+                        : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
+                    }`}
+                  >
+                    <span>A pagar</span>
+                    <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                      {pendingBills.length}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("PAID")}
+                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                      statusFilter === "PAID"
+                        ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100"
+                        : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
+                    }`}
+                  >
+                    <span>Pagas</span>
+                    <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                      {paidBillsList.length}
+                    </span>
+                  </button>
+                </div>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+                  >
+                    <X size={12} />
+                    <span>Limpar filtros</span>
+                  </button>
+                )}
               </div>
 
-              {selectedBankFilter !== "ALL" && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedBankFilter("ALL")}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 transition-colors cursor-pointer"
-                  title="Clique para limpar filtro de banco"
-                >
-                  <span>Banco: {selectedBankFilter}</span>
-                  <X size={12} />
-                </button>
-              )}
+              {/* Busca Rápida */}
+              <div className="relative w-full sm:w-56">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
+                <input
+                  type="text"
+                  value={agendaSearch}
+                  onChange={(e) => setAgendaSearch(e.target.value)}
+                  placeholder="Buscar conta..."
+                  className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md pl-8 pr-7 py-1.5 text-xs text-slate-800 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
+                />
+                {agendaSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setAgendaSearch("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-0.5 cursor-pointer"
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 self-end sm:self-auto w-full sm:w-auto">
-              {/* Filtro Rápido por Banco (Select simples) */}
+            <div className="flex items-center gap-2 flex-wrap">
+              {/* Filtro por Categoria */}
+              <select
+                value={selectedCategoryFilter}
+                onChange={(e) => setSelectedCategoryFilter(e.target.value)}
+                className="flex-1 sm:flex-initial bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md px-2.5 py-1.5 text-xs text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer font-medium"
+                title="Filtrar por categoria"
+              >
+                <option value="ALL">Todas as categorias</option>
+                {availableCategoryNames.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+
+              {/* Filtro por Banco */}
               <select
                 value={selectedBankFilter}
                 onChange={(e) => setSelectedBankFilter(e.target.value)}
-                className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] rounded-xl px-2.5 py-1.5 text-xs text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-emerald-500 cursor-pointer font-medium shadow-2xs"
-                title="Filtrar por Banco"
+                className="flex-1 sm:flex-initial bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md px-2.5 py-1.5 text-xs text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer font-medium"
+                title="Filtrar por banco"
               >
-                <option value="ALL">Todos os Bancos</option>
+                <option value="ALL">Todos os bancos</option>
                 {availableBankNames.map((bName) => (
                   <option key={bName} value={bName}>
                     {bName}
@@ -2284,26 +2444,18 @@ export default function GestaoCaixaContasPage() {
                 ))}
               </select>
 
-              {/* Busca Rápida */}
-              <div className="relative flex-1 sm:w-52">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
-                <input
-                  type="text"
-                  value={agendaSearch}
-                  onChange={(e) => setAgendaSearch(e.target.value)}
-                  placeholder="Buscar conta..."
-                  className="w-full bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/[0.1] rounded-xl pl-8 pr-7 py-1.5 text-xs text-slate-800 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors shadow-2xs"
-                />
-                {agendaSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setAgendaSearch("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
+              {/* Ordenação */}
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as any)}
+                className="flex-1 sm:flex-initial bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md px-2.5 py-1.5 text-xs text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer font-medium"
+                title="Ordenar contas"
+              >
+                <option value="DEFAULT">Ordem: {selectedMonth === "ALL" ? "Mês / vencimento" : "Padrão"}</option>
+                <option value="AMOUNT_DESC">Maior valor</option>
+                <option value="AMOUNT_ASC">Menor valor</option>
+                <option value="NAME_ASC">Nome (A–Z)</option>
+              </select>
             </div>
           </div>
         </div>
@@ -2337,7 +2489,7 @@ export default function GestaoCaixaContasPage() {
               {/* 1. Status (Badge clicável ou Checkbox no modo Baixa em Lote) */}
                       <td className="w-28 px-3 py-3.5 text-center whitespace-nowrap">
                         {batchSelectMode && !isPaid ? (
-                          <label className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-500/30 cursor-pointer select-none">
+                          <label className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-300 dark:border-white/[0.14] cursor-pointer select-none">
                             <input
                               type="checkbox"
                               checked={selectedCommitmentIds.includes(bill.id)}
@@ -2348,7 +2500,7 @@ export default function GestaoCaixaContasPage() {
                                     : [...prev, bill.id]
                                 );
                               }}
-                              className="w-3.5 h-3.5 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                              className="w-3.5 h-3.5 rounded border-slate-300 dark:border-zinc-600 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
                             />
                             <span>{selectedCommitmentIds.includes(bill.id) ? "Marcada" : "Marcar"}</span>
                           </label>
@@ -2400,7 +2552,15 @@ export default function GestaoCaixaContasPage() {
                                 : bill.description}
                             </span>
                             {isPaid ? (
-                              <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400 dark:text-zinc-400 mt-0.5">
+                              <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 dark:text-zinc-400 mt-0.5">
+                                {selectedMonth === "ALL" && (
+                                  <>
+                                    <span className="font-semibold text-slate-600 dark:text-zinc-300 tabular-nums shrink-0">
+                                      {MONTH_TABS[(activeMonth || 1) - 1]?.short}/{bill.competenceYear || selectedYear}
+                                    </span>
+                                    <span>•</span>
+                                  </>
+                                )}
                                 <Building2 size={11} className="text-slate-400 dark:text-zinc-500 shrink-0" />
                                 <span className="truncate">
                                   Via {(() => {
@@ -2411,7 +2571,15 @@ export default function GestaoCaixaContasPage() {
                                 </span>
                               </div>
                             ) : (
-                              <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400 dark:text-zinc-500 mt-0.5">
+                              <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 dark:text-zinc-500 mt-0.5">
+                                {selectedMonth === "ALL" && (
+                                  <>
+                                    <span className="font-semibold text-slate-600 dark:text-zinc-300 tabular-nums shrink-0">
+                                      {MONTH_TABS[(activeMonth || 1) - 1]?.short}/{bill.competenceYear || selectedYear}
+                                    </span>
+                                    <span>•</span>
+                                  </>
+                                )}
                                 <CreditCard size={11} className="text-slate-400 shrink-0" />
                                 <span className="truncate italic">
                                   {bill.isCardInvoice || bill.tipo === "FATURA_CARTAO"
@@ -2527,6 +2695,94 @@ export default function GestaoCaixaContasPage() {
                   );
                 }
 
+                const renderDesktopPendingHeader = () => (
+                  <tr className="bg-amber-50/50 dark:bg-amber-500/[0.06]">
+                    <td colSpan={5} className="px-4 py-2">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                            <Clock size={12} className="shrink-0" />
+                            <span>A pagar</span>
+                          </span>
+                          <span className="text-[11px] font-medium text-amber-700/80 dark:text-amber-300/90 tabular-nums">
+                            ({pendingBills.length})
+                          </span>
+                          {pendingBills.length >= 2 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (batchSelectMode) {
+                                  setBatchSelectMode(false);
+                                  setSelectedCommitmentIds([]);
+                                } else {
+                                  setBatchSelectMode(true);
+                                }
+                              }}
+                              className={`inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-md border transition-colors cursor-pointer ${
+                                batchSelectMode
+                                  ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+                                  : "bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-white/[0.1] hover:bg-slate-50 dark:hover:bg-zinc-800"
+                              }`}
+                            >
+                              <ListChecks size={11} />
+                              <span>{batchSelectMode ? "Sair da seleção" : "Selecionar várias"}</span>
+                            </button>
+                          )}
+                          {batchSelectMode && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (selectedCommitmentIds.length === pendingBills.length) {
+                                    setSelectedCommitmentIds([]);
+                                  } else {
+                                    setSelectedCommitmentIds(pendingBills.map((b) => b.id));
+                                  }
+                                }}
+                                className="text-[11px] font-medium text-slate-700 dark:text-zinc-200 hover:underline cursor-pointer"
+                              >
+                                {selectedCommitmentIds.length === pendingBills.length ? "Desmarcar" : "Todas"}
+                              </button>
+                              {selectedCommitmentIds.length > 0 && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={handleOpenBatchModal}
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
+                                  >
+                                    <Check size={11} strokeWidth={3} />
+                                    <span>
+                                      Pagar {selectedCommitmentIds.length} (
+                                      <CurrencyValue
+                                        value={pendingBills
+                                          .filter((b) => selectedCommitmentIds.includes(b.id))
+                                          .reduce((s, b) => s + Number(b.amount || 0), 0)}
+                                      />
+                                      )
+                                    </span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={deletingBatchCommitments}
+                                    onClick={handleBatchDeleteCommitments}
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    <Trash2 size={11} />
+                                    <span>{deletingBatchCommitments ? "Excluindo..." : `Excluir (${selectedCommitmentIds.length})`}</span>
+                                  </button>
+                                </>
+                              )}
+                            </>
+                          )}
+                        </div>
+                        <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
+                          <CurrencyValue value={pendingBillsTotal} />
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                );
+
                 if (statusFilter === "PENDING") {
                   if (pendingBills.length === 0) {
                     return (
@@ -2540,7 +2796,7 @@ export default function GestaoCaixaContasPage() {
                             <button
                               type="button"
                               onClick={() => setStatusFilter("ALL")}
-                              className="mt-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                              className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
                             >
                               Ver contas pagas ({paidBillsList.length})
                             </button>
@@ -2549,7 +2805,12 @@ export default function GestaoCaixaContasPage() {
                       </tr>
                     );
                   }
-                  return pendingBills.map(renderBillRow);
+                  return (
+                    <>
+                      {renderDesktopPendingHeader()}
+                      {pendingBills.map(renderBillRow)}
+                    </>
+                  );
                 }
 
                 if (statusFilter === "PAID") {
@@ -2575,80 +2836,7 @@ export default function GestaoCaixaContasPage() {
                   <>
                     {pendingBills.length > 0 && (
                       <>
-                        <tr className="bg-amber-50/50 dark:bg-amber-500/[0.06]">
-                          <td colSpan={5} className="px-4 py-2">
-                            <div className="flex items-center justify-between gap-2 flex-wrap">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                                  <Clock size={12} className="shrink-0" />
-                                  <span>A Pagar</span>
-                                </span>
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100/90 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 tabular-nums">
-                                  {pendingBills.length} {pendingBills.length === 1 ? "conta" : "contas"}
-                                </span>
-                                {pendingBills.length >= 2 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (batchSelectMode) {
-                                        setBatchSelectMode(false);
-                                        setSelectedCommitmentIds([]);
-                                      } else {
-                                        setBatchSelectMode(true);
-                                      }
-                                    }}
-                                    className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
-                                      batchSelectMode
-                                        ? "bg-indigo-600 text-white border-indigo-600"
-                                        : "bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-white/[0.1] hover:border-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-400"
-                                    }`}
-                                  >
-                                    <ListChecks size={11} />
-                                    <span>{batchSelectMode ? "Sair da seleção" : "Pagar várias"}</span>
-                                  </button>
-                                )}
-                                {batchSelectMode && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        if (selectedCommitmentIds.length === pendingBills.length) {
-                                          setSelectedCommitmentIds([]);
-                                        } else {
-                                          setSelectedCommitmentIds(pendingBills.map((b) => b.id));
-                                        }
-                                      }}
-                                      className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-                                    >
-                                      {selectedCommitmentIds.length === pendingBills.length ? "Desmarcar" : "Todas"}
-                                    </button>
-                                    {selectedCommitmentIds.length > 0 && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setBatchModalOpen(true)}
-                                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
-                                      >
-                                        <Check size={11} strokeWidth={3} />
-                                        <span>
-                                          Dar baixa em {selectedCommitmentIds.length} (
-                                          <CurrencyValue
-                                            value={pendingBills
-                                              .filter((b) => selectedCommitmentIds.includes(b.id))
-                                              .reduce((s, b) => s + Number(b.amount || 0), 0)}
-                                          />
-                                          )
-                                        </span>
-                                      </button>
-                                    )}
-                                  </>
-                                )}
-                              </div>
-                              <span className="text-xs font-bold text-amber-700 dark:text-amber-400 tabular-nums">
-                                <CurrencyValue value={pendingBillsTotal} />
-                              </span>
-                            </div>
-                          </td>
-                        </tr>
+                        {renderDesktopPendingHeader()}
                         {pendingBills.map(renderBillRow)}
                       </>
                     )}
@@ -2752,6 +2940,14 @@ export default function GestaoCaixaContasPage() {
                           {displayTitle}
                         </p>
                         <div className="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5 flex-wrap">
+                          {selectedMonth === "ALL" && (
+                            <>
+                              <span className="font-semibold text-slate-600 dark:text-zinc-300 tabular-nums">
+                                {MONTH_TABS[(activeMonth || 1) - 1]?.short}/{bill.competenceYear || selectedYear}
+                              </span>
+                              <span>•</span>
+                            </>
+                          )}
                           <span>{isPaid ? `Via ${paidBankLabel}` : bill.isCardInvoice || bill.tipo === "FATURA_CARTAO" ? `Fatura ${bill.bank || "Cartão"}` : "A definir"}</span>
                           <span>•</span>
                           <span>{bill.category || bill.tipoLabel || "Conta Fixa"}</span>
@@ -2773,7 +2969,7 @@ export default function GestaoCaixaContasPage() {
                   {/* Linha inferior: Status / Checkbox + Botões de ação confortáveis */}
                   <div className="flex items-center justify-between gap-2 pt-1">
                     {batchSelectMode && !isPaid ? (
-                      <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-500/30 cursor-pointer select-none">
+                      <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-300 dark:border-white/[0.14] cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={selectedCommitmentIds.includes(bill.id)}
@@ -2784,7 +2980,7 @@ export default function GestaoCaixaContasPage() {
                                 : [...prev, bill.id]
                             );
                           }}
-                          className="w-4 h-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500"
+                          className="w-4 h-4 rounded border-slate-300 dark:border-zinc-600 accent-zinc-900 dark:accent-zinc-100"
                         />
                         <span>{selectedCommitmentIds.includes(bill.id) ? "Selecionada" : "Selecionar"}</span>
                       </label>
@@ -2869,6 +3065,80 @@ export default function GestaoCaixaContasPage() {
               );
             }
 
+            const renderMobilePendingBlock = () => (
+              <div>
+                <div className="px-4 py-2.5 bg-amber-50/60 dark:bg-amber-500/[0.07] flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                      <Clock size={12} />
+                      <span>A pagar ({pendingBills.length})</span>
+                    </span>
+                    {pendingBills.length >= 2 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (batchSelectMode) {
+                            setBatchSelectMode(false);
+                            setSelectedCommitmentIds([]);
+                          } else {
+                            setBatchSelectMode(true);
+                          }
+                        }}
+                        className={`inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-md border cursor-pointer ${
+                          batchSelectMode
+                            ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+                            : "bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-white/[0.1]"
+                        }`}
+                      >
+                        <ListChecks size={11} />
+                        <span>{batchSelectMode ? "Sair" : "Selecionar"}</span>
+                      </button>
+                    )}
+                  </div>
+                  <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
+                    <CurrencyValue value={pendingBillsTotal} />
+                  </span>
+                </div>
+                {batchSelectMode && selectedCommitmentIds.length > 0 && (
+                  <div className="px-4 py-2.5 bg-slate-50 dark:bg-zinc-950/60 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+                      {selectedCommitmentIds.length} selecionada(s)
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleOpenBatchModal}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-emerald-600 text-white cursor-pointer"
+                      >
+                        <Check size={12} strokeWidth={3} />
+                        <span>
+                          Pagar (
+                          <CurrencyValue
+                            value={pendingBills
+                              .filter((b) => selectedCommitmentIds.includes(b.id))
+                              .reduce((s, b) => s + Number(b.amount || 0), 0)}
+                          />
+                          )
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deletingBatchCommitments}
+                        onClick={handleBatchDeleteCommitments}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-rose-600 text-white cursor-pointer disabled:opacity-50"
+                      >
+                        <Trash2 size={12} />
+                        <span>Excluir</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                  {pendingBills.map(renderMobileBillCard)}
+                </div>
+              </div>
+            );
+
             if (statusFilter === "PENDING") {
               if (pendingBills.length === 0) {
                 return (
@@ -2880,7 +3150,7 @@ export default function GestaoCaixaContasPage() {
                   </div>
                 );
               }
-              return pendingBills.map(renderMobileBillCard);
+              return renderMobilePendingBlock();
             }
 
             if (statusFilter === "PAID") {
@@ -2899,68 +3169,7 @@ export default function GestaoCaixaContasPage() {
 
             return (
               <>
-                {pendingBills.length > 0 && (
-                  <div>
-                    <div className="px-4 py-2.5 bg-amber-50/60 dark:bg-amber-500/[0.07] flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                          <Clock size={12} />
-                          <span>A Pagar ({pendingBills.length})</span>
-                        </span>
-                        {pendingBills.length >= 2 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (batchSelectMode) {
-                                setBatchSelectMode(false);
-                                setSelectedCommitmentIds([]);
-                              } else {
-                                setBatchSelectMode(true);
-                              }
-                            }}
-                            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border cursor-pointer ${
-                              batchSelectMode
-                                ? "bg-indigo-600 text-white border-indigo-600"
-                                : "bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-white/[0.1]"
-                            }`}
-                          >
-                            <ListChecks size={11} />
-                            <span>{batchSelectMode ? "Sair" : "Pagar várias"}</span>
-                          </button>
-                        )}
-                      </div>
-                      <span className="text-xs font-bold text-amber-700 dark:text-amber-400 tabular-nums">
-                        <CurrencyValue value={pendingBillsTotal} />
-                      </span>
-                    </div>
-                    {batchSelectMode && selectedCommitmentIds.length > 0 && (
-                      <div className="px-4 py-2 bg-emerald-50/80 dark:bg-emerald-500/10 border-b border-emerald-200/60 dark:border-emerald-500/20 flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                          {selectedCommitmentIds.length} selecionada(s)
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setBatchModalOpen(true)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-xs cursor-pointer"
-                        >
-                          <Check size={12} strokeWidth={3} />
-                          <span>
-                            Dar baixa (
-                            <CurrencyValue
-                              value={pendingBills
-                                .filter((b) => selectedCommitmentIds.includes(b.id))
-                                .reduce((s, b) => s + Number(b.amount || 0), 0)}
-                            />
-                            )
-                          </span>
-                        </button>
-                      </div>
-                    )}
-                    <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-                      {pendingBills.map(renderMobileBillCard)}
-                    </div>
-                  </div>
-                )}
+                {pendingBills.length > 0 && renderMobilePendingBlock()}
 
                 {paidBillsList.length > 0 && (
                   <div>
@@ -3349,11 +3558,11 @@ export default function GestaoCaixaContasPage() {
                     Valor (R$)
                   </label>
                   <input
-                    type="number"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     placeholder="0,00"
                     value={newCommitmentAmount}
-                    onChange={(e) => setNewCommitmentAmount(e.target.value)}
+                    onChange={(e) => setNewCommitmentAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
                     className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 px-3 py-2 rounded-md text-sm tabular-nums focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
                 </div>
@@ -3422,6 +3631,43 @@ export default function GestaoCaixaContasPage() {
                 </div>
               )}
 
+              {/* 4. Repetir por quantos meses */}
+              <div className="p-3 rounded-lg bg-slate-50/80 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/[0.06] space-y-1.5">
+                <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
+                  Repetir por quantos meses
+                </label>
+                <select
+                  value={newCommitmentRepeatMonths}
+                  onChange={(e) => setNewCommitmentRepeatMonths(Number(e.target.value))}
+                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-xs font-medium focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
+                >
+                  <option value={1}>Apenas este mês (1x)</option>
+                  {[2, 3, 4, 5, 6, 8, 10, 12].map((n) => (
+                    <option key={n} value={n}>
+                      Repetir por {n} meses consecutivos ({n}x)
+                    </option>
+                  ))}
+                </select>
+                {newCommitmentRepeatMonths > 1 && (() => {
+                  const endOffset = (newCommitmentMonth - 1) + (newCommitmentRepeatMonths - 1);
+                  const endY = newCommitmentYear + Math.floor(endOffset / 12);
+                  const endM = (endOffset % 12) + 1;
+                  return (
+                    <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                      Será criada de{" "}
+                      <strong className="font-medium text-slate-700 dark:text-zinc-200">
+                        {MONTH_TABS[newCommitmentMonth - 1]?.short}/{newCommitmentYear}
+                      </strong>{" "}
+                      até{" "}
+                      <strong className="font-medium text-slate-700 dark:text-zinc-200">
+                        {MONTH_TABS[endM - 1]?.short}/{endY}
+                      </strong>{" "}
+                      ({newCommitmentRepeatMonths} meses).
+                    </p>
+                  );
+                })()}
+              </div>
+
               <div className="flex gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
                 <button
                   type="button"
@@ -3485,30 +3731,85 @@ export default function GestaoCaixaContasPage() {
               </div>
 
               {/* Select Obrigatório: De qual conta saiu o pagamento? */}
-              <div>
-                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
-                  De qual conta saiu o pagamento?
-                </label>
-                <select
-                  className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2.5 rounded-md text-sm focus:border-slate-400 dark:focus:border-zinc-500 focus:outline-none transition-colors cursor-pointer"
-                  value={baixaContaId}
-                  onChange={(e) => setBaixaContaId(e.target.value)}
-                  required
-                >
-                  {(accounts.length > 0 ? accounts : contasBancarias).map((conta: any) => {
-                    const bankName = conta.bankName || conta.banco || conta.title || "Conta";
-                    const bal = Number(conta.saldoAtual ?? conta.balance ?? 0);
-                    return (
-                      <option key={conta.id} value={conta.id}>
-                        {bankName} - {formatBRL(bal)}
-                      </option>
-                    );
-                  })}
-                </select>
-                <p className="mt-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
-                  O valor será debitado automaticamente do saldo do banco selecionado.
-                </p>
-              </div>
+              {(() => {
+                const payableAccounts = contasCorrentes.length > 0 ? contasCorrentes : (accounts.length > 0 ? accounts : contasBancarias);
+                const selectedAcc = payableAccounts.find((c: any) => c.id === baixaContaId) || payableAccounts[0];
+                const currentAccBal = Number(selectedAcc?.saldoAtual ?? selectedAcc?.balance ?? 0);
+                const billVal = Number(payCommitmentItem.amount || 0);
+                const afterBal = currentAccBal - billVal;
+
+                return (
+                  <>
+                    <div>
+                      <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                        De qual conta saiu o pagamento?
+                      </label>
+                      <select
+                        className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2.5 rounded-md text-sm focus:border-slate-400 dark:focus:border-zinc-500 focus:outline-none transition-colors cursor-pointer"
+                        value={baixaContaId}
+                        onChange={(e) => setBaixaContaId(e.target.value)}
+                        required={!baixaSkipBalance}
+                      >
+                        {payableAccounts.map((conta: any) => {
+                          const bankName = conta.bankName || conta.banco || conta.title || "Conta";
+                          const bal = Number(conta.saldoAtual ?? conta.balance ?? 0);
+                          return (
+                            <option key={conta.id} value={conta.id}>
+                              {bankName} - {formatBRL(bal)}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+
+                    {/* Data do pagamento */}
+                    <div>
+                      <label className="text-xs font-medium text-slate-600 dark:text-zinc-400 block mb-1.5">
+                        Data do pagamento
+                      </label>
+                      <input
+                        type="date"
+                        value={baixaData}
+                        onChange={(e) => setBaixaData(e.target.value)}
+                        className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm focus:border-slate-400 dark:focus:border-zinc-500 focus:outline-none transition-colors [color-scheme:light] dark:[color-scheme:dark]"
+                      />
+                    </div>
+
+                    {/* Prévia do saldo após o pagamento */}
+                    {!baixaSkipBalance && selectedAcc && (
+                      <div className="p-3 rounded-lg bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between text-xs">
+                        <span className="text-slate-500 dark:text-zinc-400 truncate pr-2">
+                          Saldo após pagar ({selectedAcc.bankName || selectedAcc.title}):
+                        </span>
+                        <span className="font-semibold text-slate-700 dark:text-zinc-300 tabular-nums shrink-0">
+                          <CurrencyValue value={currentAccBal} /> →{" "}
+                          <span className={afterBal < 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}>
+                            <CurrencyValue value={afterBal} />
+                          </span>
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Checkbox: Não descontar do saldo */}
+                    <label className="flex items-start gap-2.5 p-3 rounded-lg bg-slate-50/80 dark:bg-zinc-950/50 border border-slate-200/80 dark:border-white/[0.06] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={baixaSkipBalance}
+                        onChange={(e) => setBaixaSkipBalance(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 rounded border-slate-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
+                      />
+                      <span className="text-xs text-slate-700 dark:text-zinc-300">
+                        <strong className="block text-slate-900 dark:text-zinc-100 font-medium">
+                          Saldo já considerado (não descontar do saldo)
+                        </strong>
+                        <span className="text-[11px] text-slate-400 dark:text-zinc-500 block mt-0.5">
+                          Marca esta conta como paga sem subtrair novamente do saldo bancário.
+                        </span>
+                      </span>
+                    </label>
+                  </>
+                );
+              })()}
 
               {/* Botões Cancelar e Confirmar */}
               <div className="flex gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
@@ -3659,10 +3960,10 @@ export default function GestaoCaixaContasPage() {
                   Valor (R$)
                 </label>
                 <input
-                  type="number"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   value={editAmount}
-                  onChange={(e) => setEditAmount(e.target.value)}
+                  onChange={(e) => setEditAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
                   className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm tabular-nums focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
               </div>
@@ -3906,7 +4207,7 @@ export default function GestaoCaixaContasPage() {
                   onChange={(e) => setBatchBaixaContaId(e.target.value)}
                   className="w-full border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 px-3 py-2 rounded-md text-sm focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors cursor-pointer"
                 >
-                  {(accounts.length > 0 ? accounts : contasBancarias).map((conta: any) => (
+                  {(contasCorrentes.length > 0 ? contasCorrentes : (accounts.length > 0 ? accounts : contasBancarias)).map((conta: any) => (
                     <option key={conta.id} value={conta.id}>
                       {conta.bankName || conta.banco || conta.title} - Saldo: {brl(Number(conta.saldoCalculado ?? conta.saldoAtual ?? conta.currentTotal ?? conta.balance ?? 0))}
                     </option>
