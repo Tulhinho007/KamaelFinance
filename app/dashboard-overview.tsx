@@ -13,6 +13,8 @@ import {
   Wallet, ChevronDown, Check, FileBarChart2
 } from "lucide-react";
 import { usePeriod } from "@/components/period-context";
+import { usePrivacyMode } from "@/components/privacy-context";
+import { parseCurrencyInput } from "@/lib/constants";
 import { NewPurchaseModal } from "@/components/new-purchase-modal";
 import { OFXReconciliationModal } from "@/components/ofx-reconciliation-modal";
 import { MonthlyReportModal, MonthlyReportData } from "@/components/monthly-report-modal";
@@ -38,7 +40,7 @@ function walletIcon(type: string) {
 }
 
 // Tooltip customizado adaptável (estilo Stripe / Linear / Raycast)
-const CustomTooltip = ({ active, payload, label }: any) => {
+const CustomTooltip = ({ active, payload, label, isPrivate = false }: any) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-white/95 dark:bg-zinc-950/95 text-slate-900 dark:text-white rounded-xl border border-slate-200/80 dark:border-white/[0.08] backdrop-blur-md p-3 shadow-xl dark:shadow-2xl text-xs space-y-1.5 select-none">
@@ -49,7 +51,9 @@ const CustomTooltip = ({ active, payload, label }: any) => {
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color || p.fill }} />
               {p.name}:
             </span>
-            <span className="font-semibold text-slate-900 dark:text-white tracking-tight">{brl(Number(p.value))}</span>
+            <span className="font-semibold text-slate-900 dark:text-white tracking-tight">
+              {isPrivate ? "R$ •••••" : brl(Number(p.value))}
+            </span>
           </div>
         ))}
       </div>
@@ -60,7 +64,9 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
 export function DashboardOverview() {
   const { selectedMonth, selectedYear, setPeriod, goToCurrentMonth } = usePeriod();
+  const { isPrivate } = usePrivacyMode();
   const { showAlert } = useModal();
+  const [showAllCategories, setShowAllCategories] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
@@ -101,7 +107,7 @@ export function DashboardOverview() {
   const [injectTipoOperacao, setInjectTipoOperacao] = useState<"ENTRADA" | "SAIDA">("ENTRADA");
   const [revDesc, setRevDesc]         = useState("Salário");
   const [revCategory, setRevCategory] = useState("Salário");
-  const [revAmount, setRevAmount]     = useState<number | "">("");
+  const [revAmount, setRevAmount]     = useState<string>("");
   const [revDate, setRevDate]         = useState(new Date().toISOString().split("T")[0]);
   const [revCompetenceMonth, setRevCompetenceMonth] = useState<number>(() => new Date().getMonth() + 1);
   const [revCompetenceYear, setRevCompetenceYear]   = useState<number>(() => selectedYear || new Date().getFullYear());
@@ -157,7 +163,7 @@ export function DashboardOverview() {
     checkAndSuggestSalaryCompetence(revDate, revDesc, val);
   };
 
-  const [aporteAmount, setAporteAmount] = useState<number | "">("");
+  const [aporteAmount, setAporteAmount] = useState<string>("");
   const [savingAporte, setSavingAporte] = useState(false);
 
   // Baixa rápida de contas pendentes direto do Dashboard
@@ -268,7 +274,7 @@ export function DashboardOverview() {
 
   const handleRevenueSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const val = Number(revAmount);
+    const val = parseCurrencyInput(revAmount);
     if (!revDesc || val <= 0 || !revDate) return;
     setSavingRev(true);
     try {
@@ -299,7 +305,7 @@ export function DashboardOverview() {
 
   const handleAporteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const val = Number(aporteAmount);
+    const val = parseCurrencyInput(aporteAmount);
     if (!selectedGoalId || val <= 0) return;
     setSavingAporte(true);
     try {
@@ -327,7 +333,7 @@ export function DashboardOverview() {
         </div>
         <button
           onClick={() => loadDashboardData(false)}
-          className="mt-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition-all shadow-md cursor-pointer"
+          className="mt-2 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:hover:bg-zinc-200 dark:text-zinc-950 font-medium text-xs rounded-md transition-colors cursor-pointer"
         >
           Tentar novamente
         </button>
@@ -632,21 +638,24 @@ export function DashboardOverview() {
           <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 my-2">
             {/* CARD 1: SALDO CONSOLIDADO */}
-            <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 p-5 flex flex-col justify-between h-full">
-              <div>
+            <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 p-5 flex flex-col h-full">
+              <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
                   Saldo consolidado
                 </p>
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span>{contasBancarias.length} {contasBancarias.length === 1 ? "conta" : "contas"}</span>
+                </span>
+              </div>
 
-                <div className="mt-2 text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-slate-900 dark:text-zinc-100 font-tnum tabular-nums leading-none">
-                  <CurrencyValue value={saldoAtual} />
-                </div>
+              <div className="mt-2 text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-slate-900 dark:text-zinc-100 font-tnum tabular-nums leading-none">
+                <CurrencyValue value={saldoAtual} />
+              </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    <span>Disponível em {contasBancarias.length} {contasBancarias.length === 1 ? "conta" : "contas"}</span>
-                  </span>
+              <div className="mt-auto pt-4">
+                <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
+                  <span>Disponível nas contas ativas</span>
                   <Link href="/contas" className="font-medium text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white transition-colors">
                     Ver contas
                   </Link>
@@ -655,23 +664,23 @@ export function DashboardOverview() {
             </div>
 
             {/* CARD 2: TOTAL A PAGAR */}
-            <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 p-5 flex flex-col justify-between h-full">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                    Total a pagar
-                  </p>
-                  <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
-                    <span className={`w-1.5 h-1.5 rounded-full ${totalItensALiquidar > 0 ? "bg-rose-500" : "bg-emerald-500"}`} />
-                    <span>{totalItensALiquidar} {totalItensALiquidar === 1 ? "item" : "itens"}</span>
-                  </span>
-                </div>
+            <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 p-5 flex flex-col h-full">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                  Total a pagar
+                </p>
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                  <span className={`w-1.5 h-1.5 rounded-full ${totalItensALiquidar > 0 ? "bg-rose-500" : "bg-emerald-500"}`} />
+                  <span>{totalItensALiquidar} {totalItensALiquidar === 1 ? "item" : "itens"}</span>
+                </span>
+              </div>
 
-                <div className="mt-2 text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-slate-900 dark:text-zinc-100 font-tnum tabular-nums leading-none">
-                  <CurrencyValue value={totalAPagar} />
-                </div>
+              <div className="mt-2 text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-slate-900 dark:text-zinc-100 font-tnum tabular-nums leading-none">
+                <CurrencyValue value={totalAPagar} />
+              </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-1 text-xs">
+              <div className="mt-auto pt-4">
+                <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-1 text-xs">
                   <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400">
                     <span>Fatura de cartão</span>
                     <span className="font-medium text-slate-800 dark:text-zinc-200 font-tnum tabular-nums">
@@ -689,29 +698,29 @@ export function DashboardOverview() {
             </div>
 
             {/* CARD 3: SALDO PREVISTO */}
-            <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 p-5 flex flex-col justify-between h-full">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                    Saldo previsto
-                  </p>
-                  <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
-                    <span className={`w-1.5 h-1.5 rounded-full ${isPositivo ? "bg-emerald-500" : "bg-rose-500"}`} />
-                    <span>{isPositivo ? "Superávit" : "Déficit"}</span>
-                  </span>
-                </div>
+            <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/70 p-5 flex flex-col h-full">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                  Saldo previsto
+                </p>
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                  <span className={`w-1.5 h-1.5 rounded-full ${isPositivo ? "bg-emerald-500" : "bg-rose-500"}`} />
+                  <span>{isPositivo ? "Superávit" : "Déficit"}</span>
+                </span>
+              </div>
 
-                <div
-                  className={`mt-2 text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] font-tnum tabular-nums leading-none ${
-                    isPositivo
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-rose-600 dark:text-rose-400"
-                  }`}
-                >
-                  <CurrencyValue value={saldoPrevistoFinal} />
-                </div>
+              <div
+                className={`mt-2 text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] font-tnum tabular-nums leading-none ${
+                  isPositivo
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-rose-600 dark:text-rose-400"
+                }`}
+              >
+                <CurrencyValue value={saldoPrevistoFinal} />
+              </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-1 text-xs">
+              <div className="mt-auto pt-4">
+                <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-1 text-xs">
                   <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400">
                     <span>Receitas previstas</span>
                     <span className="font-medium text-emerald-600 dark:text-emerald-400 font-tnum tabular-nums">
@@ -906,302 +915,430 @@ export function DashboardOverview() {
         <div className="flex flex-col gap-4">
           
           {/* BLOCO 1: Linha de Tendência (Evolução Financeira) */}
-          <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col gap-4">
-            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3">
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em]">
-                  Evolução financeira
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                  Receitas vs. gastos consolidados em {selectedDashboardYear}
-                </p>
-              </div>
-            </div>
-
-            <div className="w-full h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data?.monthlyHistory || []} margin={{ top: 12, right: 20, left: 10, bottom: 10 }}>
-                  <defs>
-                    <linearGradient id="colorReceitas" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#10b981" stopOpacity={0.12}/>
-                      <stop offset="100%" stopColor="#10b981" stopOpacity={0.0}/>
-                    </linearGradient>
-                    <linearGradient id="colorGastos" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#71717a" stopOpacity={0.14}/>
-                      <stop offset="100%" stopColor="#71717a" stopOpacity={0.0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" strokeOpacity={0.45} vertical={false} />
-                  <XAxis
-                    dataKey="month"
-                    tick={{ fontSize: 11, fill: "#71717a", fontWeight: 500 }}
-                    axisLine={false}
-                    tickLine={false}
-                    dy={6}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 11, fill: "#71717a", fontWeight: 500 }}
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={(v) => v >= 1000 ? `R$ ${(v / 1000).toFixed(1)}k` : `R$ ${v}`}
-                    dx={-4}
-                  />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Legend
-                    wrapperStyle={{ fontSize: 12, paddingTop: 12, fontWeight: 500 }}
-                    iconType="circle"
-                  />
-
-                  <Area
-                    type="monotone"
-                    dataKey="receitas"
-                    stroke="#10b981"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#colorReceitas)"
-                    name="Receitas"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="gastos"
-                    stroke="#f43f5e"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#colorGastos)"
-                    name="Gastos"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* BLOCO 2: DNA de Gastos por Categoria */}
-          <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col gap-4">
-            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3">
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em]">
-                  Gastos por categoria
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                  Compras no cartão de crédito em {selectedDashboardYear}
-                </p>
-              </div>
-            </div>
-
-            {(() => {
-              const activeCategories = (data.categoryBreakdown || []).filter((c: any) => Number(c.total || c.value || 0) > 0);
-              const totalCatSum = activeCategories.reduce((acc: number, curr: any) => acc + Number(curr.total || curr.value || 0), 0);
-              const pieData = activeCategories.length > 0 ? activeCategories : [{ name: "Sem gastos", total: 1, color: "#94a3b8" }];
-
-              return (
-                <>
-                  <div className="w-full h-[210px] relative">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={pieData}
-                          dataKey="total"
-                          nameKey="name"
-                          innerRadius={60}
-                          outerRadius={80}
-                          paddingAngle={activeCategories.length > 1 ? 3 : 0}
-                          cornerRadius={4}
-                        >
-                          {pieData.map((entry: any, i: number) => (
-                            <Cell key={i} fill={entry.color || "#71717a"} />
-                          ))}
-                        </Pie>
-                        {activeCategories.length > 0 && <Tooltip content={<CustomTooltip />} />}
-                      </PieChart>
-                    </ResponsiveContainer>
-
-                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                      <span className="text-base font-semibold tracking-tight text-slate-900 dark:text-zinc-100 leading-none font-tnum tabular-nums">
-                        {brl(totalCatSum)}
+          {(() => {
+            const historyArr: any[] = data?.monthlyHistory || [];
+            const totalAnoReceitas = historyArr.reduce((s, m) => s + Number(m.receitas || 0), 0);
+            const totalAnoGastos = historyArr.reduce((s, m) => s + Number(m.gastos || 0), 0);
+            return (
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col gap-4">
+                <div className="flex flex-wrap justify-between items-start gap-3 border-b border-slate-100 dark:border-white/[0.06] pb-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em]">
+                      Evolução financeira
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                      Receitas vs. gastos consolidados em {selectedDashboardYear}
+                    </p>
+                  </div>
+                  {(totalAnoReceitas > 0 || totalAnoGastos > 0) && (
+                    <div className="flex items-center gap-3 text-[11px] tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-zinc-400">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        <strong className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          <CurrencyValue value={totalAnoReceitas} subtleCents={false} />
+                        </strong>
                       </span>
-                      <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 mt-1">
-                        Total anual
+                      <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-zinc-400">
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                        <strong className="font-semibold text-rose-600 dark:text-rose-400">
+                          <CurrencyValue value={totalAnoGastos} subtleCents={false} />
+                        </strong>
                       </span>
                     </div>
-                  </div>
+                  )}
+                </div>
 
-                  {/* Legenda distribuída com porcentagens */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                    {activeCategories.length === 0 ? (
-                      <div className="col-span-1 sm:col-span-2 text-center py-4 text-xs text-slate-400 dark:text-zinc-500 bg-slate-50/70 dark:bg-zinc-950/40 rounded-md border border-dashed border-slate-200 dark:border-white/[0.08]">
-                        Nenhuma compra de cartão registrada no período selecionado.
+                <div className="w-full h-[270px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={historyArr} margin={{ top: 10, right: 16, left: 6, bottom: 6 }}>
+                      <defs>
+                        <linearGradient id="colorReceitas" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#10b981" stopOpacity={0.12}/>
+                          <stop offset="100%" stopColor="#10b981" stopOpacity={0.0}/>
+                        </linearGradient>
+                        <linearGradient id="colorGastos" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#71717a" stopOpacity={0.14}/>
+                          <stop offset="100%" stopColor="#71717a" stopOpacity={0.0}/>
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" strokeOpacity={0.45} vertical={false} />
+                      <XAxis
+                        dataKey="month"
+                        tick={{ fontSize: 11, fill: "#71717a", fontWeight: 500 }}
+                        axisLine={false}
+                        tickLine={false}
+                        dy={6}
+                      />
+                      <YAxis
+                        tick={{ fontSize: 11, fill: "#71717a", fontWeight: 500 }}
+                        axisLine={false}
+                        tickLine={false}
+                        tickFormatter={(v) => isPrivate ? "•••" : (v >= 1000 ? `R$ ${(v / 1000).toFixed(1)}k` : `R$ ${v}`)}
+                        dx={-4}
+                      />
+                      <Tooltip content={<CustomTooltip isPrivate={isPrivate} />} />
+                      <Legend
+                        wrapperStyle={{ fontSize: 12, paddingTop: 10, fontWeight: 500 }}
+                        iconType="circle"
+                      />
+
+                      <Area
+                        type="monotone"
+                        dataKey="receitas"
+                        stroke="#10b981"
+                        strokeWidth={2}
+                        fillOpacity={1}
+                        fill="url(#colorReceitas)"
+                        name="Receitas"
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="gastos"
+                        stroke="#f43f5e"
+                        strokeWidth={2}
+                        fillOpacity={1}
+                        fill="url(#colorGastos)"
+                        name="Gastos"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* BLOCO 2: Gastos por Categoria (Compacto: Rosca à esquerda + Top 5 à direita) */}
+          {(() => {
+            const activeCategories = (data.categoryBreakdown || [])
+              .filter((c: any) => Number(c.total || c.value || 0) > 0)
+              .sort((a: any, b: any) => Number(b.total || b.value || 0) - Number(a.total || a.value || 0));
+            const totalCatSum = activeCategories.reduce((acc: number, curr: any) => acc + Number(curr.total || curr.value || 0), 0);
+
+            const hasOverflow = activeCategories.length > 5;
+            const visibleList = showAllCategories || !hasOverflow
+              ? activeCategories
+              : [
+                  ...activeCategories.slice(0, 5),
+                  {
+                    name: `Outras (${activeCategories.length - 5})`,
+                    total: activeCategories.slice(5).reduce((s: number, c: any) => s + Number(c.total || c.value || 0), 0),
+                    color: "#94a3b8",
+                    isOthers: true,
+                  },
+                ];
+            const pieData = visibleList.length > 0 ? visibleList : [{ name: "Sem gastos", total: 1, color: "#94a3b8" }];
+
+            return (
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col gap-4">
+                <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3 gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em]">
+                      Gastos por categoria
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                      Compras no cartão de crédito em {selectedDashboardYear}
+                    </p>
+                  </div>
+                  {hasOverflow && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllCategories(prev => !prev)}
+                      className="text-xs font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-zinc-100 transition-colors cursor-pointer shrink-0"
+                    >
+                      {showAllCategories ? "Mostrar Top 5" : `Ver todas (${activeCategories.length})`}
+                    </button>
+                  )}
+                </div>
+
+                {activeCategories.length === 0 ? (
+                  <div className="text-center py-6 text-xs text-slate-400 dark:text-zinc-50 bg-slate-50/70 dark:bg-zinc-950/40 rounded-md border border-dashed border-slate-200 dark:border-white/[0.08]">
+                    Nenhuma compra de cartão registrada em {selectedDashboardYear}.
+                  </div>
+                ) : (
+                  <div className="flex flex-col sm:flex-row items-center gap-5">
+                    {/* Donut compacto à esquerda */}
+                    <div className="w-[156px] h-[156px] relative shrink-0">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={pieData}
+                            dataKey="total"
+                            nameKey="name"
+                            innerRadius={48}
+                            outerRadius={68}
+                            paddingAngle={visibleList.length > 1 ? 2.5 : 0}
+                            cornerRadius={3}
+                          >
+                            {pieData.map((entry: any, i: number) => (
+                              <Cell key={i} fill={entry.color || "#71717a"} />
+                            ))}
+                          </Pie>
+                          <Tooltip content={<CustomTooltip isPrivate={isPrivate} />} />
+                        </PieChart>
+                      </ResponsiveContainer>
+
+                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-2 text-center">
+                        <span className="text-sm font-semibold tracking-tight text-slate-900 dark:text-zinc-100 leading-none font-tnum tabular-nums">
+                          <CurrencyValue value={totalCatSum} subtleCents={false} />
+                        </span>
+                        <span className="text-[10px] font-medium text-slate-400 dark:text-zinc-500 mt-1">
+                          Total anual
+                        </span>
                       </div>
-                    ) : (
-                      activeCategories.map((c: any) => {
-                        const pct = totalCatSum > 0 ? ((Number(c.total) / totalCatSum) * 100).toFixed(1) : "0.0";
+                    </div>
+
+                    {/* Lista limpa à direita sem cortar nomes */}
+                    <div className="flex-1 w-full divide-y divide-slate-100 dark:divide-white/[0.06]">
+                      {visibleList.map((c: any) => {
+                        const val = Number(c.total || c.value || 0);
+                        const pct = totalCatSum > 0 ? ((val / totalCatSum) * 100).toFixed(1) : "0.0";
                         return (
                           <div
                             key={c.name}
-                            className="flex items-center justify-between px-3 py-2 rounded-md border bg-slate-50/60 border-slate-200/80 text-slate-700 dark:bg-zinc-950/60 dark:border-white/[0.06] dark:text-zinc-300 text-xs gap-2"
+                            className="flex items-center justify-between py-2 first:pt-0 last:pb-0 text-xs gap-3"
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <span
                                 className="h-2 w-2 rounded-full shrink-0"
-                                style={{ backgroundColor: c.color || "#10b981" }}
+                                style={{ backgroundColor: c.color || "#71717a" }}
                               />
-                              <span className="font-medium text-slate-700 dark:text-zinc-300 truncate">{c.name}</span>
+                              <span
+                                className={`truncate ${
+                                  c.isOthers
+                                    ? "text-slate-500 dark:text-zinc-400"
+                                    : "font-medium text-slate-700 dark:text-zinc-200"
+                                }`}
+                              >
+                                {c.name}
+                              </span>
                             </div>
-                            <span className="font-semibold text-slate-900 dark:text-zinc-100 shrink-0 font-tnum tabular-nums">
-                              {brl(Number(c.total))}{" "}
-                              <span className="text-slate-400 dark:text-zinc-500 font-normal">({pct}%)</span>
-                            </span>
+                            <div className="flex items-center gap-2 shrink-0 font-tnum tabular-nums">
+                              <span className="font-semibold text-slate-900 dark:text-zinc-100">
+                                <CurrencyValue value={val} subtleCents={false} />
+                              </span>
+                              <span className="text-[11px] text-slate-400 dark:text-zinc-500 w-10 text-right">
+                                {pct}%
+                              </span>
+                            </div>
                           </div>
                         );
-                      })
-                    )}
+                      })}
+                    </div>
                   </div>
-                </>
-              );
-            })()}
-          </div>
+                )}
+              </div>
+            );
+          })()}
 
         </div>
 
         {/* COLUNA DIREITA (Compromissos & Metas) */}
         <div className="flex flex-col gap-4">
           
-          {/* BLOCO 1: Próximos Vencimentos */}
-          <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col gap-4">
-            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3">
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em] flex items-center gap-2">
-                  <span>Faturas a vencer</span>
-                  {upcomingBills.length > 0 && (
-                    <span className="text-xs font-medium text-slate-400 dark:text-zinc-500 tabular-nums">
-                      ({upcomingBills.length})
-                    </span>
-                  )}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                  Compromissos pendentes nos próximos dias
-                </p>
-              </div>
-              <Link
-                href="/contas"
-                className="text-xs font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-zinc-100 transition-colors flex items-center gap-1"
-              >
-                Ver todas <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </Link>
-            </div>
+          {/* BLOCO 1: Próximos Vencimentos (Apenas atual + 2 próximas) */}
+          {(() => {
+            const visibleBills = upcomingBills.slice(0, 3);
+            const hiddenBillsCount = Math.max(0, upcomingBills.length - visibleBills.length);
 
-            {upcomingBills.length === 0 ? (
-              <div className="py-8 flex flex-col items-center justify-center gap-2 text-center">
-                <CheckCircle2 className="w-7 h-7 text-emerald-600 dark:text-emerald-400/80" strokeWidth={1.75} />
-                <p className="text-xs text-slate-500 dark:text-zinc-400">Nenhuma fatura pendente para os próximos dias.</p>
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100 dark:divide-white/[0.06] border border-slate-200/80 dark:border-white/[0.06] rounded-lg overflow-hidden">
-                {upcomingBills.map((bill: any) => {
-                  const isOverdue = !!bill.isPast || bill.statusBadgeVariant === "overdue";
+            return (
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col gap-4">
+                <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em] flex items-center gap-2">
+                      <span>Faturas a vencer</span>
+                      {upcomingBills.length > 0 && (
+                        <span className="text-xs font-medium text-slate-400 dark:text-zinc-500 tabular-nums">
+                          ({upcomingBills.length})
+                        </span>
+                      )}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                      Próximos vencimentos de cartão
+                    </p>
+                  </div>
+                  <Link
+                    href="/cartoes"
+                    className="text-xs font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-zinc-100 transition-colors flex items-center gap-1"
+                  >
+                    Ver todas <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </Link>
+                </div>
 
-                  return (
-                    <div
-                      key={bill.id}
-                      className="flex items-center justify-between px-3.5 py-3 transition-colors bg-white dark:bg-zinc-950/40 hover:bg-slate-50/70 dark:hover:bg-zinc-800/40"
+                {visibleBills.length === 0 ? (
+                  <div className="py-8 flex flex-col items-center justify-center gap-2 text-center">
+                    <CheckCircle2 className="w-7 h-7 text-emerald-600 dark:text-emerald-400/80" strokeWidth={1.75} />
+                    <p className="text-xs text-slate-500 dark:text-zinc-400">Nenhuma fatura pendente para os próximos dias.</p>
+                  </div>
+                ) : (
+                  <div className="border border-slate-200/80 dark:border-white/[0.06] rounded-lg overflow-hidden">
+                    <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                      {visibleBills.map((bill: any) => {
+                        const isOverdue = !!bill.isPast || bill.statusBadgeVariant === "overdue";
+
+                        return (
+                          <div
+                            key={bill.id}
+                            className="flex items-center justify-between px-3.5 py-3 transition-colors bg-white dark:bg-zinc-950/40 hover:bg-slate-50/70 dark:hover:bg-zinc-800/40"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                  isOverdue ? "bg-rose-500" : "bg-amber-500"
+                                }`}
+                              />
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-slate-900 dark:text-zinc-100 truncate">
+                                  {bill.title}
+                                </p>
+                                <p className="text-xs text-slate-500 dark:text-zinc-400 truncate">
+                                  Vencimento: {bill.vencimento}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="text-right shrink-0 ml-3">
+                              <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">
+                                <CurrencyValue value={bill.valor} />
+                              </p>
+                              <span
+                                className={`text-[11px] font-medium inline-block mt-0.5 ${
+                                  isOverdue
+                                    ? "text-rose-600 dark:text-rose-400"
+                                    : "text-amber-600 dark:text-amber-400"
+                                }`}
+                              >
+                                {bill.statusLabel || (isOverdue ? "Vencida" : "Pendente")}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {hiddenBillsCount > 0 && (
+                      <Link
+                        href="/cartoes"
+                        className="flex items-center justify-center gap-1 px-3.5 py-2 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 bg-slate-50/70 dark:bg-zinc-950/60 border-t border-slate-100 dark:border-white/[0.06] transition-colors"
+                      >
+                        <span>
+                          +{hiddenBillsCount} {hiddenBillsCount === 1 ? "fatura futura" : "faturas futuras"}
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </Link>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* BLOCO 2: Resumo de Metas (Somente metas em andamento < 100%) */}
+          {(() => {
+            const allGoals: any[] = data?.goals || [];
+            const activeGoals = allGoals
+              .filter((g: any) => g.status !== "COMPLETED" && Number(g.pct || 0) < 100)
+              .sort((a: any, b: any) => Number(b.pct || 0) - Number(a.pct || 0));
+            const completedGoalsCount = allGoals.length - activeGoals.length;
+
+            return (
+              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col gap-4">
+                <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em] flex items-center gap-2">
+                      <span>Reservas e metas</span>
+                      {activeGoals.length > 0 && (
+                        <span className="text-xs font-medium text-slate-400 dark:text-zinc-500 tabular-nums">
+                          ({activeGoals.length})
+                        </span>
+                      )}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                      Metas em andamento que ainda faltam concluir
+                    </p>
+                  </div>
+                  <Link
+                    href="/metas"
+                    className="text-xs font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-zinc-100 transition-colors flex items-center gap-1"
+                  >
+                    Ver todas <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </Link>
+                </div>
+
+                {activeGoals.length === 0 ? (
+                  <div className="py-6 flex flex-col items-center justify-center gap-1.5 text-center">
+                    <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400/80" strokeWidth={1.75} />
+                    <p className="text-xs text-slate-600 dark:text-zinc-300 font-medium">
+                      {completedGoalsCount > 0
+                        ? `Todas as suas ${completedGoalsCount} ${completedGoalsCount === 1 ? "meta está concluída" : "metas estão concluídas"}!`
+                        : "Nenhuma meta em andamento."}
+                    </p>
+                    <Link
+                      href="/metas"
+                      className="text-xs text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 underline underline-offset-2 mt-0.5"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                            isOverdue ? "bg-rose-500" : "bg-amber-500"
-                          }`}
-                        />
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-slate-900 dark:text-zinc-100 truncate">
-                            {bill.title}
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-zinc-400 truncate">
-                            Vencimento: {bill.vencimento}
-                          </p>
+                      Criar nova meta
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {activeGoals.slice(0, 3).map((goal: any) => (
+                      <div
+                        key={goal.id}
+                        className="p-3.5 rounded-lg border bg-slate-50/50 border-slate-200/80 dark:bg-zinc-950/50 dark:border-white/[0.06]"
+                      >
+                        <div className="flex items-center justify-between text-sm font-medium mb-2 text-slate-900 dark:text-zinc-100">
+                          <span className="truncate">{goal.title}</span>
+                          <span className="font-semibold text-slate-900 dark:text-zinc-100 font-tnum tabular-nums shrink-0 ml-2">
+                            {goal.pct}%
+                          </span>
+                        </div>
+
+                        {/* Trilha da barra */}
+                        <div className="w-full bg-slate-200/80 dark:bg-zinc-800 rounded-full h-1.5 mb-2.5 overflow-hidden">
+                          <div
+                            className="h-1.5 rounded-full transition-all duration-500 bg-zinc-900 dark:bg-zinc-100"
+                            style={{ width: `${Math.min(100, goal.pct)}%` }}
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between text-xs gap-2">
+                          <span className="text-slate-500 dark:text-zinc-400 font-tnum tabular-nums truncate">
+                            <CurrencyValue value={goal.acumulado} subtleCents={false} />
+                            {Number(goal.objetivo || 0) > 0 && (
+                              <>
+                                {" "}de <CurrencyValue value={goal.objetivo} subtleCents={false} />
+                              </>
+                            )}
+                          </span>
+                          <button
+                            onClick={() => { setSelectedGoalId(goal.id); setAporteModalOpen(true); }}
+                            className="shrink-0 font-medium text-slate-700 hover:text-slate-950 bg-white border border-slate-200 hover:bg-slate-50 dark:bg-zinc-900 dark:border-white/[0.1] dark:text-zinc-200 dark:hover:bg-zinc-800 px-2.5 py-1 rounded-md cursor-pointer transition-colors"
+                          >
+                            + Aporte
+                          </button>
                         </div>
                       </div>
+                    ))}
 
-                      <div className="text-right shrink-0 ml-3">
-                        <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100 font-tnum tabular-nums">
-                          <CurrencyValue value={bill.valor} />
-                        </p>
-                        <span
-                          className={`text-[11px] font-medium inline-block mt-0.5 ${
-                            isOverdue
-                              ? "text-rose-600 dark:text-rose-400"
-                              : "text-amber-600 dark:text-amber-400"
-                          }`}
-                        >
-                          {bill.statusLabel || (isOverdue ? "Vencida" : "Pendente")}
+                    {completedGoalsCount > 0 && (
+                      <div className="pt-1 flex items-center justify-between text-[11px] text-slate-400 dark:text-zinc-500">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          {completedGoalsCount} {completedGoalsCount === 1 ? "meta já concluída" : "metas já concluídas"}
                         </span>
+                        <Link
+                          href="/metas"
+                          className="hover:text-slate-700 dark:hover:text-zinc-300 transition-colors"
+                        >
+                          Ver conquistas
+                        </Link>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* BLOCO 2: Resumo de Metas */}
-          <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col gap-4">
-            <div className="flex justify-between items-center border-b border-slate-100 dark:border-white/[0.06] pb-3">
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em]">
-                  Reservas e metas
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                  Acompanhamento das suas metas financeiras
-                </p>
-              </div>
-              <Link
-                href="/metas"
-                className="text-xs font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-zinc-100 transition-colors flex items-center gap-1"
-              >
-                Ver todas <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </Link>
-            </div>
-
-            {(data?.goals || []).length === 0 ? (
-              <p className="py-6 text-xs text-slate-500 dark:text-zinc-400 text-center">Nenhuma meta cadastrada.</p>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {(data?.goals || []).slice(0, 3).map((goal: any) => (
-                  <div
-                    key={goal.id}
-                    className="p-3.5 rounded-lg border bg-slate-50/50 border-slate-200/80 dark:bg-zinc-950/50 dark:border-white/[0.06]"
-                  >
-                    <div className="flex items-center justify-between text-sm font-medium mb-2 text-slate-900 dark:text-zinc-100">
-                      <span className="truncate">{goal.title}</span>
-                      <span className="font-semibold text-slate-900 dark:text-zinc-100 font-tnum tabular-nums shrink-0 ml-2">
-                        {goal.pct}%
-                      </span>
-                    </div>
-
-                    {/* Trilha da barra */}
-                    <div className="w-full bg-slate-200/80 dark:bg-zinc-800 rounded-full h-1.5 mb-2.5 overflow-hidden">
-                      <div
-                        className={`h-1.5 rounded-full transition-all duration-500 ${
-                          goal.pct >= 100 ? "bg-emerald-500" : "bg-zinc-900 dark:bg-zinc-100"
-                        }`}
-                        style={{ width: `${Math.min(100, goal.pct)}%` }}
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500 dark:text-zinc-400 font-tnum tabular-nums">
-                        {brl(goal.acumulado)} acumulados
-                      </span>
-                      <button
-                        onClick={() => { setSelectedGoalId(goal.id); setAporteModalOpen(true); }}
-                        className="font-medium text-slate-700 hover:text-slate-950 bg-white border border-slate-200 hover:bg-slate-50 dark:bg-zinc-900 dark:border-white/[0.1] dark:text-zinc-200 dark:hover:bg-zinc-800 px-2.5 py-1 rounded-md cursor-pointer transition-colors"
-                      >
-                        + Aporte
-                      </button>
-                    </div>
+                    )}
                   </div>
-                ))}
+                )}
               </div>
-            )}
-          </div>
+            );
+          })()}
 
         </div>
 
@@ -1270,11 +1407,10 @@ export function DashboardOverview() {
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Valor (R$)</label>
                   <input
                     required
-                    type="number"
-                    min="0.01"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={revAmount}
-                    onChange={e => setRevAmount(e.target.value === "" ? "" : Number(e.target.value))}
+                    onChange={e => setRevAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
                     placeholder="0,00"
                     className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                   />
@@ -1421,11 +1557,10 @@ export function DashboardOverview() {
                 <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Valor do aporte (R$)</label>
                 <input
                   required
-                  type="number"
-                  min="0.01"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   value={aporteAmount}
-                  onChange={e => setAporteAmount(e.target.value === "" ? "" : Number(e.target.value))}
+                  onChange={e => setAporteAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
                   placeholder="Ex: 500,00"
                   className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
                 />
