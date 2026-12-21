@@ -38,6 +38,8 @@ import { detectCategory } from "@/lib/planning-utils";
 import { parseCurrencyInput } from "@/lib/constants";
 import { ConvertToExpenseModal } from "@/components/convert-to-expense-modal";
 import { useModal } from "@/components/ui/custom-dialog-provider";
+import { CurrencyValue } from "@/components/currency-value";
+import { usePrivacyMode } from "@/components/privacy-context";
 
 interface EventItem {
   id: string;
@@ -129,6 +131,7 @@ function EditableCurrencyCell({
   disabled?: boolean;
   emptyText?: string;
 }) {
+  const { isPrivate } = usePrivacyMode();
   const [isEditing, setIsEditing] = useState(false);
   const [tempVal, setTempVal] = useState(value !== null && value !== undefined && value > 0 ? String(value) : "");
 
@@ -176,7 +179,9 @@ function EditableCurrencyCell({
 
   const hasValue = value !== null && value !== undefined && value > 0;
   const displayStr = hasValue
-    ? value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+    ? isPrivate
+      ? "R$ •••••"
+      : value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
     : emptyText;
 
   return (
@@ -322,17 +327,27 @@ export default function PlanningPage() {
       setLoading(true);
       const data = await getEventProjects();
       setProjects(data);
-      const activeId = targetId !== undefined ? targetId : selectedProjectId;
-      if (activeId) {
-        const current = data.find((p: EventProject) => p.id === activeId);
-        if (current) {
-          setSelectedProjectId(current.id);
-          setEditTitle(current.title);
-          setEditStartDate(current.startDate || "");
-          setEditEndDate(current.endDate || "");
-          setEditStatus(current.status);
-          parseNotesAndChecklist(current.notes || "", current.checklist);
-        }
+      const requestedId = targetId !== undefined ? targetId : selectedProjectId;
+      let current = requestedId
+        ? data.find((p: EventProject) => p.id === requestedId)
+        : undefined;
+
+      // Ao abrir a página sem seleção, abre automaticamente a viagem mais relevante (em andamento/planejada primeiro)
+      if (!current && data.length > 0 && targetId !== "") {
+        current =
+          data.find(
+            (p: EventProject) =>
+              p.status !== "COMPLETED" && p.status !== "Concluído"
+          ) || data[0];
+      }
+
+      if (current) {
+        setSelectedProjectId(current.id);
+        setEditTitle(current.title);
+        setEditStartDate(current.startDate || "");
+        setEditEndDate(current.endDate || "");
+        setEditStatus(current.status);
+        parseNotesAndChecklist(current.notes || "", current.checklist);
       }
     } catch (error) {
       console.error("Erro ao carregar projetos de planejamento:", error);
@@ -360,6 +375,25 @@ export default function PlanningPage() {
   };
 
   const tripDays = calculateDurationInDays(editStartDate, editEndDate);
+
+  // Contagem regressiva para viagens futuras ou em andamento
+  const tripCountdownLabel = (() => {
+    if (!editStartDate || isCompleted) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const start = new Date(`${editStartDate}T00:00:00`);
+    if (isNaN(start.getTime())) return null;
+    const diffStart = Math.round((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffStart > 0) return `Faltam ${diffStart} ${diffStart === 1 ? "dia" : "dias"}`;
+    if (diffStart === 0) return "Começa hoje";
+    if (editEndDate) {
+      const end = new Date(`${editEndDate}T00:00:00`);
+      if (!isNaN(end.getTime()) && today.getTime() <= end.getTime()) {
+        return "Em andamento";
+      }
+    }
+    return null;
+  })();
 
   // Troca de projeto selecionado
   const handleSelectProject = (projId: string) => {
@@ -834,11 +868,11 @@ export default function PlanningPage() {
   }
 
   return (
-    <div className="min-h-screen p-4 sm:p-6 lg:p-8 space-y-6 select-none text-slate-900 dark:text-zinc-100">
+    <div className="min-h-screen p-4 sm:p-6 lg:p-8 space-y-6 text-slate-900 dark:text-zinc-100">
       
       {/* ── 1. HEADER DA PÁGINA & SELEÇÃO DE VIAGEM ─────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-zinc-50">
             Planejamento de viagens e eventos
           </h1>
@@ -848,8 +882,8 @@ export default function PlanningPage() {
         </div>
 
         {/* Seleção de Projetos e Ações */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="relative min-w-[210px] flex-1 sm:flex-initial">
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          <div className="relative min-w-[200px] sm:min-w-[220px] flex-1 sm:flex-initial">
             <select
               value={selectedProjectId}
               onChange={e => handleSelectProject(e.target.value)}
@@ -873,16 +907,6 @@ export default function PlanningPage() {
             <Plus className="w-3.5 h-3.5" />
             <span>Nova viagem</span>
           </button>
-
-          {activeProject && (
-            <button
-              onClick={() => setIsNewItemModalOpen(true)}
-              className="px-3.5 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs font-medium flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Adicionar despesa</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -984,6 +1008,13 @@ export default function PlanningPage() {
                       <span>{tripDays} {tripDays === 1 ? "dia" : "dias"}</span>
                     </div>
                   )}
+
+                  {tripCountdownLabel && (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-50 dark:bg-zinc-950 text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.08] rounded-md font-medium tabular-nums">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                      <span>{tripCountdownLabel}</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1006,49 +1037,58 @@ export default function PlanningPage() {
               </div>
             </div>
 
-            {/* ── 3 CARDS RESUMO OBJETIVOS ───────────────────── */}
+            {/* ── 3 CARDS RESUMO ALINHADOS PELA MESMA LINHA DE BASE ───────── */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               
               {/* Card 1: CUSTO TOTAL DA VIAGEM */}
-              <div className="p-4 bg-slate-50/70 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/[0.08] flex flex-col justify-between space-y-2 rounded-lg">
-                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                  Custo total da viagem
-                </span>
-                <div>
-                  <p className="text-2xl font-semibold text-slate-900 dark:text-zinc-50 tracking-tight tabular-nums">
-                    {formatCurrency(custoTotalReal)}
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 tabular-nums">
+              <div className="p-4 bg-slate-50/70 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/[0.08] rounded-lg flex flex-col">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                    Custo total da viagem
+                  </span>
+                  {tripDays !== null && tripDays > 0 && custoTotalReal > 0 && (
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 tabular-nums">
+                      <CurrencyValue value={custoTotalReal / tripDays} subtleCents={false} />/dia
+                    </span>
+                  )}
+                </div>
+                <p className="text-2xl font-semibold text-slate-900 dark:text-zinc-50 tracking-tight mt-2">
+                  <CurrencyValue value={custoTotalReal} />
+                </p>
+                <div className="mt-auto pt-3">
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
                     {diferencaPrevisto > 0 ? (
                       <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                        Economia de {formatCurrency(diferencaPrevisto)}
+                        Economia de <CurrencyValue value={diferencaPrevisto} subtleCents={false} />
                       </span>
                     ) : diferencaPrevisto < 0 ? (
                       <span className="text-amber-600 dark:text-amber-400 font-medium">
-                        +{formatCurrency(Math.abs(diferencaPrevisto))} acima do previsto
+                        +<CurrencyValue value={Math.abs(diferencaPrevisto)} subtleCents={false} /> acima do previsto
                       </span>
                     ) : (
                       <span>Dentro da estimativa</span>
                     )}
-                    <span className="text-slate-400 dark:text-zinc-500"> (previsto: {formatCurrency(custoTotalPrevisto)})</span>
+                    <span className="text-slate-400 dark:text-zinc-500">
+                      {" "}(previsto: <CurrencyValue value={custoTotalPrevisto} subtleCents={false} />)
+                    </span>
                   </p>
                 </div>
               </div>
 
               {/* Card 2: TOTAL JÁ PAGO */}
-              <div className="p-4 bg-slate-50/70 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/[0.08] flex flex-col justify-between space-y-2 rounded-lg">
-                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                  Total já pago
-                </span>
-                <div className="space-y-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">
-                      {formatCurrency(totalJaPago)}
-                    </p>
-                    <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
-                      {percentualPago}% pago
-                    </span>
-                  </div>
+              <div className="p-4 bg-slate-50/70 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/[0.08] rounded-lg flex flex-col">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                    Total já pago
+                  </span>
+                  <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    {percentualPago}% pago
+                  </span>
+                </div>
+                <p className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-tight mt-2">
+                  <CurrencyValue value={totalJaPago} />
+                </p>
+                <div className="mt-auto pt-3 space-y-1.5">
                   <div className="w-full bg-slate-200/80 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-500 bg-emerald-500"
@@ -1062,17 +1102,17 @@ export default function PlanningPage() {
               </div>
 
               {/* Card 3: RESTANTE A PAGAR */}
-              <div className="p-4 bg-slate-50/70 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/[0.08] flex flex-col justify-between space-y-2 rounded-lg">
+              <div className="p-4 bg-slate-50/70 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/[0.08] rounded-lg flex flex-col">
                 <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
                   Restante a pagar
                 </span>
-                <div>
-                  <p className={`text-2xl font-semibold tracking-tight tabular-nums ${
-                    restanteAPagar === 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
-                  }`}>
-                    {formatCurrency(restanteAPagar)}
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                <p className={`text-2xl font-semibold tracking-tight mt-2 ${
+                  restanteAPagar === 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                }`}>
+                  <CurrencyValue value={restanteAPagar} />
+                </p>
+                <div className="mt-auto pt-3">
+                  <p className="text-xs text-slate-500 dark:text-zinc-400">
                     {restanteAPagar === 0 ? (
                       <span className="text-emerald-600 dark:text-emerald-400 font-medium">
                         Tudo quitado — nenhuma despesa pendente
@@ -1154,8 +1194,133 @@ export default function PlanningPage() {
               </div>
             </div>
 
-            {/* Tabela Direta e Limpa (5 Colunas) */}
-            <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-white/[0.08]">
+            {/* Lista Mobile em Cards (md:hidden) */}
+            <div className="md:hidden space-y-3">
+              {filteredItems.length === 0 ? (
+                <div className="py-10 text-center text-slate-400 dark:text-zinc-500 text-xs rounded-lg border border-dashed border-slate-200 dark:border-white/[0.08]">
+                  <p>Nenhuma despesa encontrada no filtro &quot;{filterTab}&quot;.</p>
+                  <button
+                    onClick={() => setIsNewItemModalOpen(true)}
+                    className="mt-2 text-slate-900 dark:text-zinc-100 font-medium underline underline-offset-2 cursor-pointer"
+                  >
+                    Adicionar primeira despesa
+                  </button>
+                </div>
+              ) : (
+                itemsByCategory.map(group => (
+                  <div key={group.category} className="space-y-2">
+                    <div className="flex items-center justify-between px-1 text-xs">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`w-2 h-2 rounded-full ${group.meta.dotClass}`} />
+                        <span className={`font-semibold ${group.meta.colorClass}`}>{group.meta.title}</span>
+                        <span className="text-[11px] text-slate-400 dark:text-zinc-500">({group.items.length})</span>
+                      </div>
+                      <span className="font-semibold text-slate-700 dark:text-zinc-300 tabular-nums">
+                        <CurrencyValue value={group.items.reduce((s, i) => s + i.maxAmount, 0)} subtleCents={false} />
+                      </span>
+                    </div>
+
+                    {group.items.map((item: EventItem) => {
+                      const paidVal = item.isPaid
+                        ? Number(item.paidAmount > 0 ? item.paidAmount : item.maxAmount)
+                        : Number(item.paidAmount || 0);
+                      return (
+                        <div
+                          key={item.id}
+                          className="p-3.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50/50 dark:bg-zinc-950/40 space-y-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-medium text-slate-900 dark:text-zinc-100 text-xs">
+                                  {item.description}
+                                </span>
+                                {item.transactionId && (
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                    Extrato
+                                  </span>
+                                )}
+                              </div>
+                              {item.notes && (
+                                <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate mt-0.5">
+                                  {item.notes}
+                                </p>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleTogglePaid(item)}
+                              className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                                item.isPaid
+                                  ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/30"
+                                  : "bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border border-dashed border-slate-300 dark:border-zinc-700"
+                              }`}
+                            >
+                              {item.isPaid ? (
+                                <>
+                                  <Check className="w-3 h-3" />
+                                  <span>Pago</span>
+                                </>
+                              ) : (
+                                <span>Pagar</span>
+                              )}
+                            </button>
+                          </div>
+
+                          <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-white/[0.06] text-xs">
+                            <div className="flex items-center gap-3 tabular-nums">
+                              <div>
+                                <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Estimado</span>
+                                <span className="font-semibold text-slate-800 dark:text-zinc-200">
+                                  <CurrencyValue value={item.maxAmount} subtleCents={false} />
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Pago</span>
+                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                  {paidVal > 0 ? <CurrencyValue value={paidVal} subtleCents={false} /> : "—"}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                              {!item.transactionId && (
+                                <button
+                                  onClick={() => setConvertModalItem(item)}
+                                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 text-[11px] font-medium inline-flex items-center gap-1"
+                                >
+                                  <ArrowUpRight className="w-3 h-3" />
+                                  <span>Lançar</span>
+                                </button>
+                              )}
+                              <button
+                                onClick={() => openEditItemModal(item)}
+                                className="p-1.5 text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md"
+                                title="Editar despesa"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteItem(item.id)}
+                                className="p-1.5 text-slate-400 dark:text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-md"
+                                title="Excluir despesa"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Tabela Direta e Limpa (Desktop: hidden md:block) */}
+            <div className="hidden md:block overflow-x-auto rounded-lg border border-slate-200 dark:border-white/[0.08]">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-zinc-950/60 text-slate-500 dark:text-zinc-400 uppercase font-medium tracking-wider text-[11px] border-b border-slate-200 dark:border-white/[0.08]">
@@ -1200,7 +1365,7 @@ export default function PlanningPage() {
                               <div className="text-xs text-slate-500 dark:text-zinc-400">
                                 Subtotal previsto:{" "}
                                 <span className="font-semibold text-slate-800 dark:text-zinc-200 tabular-nums">
-                                  {formatCurrency(group.items.reduce((s, i) => s + i.maxAmount, 0))}
+                                  <CurrencyValue value={group.items.reduce((s, i) => s + i.maxAmount, 0)} subtleCents={false} />
                                 </span>
                               </div>
                             </div>
@@ -1337,27 +1502,27 @@ export default function PlanningPage() {
                       <td colSpan={2} className="py-3 px-4 text-xs text-slate-700 dark:text-zinc-300">
                         Totais ({items.length} {items.length === 1 ? "item" : "itens"})
                         <span className="block text-[11px] font-normal text-slate-500 dark:text-zinc-400 mt-0.5 tabular-nums">
-                          Custo real consolidado: <strong className="font-semibold text-slate-900 dark:text-zinc-100">{formatCurrency(custoTotalReal)}</strong>
+                          Custo real consolidado: <strong className="font-semibold text-slate-900 dark:text-zinc-100"><CurrencyValue value={custoTotalReal} subtleCents={false} /></strong>
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right text-slate-900 dark:text-zinc-100 font-semibold tabular-nums text-xs">
-                        {formatCurrency(custoTotalPrevisto)}
+                        <CurrencyValue value={custoTotalPrevisto} subtleCents={false} />
                         <span className="block text-[10px] font-normal text-slate-500 dark:text-zinc-400">Previsto</span>
                       </td>
                       <td className="py-3 px-4 text-right text-emerald-600 dark:text-emerald-400 font-semibold tabular-nums text-xs">
-                        {formatCurrency(totalJaPago)}
+                        <CurrencyValue value={totalJaPago} subtleCents={false} />
                         <span className="block text-[10px] font-normal text-slate-500 dark:text-zinc-400">Total pago</span>
                       </td>
                       <td className="py-3 px-4 text-center">
                         {restanteAPagar === 0 ? (
                           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                            <span>{diferencaPrevisto > 0 ? `Economia: ${formatCurrency(diferencaPrevisto)}` : "Tudo quitado"}</span>
+                            <span>{diferencaPrevisto > 0 ? <>Economia: <CurrencyValue value={diferencaPrevisto} subtleCents={false} /></> : "Tudo quitado"}</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400 font-medium tabular-nums">
                             <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                            Falta: {formatCurrency(restanteAPagar)}
+                            Falta: <CurrencyValue value={restanteAPagar} subtleCents={false} />
                           </span>
                         )}
                       </td>
