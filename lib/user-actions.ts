@@ -30,9 +30,29 @@ export interface UserInput {
   newPassword?: string;
 }
 
+async function requireMasterAdmin() {
+  const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const parsed = verifySessionToken(sessionCookie);
+  if (!parsed) {
+    throw new Error("Não autorizado: sessão inválida.");
+  }
+  const masterId = parsed.impersonatedBy?.id || parsed.id;
+  const user = await prisma.user.findUnique({
+    where: { id: masterId },
+    select: { id: true, role: true, status: true, name: true, email: true },
+  });
+  if (!user || user.role !== "MASTER" || user.status !== "ATIVO") {
+    throw new Error("Acesso negado: apenas administradores MASTER podem gerenciar usuários.");
+  }
+  return user;
+}
+
 export async function getUsers(filters?: UserFilterInput) {
-  // 100% direto do banco de dados
+  await requireMasterAdmin();
+
   const where: Prisma.UserWhereInput = {};
+  const now = new Date();
 
   if (filters?.search && filters.search.trim() !== "") {
     const term = sanitizeInputString(filters.search.trim());
@@ -43,13 +63,40 @@ export async function getUsers(filters?: UserFilterInput) {
   }
 
   if (filters?.status && filters.status !== "TODOS") {
-    where.status = sanitizeInputString(filters.status);
+    if (filters.status === "BLOQUEADO") {
+      where.lockoutUntil = { gt: now };
+    } else {
+      where.status = sanitizeInputString(filters.status);
+    }
   }
 
   const users = await prisma.user.findMany({
     where,
     orderBy: { createdAt: "desc" },
   });
+
+  // Busca em 1 única consulta a data do último login de cada usuário
+  const userIds = users.map((u) => u.id);
+  const lastLoginMap = new Map<string, string>();
+  if (userIds.length > 0) {
+    try {
+      const grouped = await prisma.auditLog.groupBy({
+        by: ["userId"],
+        where: {
+          userId: { in: userIds },
+          action: "LOGIN_SUCCESS",
+        },
+        _max: { createdAt: true },
+      });
+      for (const row of grouped) {
+        if (row.userId && row._max.createdAt) {
+          lastLoginMap.set(row.userId, row._max.createdAt.toISOString());
+        }
+      }
+    } catch {
+      // Ignora erro transitório na agregação de último acesso
+    }
+  }
 
   return users.map((u) => ({
     id: u.id,
@@ -58,12 +105,18 @@ export async function getUsers(filters?: UserFilterInput) {
     phone: u.phone || "",
     status: u.status || "ATIVO",
     role: (u.role === "MASTER" ? "MASTER" : "MEMBRO") as "MASTER" | "MEMBRO",
+    isLocked: Boolean(u.lockoutUntil && u.lockoutUntil > now),
+    lockoutUntil: u.lockoutUntil ? u.lockoutUntil.toISOString() : null,
+    failedAttempts: u.failedAttempts || 0,
+    lastLoginAt: lastLoginMap.get(u.id) || null,
     createdAt: u.createdAt.toISOString(),
   }));
 }
 
 export async function createUserAction(data: UserInput) {
   try {
+    const admin = await requireMasterAdmin();
+
     // 1. Controller Hygiene Layer
     const emailCheck = validateEmailHygiene(data.email);
     if (!emailCheck.valid) {
@@ -73,6 +126,10 @@ export async function createUserAction(data: UserInput) {
     const cleanName = sanitizeInputString(data.name || "");
     if (!cleanName || cleanName.length < 2) {
       return { success: false, error: "Nome completo deve ter no mínimo 2 caracteres." };
+    }
+
+    if (data.newPassword && data.newPassword.length < 8) {
+      return { success: false, error: "A senha inicial deve ter no mínimo 8 caracteres." };
     }
 
     const cleanEmail = data.email.toLowerCase().trim();
@@ -115,10 +172,10 @@ export async function createUserAction(data: UserInput) {
     });
 
     await recordAuditLog({
-      userId: user.id,
+      userId: admin.id,
       action: "USER_CREATED",
-      details: `Novo usuário criado via painel executivo (${userRole}) por administrador.${
-        hashedPassword ? " Senha definida pelo administrador." : " Sem senha inicial."
+      details: `Novo usuário criado (${cleanEmail} · ${userRole}) por ${admin.name || admin.email}.${
+        hashedPassword ? " Senha definida." : " Sem senha inicial."
       }`,
     });
 
@@ -132,6 +189,7 @@ export async function createUserAction(data: UserInput) {
 
 export async function updateUserAction(id: string, data: Partial<UserInput>) {
   try {
+    const admin = await requireMasterAdmin();
     const updateData: Prisma.UserUpdateInput = {};
 
     if (data.name !== undefined) {
@@ -165,14 +223,21 @@ export async function updateUserAction(id: string, data: Partial<UserInput>) {
 
     if (data.status !== undefined) {
       const cleanStatus = sanitizeInputString(data.status);
+      if (id === admin.id && cleanStatus !== "ATIVO") {
+        return { success: false, error: "Você não pode desativar sua própria conta Master." };
+      }
       updateData.status = cleanStatus;
-      if (cleanStatus === "INATIVO") {
+      if (cleanStatus === "INATIVO" || cleanStatus === "PENDENTE") {
         tokenNeedsBump = true;
       }
     }
 
     if (data.role !== undefined) {
-      updateData.role = data.role === "MASTER" ? "MASTER" : "MEMBRO";
+      const nextRole = data.role === "MASTER" ? "MASTER" : "MEMBRO";
+      if (id === admin.id && nextRole !== "MASTER") {
+        return { success: false, error: "Você não pode remover seu próprio cargo de Administrador Master." };
+      }
+      updateData.role = nextRole;
       tokenNeedsBump = true;
     }
 
@@ -182,6 +247,8 @@ export async function updateUserAction(id: string, data: Partial<UserInput>) {
         return { success: false, error: "A nova senha deve ter no mínimo 8 caracteres." };
       }
       updateData.password = hashPassword(data.newPassword);
+      updateData.failedAttempts = 0;
+      updateData.lockoutUntil = null;
       tokenNeedsBump = true; // Invalida sessões existentes por segurança
     }
 
@@ -209,7 +276,7 @@ export async function updateUserAction(id: string, data: Partial<UserInput>) {
     await recordAuditLog({
       userId: user.id,
       action: "USER_UPDATED",
-      details: `Usuário atualizado. Status: ${user.status}, Função: ${user.role}${
+      details: `Usuário atualizado por ${admin.name || admin.email}. Status: ${user.status}, Cargo: ${user.role}${
         data.newPassword ? ". Senha redefinida pelo administrador." : ""
       }`,
     });
@@ -224,14 +291,27 @@ export async function updateUserAction(id: string, data: Partial<UserInput>) {
 
 export async function deleteUserAction(id: string) {
   try {
+    const admin = await requireMasterAdmin();
     if (!id || typeof id !== "string") {
       return { success: false, error: "ID de usuário inválido." };
     }
 
+    if (id === admin.id) {
+      return { success: false, error: "Você não pode excluir sua própria conta Master." };
+    }
+
     const targetUser = await prisma.user.findUnique({
       where: { id },
-      select: { email: true, name: true },
+      select: { email: true, name: true, role: true },
     });
+
+    if (!targetUser) {
+      return { success: false, error: "Usuário não encontrado." };
+    }
+
+    if (targetUser.role === "MASTER") {
+      return { success: false, error: "Contas com cargo MASTER são protegidas contra exclusão." };
+    }
 
     // Exclusão em cascata dos registros vinculados
     await prisma.$transaction(async (tx) => {
@@ -254,9 +334,9 @@ export async function deleteUserAction(id: string) {
 
     // Audit Log
     await recordAuditLog({
-      userId: null,
+      userId: admin.id,
       action: "USER_DELETED",
-      details: `Usuário excluído do sistema: ${targetUser?.email || id}`,
+      details: `Usuário excluído do sistema: ${targetUser.email || id}`,
     });
 
     revalidatePath("/usuarios");
@@ -276,9 +356,120 @@ export async function deleteUserAction(id: string) {
   }
 }
 
+export async function unlockUserAccountAction(id: string) {
+  try {
+    const admin = await requireMasterAdmin();
+    const user = await prisma.user.update({
+      where: { id },
+      data: { failedAttempts: 0, lockoutUntil: null },
+      select: { id: true, email: true },
+    });
+    await recordAuditLog({
+      userId: user.id,
+      action: "ACCOUNT_UNLOCKED_BY_ADMIN",
+      details: `Conta desbloqueada manualmente pelo administrador ${admin.name || admin.email}.`,
+    });
+    revalidatePath("/usuarios");
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || "Erro ao desbloquear conta." };
+  }
+}
+
+export async function forceLogoutUserAction(id: string) {
+  try {
+    const admin = await requireMasterAdmin();
+    if (id === admin.id) {
+      return {
+        success: false,
+        error: "Para desconectar outros dispositivos da sua própria conta, use Configurações > Perfil e conta.",
+      };
+    }
+    const user = await prisma.user.update({
+      where: { id },
+      data: { tokenVersion: { increment: 1 } },
+      select: { id: true, email: true },
+    });
+    await recordAuditLog({
+      userId: user.id,
+      action: "USER_SESSIONS_REVOKED_BY_ADMIN",
+      details: `Sessões encerradas remotamente pelo administrador ${admin.name || admin.email}.`,
+    });
+    revalidatePath("/usuarios");
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || "Erro ao encerrar sessões do usuário." };
+  }
+}
+
+export async function toggleUserStatusAction(id: string, nextStatus: "ATIVO" | "INATIVO") {
+  try {
+    const admin = await requireMasterAdmin();
+    if (id === admin.id) {
+      return { success: false, error: "Você não pode alterar o status da sua própria conta." };
+    }
+    const target = await prisma.user.findUnique({
+      where: { id },
+      select: { id: true, role: true, email: true },
+    });
+    if (!target) return { success: false, error: "Usuário não encontrado." };
+    if (target.role === "MASTER" && nextStatus === "INATIVO") {
+      return { success: false, error: "Não é possível desativar uma conta MASTER." };
+    }
+
+    await prisma.user.update({
+      where: { id },
+      data: {
+        status: nextStatus,
+        ...(nextStatus === "INATIVO" ? { tokenVersion: { increment: 1 } } : {}),
+      },
+    });
+    await recordAuditLog({
+      userId: target.id,
+      action: "USER_UPDATED",
+      details: `Status alterado para ${nextStatus} por ${admin.name || admin.email}.`,
+    });
+    revalidatePath("/usuarios");
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || "Erro ao alterar status do usuário." };
+  }
+}
+
+export async function rejectPendingUserAction(id: string) {
+  try {
+    const admin = await requireMasterAdmin();
+    const target = await prisma.user.findUnique({
+      where: { id },
+      select: { id: true, status: true, role: true, email: true },
+    });
+    if (!target) return { success: false, error: "Usuário não encontrado." };
+    if (target.status !== "PENDENTE" || target.role === "MASTER") {
+      return { success: false, error: "Apenas cadastros pendentes podem ser recusados por esta ação." };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.transaction.deleteMany({ where: { wallet: { userId: id } } });
+      await tx.wallet.deleteMany({ where: { userId: id } });
+      await tx.user.delete({ where: { id } });
+    }, PRISMA_TX_OPTIONS);
+
+    await recordAuditLog({
+      userId: admin.id,
+      action: "USER_REJECTED",
+      details: `Cadastro pendente recusado e removido: ${target.email || id}`,
+    });
+    revalidatePath("/usuarios");
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || "Erro ao recusar cadastro pendente." };
+  }
+}
+
 // ── GERENCIAMENTO DE CONVITES (WHITELIST) ───────────────────────────────────
 
 export async function getAllowedEmails() {
+  await requireMasterAdmin();
   const entries = await (prisma as any).allowedEmail.findMany({
     orderBy: { createdAt: "desc" },
   });
@@ -286,19 +477,20 @@ export async function getAllowedEmails() {
 }
 
 export async function addAllowedEmail(email: string) {
-  const emailCheck = validateEmailHygiene(email);
-  if (!emailCheck.valid) {
-    return { success: false, error: emailCheck.error };
-  }
-  const cleanEmail = email.toLowerCase().trim();
-
-  // Verifica se já está cadastrado como usuário
-  const existingUser = await prisma.user.findUnique({ where: { email: cleanEmail } });
-  if (existingUser) {
-    return { success: false, error: "Este e-mail já tem uma conta ativa no sistema." };
-  }
-
   try {
+    await requireMasterAdmin();
+    const emailCheck = validateEmailHygiene(email);
+    if (!emailCheck.valid) {
+      return { success: false, error: emailCheck.error };
+    }
+    const cleanEmail = email.toLowerCase().trim();
+
+    // Verifica se já está cadastrado como usuário
+    const existingUser = await prisma.user.findUnique({ where: { email: cleanEmail } });
+    if (existingUser) {
+      return { success: false, error: "Este e-mail já tem uma conta ativa no sistema." };
+    }
+
     await (prisma as any).allowedEmail.upsert({
       where: { email: cleanEmail },
       update: { used: false }, // Permite reenvio de convite se necessário
@@ -313,6 +505,7 @@ export async function addAllowedEmail(email: string) {
 
 export async function removeAllowedEmail(id: string) {
   try {
+    await requireMasterAdmin();
     await (prisma as any).allowedEmail.delete({ where: { id } });
     revalidatePath("/usuarios");
     return { success: true };
@@ -323,24 +516,6 @@ export async function removeAllowedEmail(id: string) {
 
 // ── CONTROLE DE MODO DE CADASTRO & CÓDIGOS DE CONVITE ───────────────────────
 
-async function requireMasterAdmin() {
-  const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const parsed = verifySessionToken(sessionCookie);
-  if (!parsed) {
-    throw new Error("Não autorizado: sessão inválida.");
-  }
-  const masterId = parsed.impersonatedBy?.id || parsed.id;
-  const user = await prisma.user.findUnique({
-    where: { id: masterId },
-    select: { id: true, role: true, status: true, name: true },
-  });
-  if (!user || user.role !== "MASTER" || user.status !== "ATIVO") {
-    throw new Error("Acesso negado: apenas administradores MASTER podem alterar configurações de acesso.");
-  }
-  return user;
-}
-
 export type RegistrationModeSetting = "INVITE_ONLY" | "APPROVAL" | "OPEN";
 
 export async function getRegistrationSettingsAction(): Promise<{
@@ -349,6 +524,7 @@ export async function getRegistrationSettingsAction(): Promise<{
   signupsLast24h: number;
 }> {
   try {
+    await requireMasterAdmin();
     await ensureAccessControlTables();
     const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const [rows, signupsLast24h] = await Promise.all([
@@ -415,6 +591,7 @@ export async function updateRegistrationSettingsAction(input: {
 
 export async function getInviteCodesAction() {
   try {
+    await requireMasterAdmin();
     await ensureAccessControlTables();
     const list = await prisma.inviteCode.findMany({
       orderBy: { createdAt: "desc" },

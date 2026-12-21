@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "@/components/theme-context";
 import { usePrivacyMode } from "@/components/privacy-context";
+import { getUserProfile } from "@/lib/actions";
 
 interface CommandItem {
   id: string;
@@ -50,7 +51,16 @@ export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isMaster, setIsMaster] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    getUserProfile()
+      .then((u: any) => {
+        setIsMaster(Boolean(u?.role === "MASTER" || u?.impersonatedBy?.role === "MASTER"));
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -176,15 +186,19 @@ export function CommandPalette() {
         icon: BookOpen,
         action: () => go("/manual"),
       },
-      {
-        id: "nav-usuarios",
-        label: "Usuários",
-        subtitle: "Gerenciamento de contas de acesso",
-        keywords: "usuarios acesso permissoes",
-        group: "Navegação",
-        icon: Users,
-        action: () => go("/usuarios"),
-      },
+      ...(isMaster
+        ? [
+            {
+              id: "nav-usuarios",
+              label: "Usuários",
+              subtitle: "Gerenciamento de contas de acesso",
+              keywords: "usuarios acesso permissoes",
+              group: "Navegação" as const,
+              icon: Users,
+              action: () => go("/usuarios"),
+            },
+          ]
+        : []),
       {
         id: "nav-config",
         label: "Configurações",
@@ -219,7 +233,7 @@ export function CommandPalette() {
         },
       },
     ];
-  }, [router, theme, toggleTheme, isPrivate, togglePrivacy]);
+  }, [router, theme, toggleTheme, isPrivate, togglePrivacy, isMaster]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

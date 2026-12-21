@@ -84,6 +84,7 @@ export function Sidebar() {
   const { isPrivate, togglePrivacy } = usePrivacyMode();
   const [userName, setUserName] = useState("Usuário");
   const [userAvatar, setUserAvatar] = useState<string | null>(null);
+  const [isMaster, setIsMaster] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [moreToolsOpen, setMoreToolsOpen] = useState(false);
 
@@ -100,6 +101,8 @@ export function Sidebar() {
       if (user?.name) {
         setUserName(user.name);
       }
+      const master = user?.role === "MASTER" || user?.impersonatedBy?.role === "MASTER";
+      setIsMaster(Boolean(master));
     });
 
     try {
@@ -239,10 +242,15 @@ export function Sidebar() {
           );
         }
 
+        const visibleItems = group.items.filter(
+          (item) => item.href !== "/usuarios" || isMaster
+        );
+        if (visibleItems.length === 0) return null;
+
         return (
           <div key={group.group} className="space-y-0.5">
             {sectionLabel(group.group)}
-            {group.items.map((item) =>
+            {visibleItems.map((item) =>
               navLink(item.href, item.name, item.icon, item.badge)
             )}
           </div>
