@@ -20,13 +20,22 @@ export interface SessionPayload {
   };
 }
 
-function getSessionSecret(): string {
-  return (
-    process.env.SESSION_SECRET ||
-    process.env.AUTH_SECRET ||
-    process.env.AUTH_SALT ||
-    "kamael_finance_session_hmac_secret_2026_v1"
-  );
+export function getSessionSecret(): string {
+  const explicit =
+    process.env.SESSION_SECRET?.trim() ||
+    process.env.AUTH_SECRET?.trim();
+  if (explicit) return explicit;
+
+  // Deriva automaticamente um segredo exclusivo via SHA-256 a partir da DATABASE_URL já presente na Vercel
+  const dbSeed = process.env.DATABASE_URL?.trim() || process.env.DIRECT_URL?.trim();
+  if (dbSeed) {
+    return crypto
+      .createHash("sha256")
+      .update(`kamael-finance:session-hmac:v2:${dbSeed}`)
+      .digest("hex");
+  }
+
+  return process.env.AUTH_SALT?.trim() || "kamael_finance_dev_only_fallback_2026";
 }
 
 /**

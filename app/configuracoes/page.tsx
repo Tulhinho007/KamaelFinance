@@ -32,6 +32,9 @@ import {
   ShieldCheck,
   MonitorSmartphone,
   RefreshCw,
+  KeyRound,
+  Copy,
+  Sparkles,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-context";
 import { usePrivacyMode } from "@/components/privacy-context";
@@ -53,6 +56,8 @@ import {
   logoutAction,
   revokeAllOtherSessionsAction,
   getRecentSecurityEventsAction,
+  getMasterRecoveryKeyStatusAction,
+  setMasterRecoveryKeyAction,
   type SecurityEventItem,
 } from "@/lib/auth-actions";
 
@@ -134,6 +139,8 @@ function describeSecurityEvent(action: string): {
       return { label: "Senha alterada", dotClass: "bg-emerald-500" };
     case "PASSWORD_RECOVERED_MASTER":
       return { label: "Senha Master redefinida", dotClass: "bg-amber-500" };
+    case "MASTER_RECOVERY_KEY_UPDATED":
+      return { label: "Chave Mestra de recuperação atualizada", dotClass: "bg-emerald-500" };
     case "SESSIONS_REVOKED_ALL":
       return { label: "Outras sessões desconectadas", dotClass: "bg-emerald-500" };
     case "REGISTER_SUCCESS":
@@ -188,6 +195,17 @@ export default function ConfiguracoesPage() {
   const [revokeFeedback, setRevokeFeedback] = useState("");
   const [securityEvents, setSecurityEvents] = useState<SecurityEventItem[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
+
+  // Chave Mestra de Recuperação (exclusivo MASTER, salva criptografada no banco)
+  const [isMasterAccount, setIsMasterAccount] = useState(false);
+  const [hasMasterKey, setHasMasterKey] = useState(false);
+  const [masterKeyCurrentPass, setMasterKeyCurrentPass] = useState("");
+  const [masterKeyValue, setMasterKeyValue] = useState("");
+  const [showMasterKeyValue, setShowMasterKeyValue] = useState(false);
+  const [masterKeySaving, setMasterKeySaving] = useState(false);
+  const [masterKeySuccess, setMasterKeySuccess] = useState("");
+  const [masterKeyError, setMasterKeyError] = useState("");
+  const [copiedMasterKey, setCopiedMasterKey] = useState(false);
 
   // ── ABA 2: Preferências State ──
   const [prefFeedback, setPrefFeedback] = useState("");
@@ -252,6 +270,12 @@ export default function ConfiguracoesPage() {
   useEffect(() => {
     loadCategories();
     loadSecurityEvents();
+    getMasterRecoveryKeyStatusAction()
+      .then((res) => {
+        setIsMasterAccount(res.isMaster);
+        setHasMasterKey(res.hasConfiguredKey);
+      })
+      .catch(() => {});
   }, []);
 
   const filteredCategories = useMemo(() => {
@@ -458,6 +482,73 @@ export default function ConfiguracoesPage() {
       showAlert(err?.message || "Erro ao encerrar outras sessões.", { variant: "error" });
     } finally {
       setRevokingSessions(false);
+    }
+  };
+
+  const generateStrongMasterKey = () => {
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const bytes = new Uint8Array(12);
+    if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    let raw = "";
+    for (let i = 0; i < bytes.length; i++) {
+      raw += alphabet[bytes[i] % alphabet.length];
+    }
+    const formatted = `KML-${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
+    setMasterKeyValue(formatted);
+    setShowMasterKeyValue(true);
+  };
+
+  const handleCopyMasterKey = async () => {
+    if (!masterKeyValue.trim()) return;
+    try {
+      await navigator.clipboard.writeText(masterKeyValue.trim());
+      setCopiedMasterKey(true);
+      setTimeout(() => setCopiedMasterKey(false), 2500);
+    } catch {
+      showAlert("Não foi possível copiar automaticamente. Selecione e copie a chave manualmente.", {
+        variant: "warning",
+      });
+    }
+  };
+
+  const handleSaveMasterRecoveryKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMasterKeyError("");
+    setMasterKeySuccess("");
+
+    if (!masterKeyCurrentPass.trim()) {
+      setMasterKeyError("Informe sua senha atual para confirmar.");
+      return;
+    }
+    if (masterKeyValue.trim().length < 10) {
+      setMasterKeyError("A Chave Mestra deve ter no mínimo 10 caracteres.");
+      return;
+    }
+
+    setMasterKeySaving(true);
+    try {
+      const res = await setMasterRecoveryKeyAction({
+        currentPassword: masterKeyCurrentPass.trim(),
+        newRecoveryKey: masterKeyValue.trim(),
+      });
+      if (!res.success) {
+        setMasterKeyError(res.error || "Erro ao salvar Chave Mestra.");
+        return;
+      }
+      setHasMasterKey(true);
+      setMasterKeyCurrentPass("");
+      setMasterKeySuccess(
+        "Chave Mestra salva e criptografada no banco! Guarde-a em local seguro (ela não poderá ser exibida novamente)."
+      );
+      await loadSecurityEvents();
+    } catch (err: any) {
+      setMasterKeyError(err?.message || "Erro ao salvar Chave Mestra.");
+    } finally {
+      setMasterKeySaving(false);
     }
   };
 
@@ -1098,6 +1189,126 @@ export default function ConfiguracoesPage() {
                   </div>
                 </form>
               </div>
+
+              {/* CARD 2.5: CHAVE MESTRA DE RECUPERAÇÃO (EXCLUSIVO MASTER — SEM VERCEL) */}
+              {isMasterAccount && (
+                <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <KeyRound className="w-4 h-4 text-slate-700 dark:text-zinc-300" />
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                          Chave mestra de recuperação
+                        </h3>
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                        Usada em &quot;Esqueceu a senha?&quot; na tela de login. Salva criptografada direto no banco (sem precisar configurar na Vercel).
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-zinc-300 shrink-0">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          hasMasterKey ? "bg-emerald-500" : "bg-amber-500"
+                        }`}
+                      />
+                      {hasMasterKey ? "Configurada" : "Não configurada"}
+                    </span>
+                  </div>
+
+                  {masterKeySuccess && (
+                    <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 px-3.5 py-2.5 rounded-md text-xs font-medium flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <span>{masterKeySuccess}</span>
+                    </div>
+                  )}
+
+                  {masterKeyError && (
+                    <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 px-3.5 py-2.5 rounded-md text-xs font-medium flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>{masterKeyError}</span>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSaveMasterRecoveryKey} className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                          Sua senha atual de login
+                        </label>
+                        <input
+                          type="password"
+                          required
+                          value={masterKeyCurrentPass}
+                          onChange={(e) => setMasterKeyCurrentPass(e.target.value)}
+                          placeholder="Confirme sua senha atual"
+                          className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                            Nova chave mestra (mín. 10 caracteres)
+                          </label>
+                          <button
+                            type="button"
+                            onClick={generateStrongMasterKey}
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+                          >
+                            <Sparkles className="w-3 h-3" />
+                            <span>Gerar chave forte</span>
+                          </button>
+                        </div>
+                        <div className="relative flex gap-1.5">
+                          <div className="relative flex-1">
+                            <input
+                              type={showMasterKeyValue ? "text" : "password"}
+                              required
+                              minLength={10}
+                              value={masterKeyValue}
+                              onChange={(e) => setMasterKeyValue(e.target.value)}
+                              placeholder="Ex: KML-9X4P-7M2Q-8R5T"
+                              className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] pl-3 pr-9 py-2 text-sm font-mono text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowMasterKeyValue((v) => !v)}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+                            >
+                              {showMasterKeyValue ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
+                          </div>
+                          {masterKeyValue && (
+                            <button
+                              type="button"
+                              onClick={handleCopyMasterKey}
+                              title="Copiar chave mestra"
+                              className="px-2.5 py-2 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-600 dark:text-zinc-300 text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
+                            >
+                              {copiedMasterKey ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+                      <button
+                        type="submit"
+                        disabled={masterKeySaving || !masterKeyCurrentPass || masterKeyValue.trim().length < 10}
+                        className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 px-4 py-2 rounded-md font-medium text-xs transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <KeyRound className="w-3.5 h-3.5" />
+                        {masterKeySaving
+                          ? "Salvando..."
+                          : hasMasterKey
+                          ? "Atualizar chave mestra"
+                          : "Salvar chave mestra"}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
 
               {/* CARD 3: SESSÕES E CONTROLE DE ACESSO */}
               <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-4">

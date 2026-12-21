@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Loader2, KeyRound, CheckCircle2, X, ShieldAlert, Sun, Moon } from "lucide-react";
 import { loginAction, checkUserRecoveryStatusAction, recoverMasterPasswordAction } from "@/lib/auth-actions";
+import type { PowSolution } from "@/lib/pow-challenge";
 import { useTheme } from "@/components/theme-context";
-import { TurnstileWidget } from "@/components/turnstile-widget";
+import { NativeBotShield } from "@/components/native-bot-shield";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,8 +16,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [hpWebsite, setHpWebsite] = useState("");
   const [hpConfirm, setHpConfirm] = useState("");
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [powSolution, setPowSolution] = useState<PowSolution | null>(null);
+  const [powResetKey, setPowResetKey] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -128,13 +129,18 @@ export default function LoginPage() {
       return;
     }
 
+    if (!powSolution) {
+      setErrorMessage("Aguarde a verificação anti-bot concluir (menos de 1 segundo).");
+      return;
+    }
+
     setIsLoading(true);
 
     try {
       const res = await loginAction({
         email,
         password,
-        turnstileToken: turnstileToken || undefined,
+        powSolution,
         hp_website: hpWebsite,
         hp_confirm: hpConfirm,
       });
@@ -144,11 +150,11 @@ export default function LoginPage() {
         router.refresh();
       } else {
         setErrorMessage(res.error || "Falha ao efetuar login. Verifique suas credenciais.");
-        setTurnstileResetKey((k) => k + 1);
+        setPowResetKey((k) => k + 1);
       }
     } catch (err: any) {
       setErrorMessage("Ocorreu um erro ao conectar ao servidor. Tente novamente.");
-      setTurnstileResetKey((k) => k + 1);
+      setPowResetKey((k) => k + 1);
     } finally {
       setIsLoading(false);
     }
@@ -276,17 +282,16 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Verificação Anti-Bot Cloudflare Turnstile (renderizada apenas quando configurada) */}
-            <TurnstileWidget
-              onVerify={(token) => setTurnstileToken(token)}
-              onExpire={() => setTurnstileToken("")}
-              resetKey={turnstileResetKey}
+            {/* Proteção Anti-Bot 100% Nativa (Proof-of-Work SHA-256 invisível) */}
+            <NativeBotShield
+              onSolved={(sol) => setPowSolution(sol)}
+              resetKey={powResetKey}
             />
 
             {/* Botão Entrar */}
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || !powSolution}
               className="w-full mt-2 py-2.5 px-4 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
@@ -491,7 +496,7 @@ export default function LoginPage() {
 
                 {!forgotRecoveryConfigured && (
                   <div className="p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-lg text-amber-700 dark:text-amber-300 text-xs">
-                    A variável <code className="font-mono font-semibold">MASTER_RECOVERY_KEY</code> ainda não foi configurada na Vercel. Defina essa variável para habilitar a redefinição segura.
+                    A Chave Mestra ainda não foi configurada. Após entrar na conta Master, defina-a em <strong>Configurações → Perfil e conta</strong>.
                   </div>
                 )}
 

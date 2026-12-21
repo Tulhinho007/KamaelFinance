@@ -51,7 +51,6 @@ const nextConfig: NextConfig = {
               "font-src 'self' data: https:",
               "img-src 'self' data: blob: https:",
               "connect-src 'self' https: wss:",
-              "frame-src 'self' https://challenges.cloudflare.com",
               "worker-src 'self' blob:",
               "frame-ancestors 'none'",
             ].join("; "),

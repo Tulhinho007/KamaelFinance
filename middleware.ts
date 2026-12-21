@@ -39,13 +39,23 @@ function containsMaliciousPayload(urlStr: string): boolean {
 
 const SESSION_COOKIE_NAME = "kamael_session";
 
-function getEdgeSessionSecret(): string {
-  return (
-    process.env.SESSION_SECRET ||
-    process.env.AUTH_SECRET ||
-    process.env.AUTH_SALT ||
-    "kamael_finance_session_hmac_secret_2026_v1"
-  );
+async function getEdgeSessionSecret(): Promise<string> {
+  const explicit =
+    process.env.SESSION_SECRET?.trim() ||
+    process.env.AUTH_SECRET?.trim();
+  if (explicit) return explicit;
+
+  // Mesma derivação SHA-256 do servidor (lib/session-crypto.ts), sem exigir variável extra na Vercel
+  const dbSeed = process.env.DATABASE_URL?.trim() || process.env.DIRECT_URL?.trim();
+  if (dbSeed) {
+    const data = new TextEncoder().encode(`kamael-finance:session-hmac:v2:${dbSeed}`);
+    const digest = await crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
+  return process.env.AUTH_SALT?.trim() || "kamael_finance_dev_only_fallback_2026";
 }
 
 function base64UrlToUint8Array(b64url: string): Uint8Array | null {
@@ -75,9 +85,10 @@ async function isValidSignedSessionEdge(token: string | undefined): Promise<bool
 
   try {
     const encoder = new TextEncoder();
+    const secret = await getEdgeSessionSecret();
     const key = await crypto.subtle.importKey(
       "raw",
-      encoder.encode(getEdgeSessionSecret()),
+      encoder.encode(secret),
       { name: "HMAC", hash: "SHA-256" },
       false,
       ["verify"]

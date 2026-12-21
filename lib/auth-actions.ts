@@ -22,7 +22,12 @@ import {
   verifyPassword,
   timingSafeEqualStrings,
 } from "@/lib/password-crypto";
-import { verifyTurnstileToken } from "@/lib/turnstile";
+import {
+  createPowChallenge,
+  verifyPowSolution,
+  type PowChallenge,
+  type PowSolution,
+} from "@/lib/pow-challenge";
 
 export interface SessionUser {
   id: string;
@@ -129,10 +134,14 @@ export async function getCurrentUserAction(): Promise<SessionUser | null> {
   }
 }
 
+export async function issueSecurityChallengeAction(): Promise<PowChallenge> {
+  return createPowChallenge();
+}
+
 export async function loginAction(data: {
   email: string;
   password?: string;
-  turnstileToken?: string;
+  powSolution?: PowSolution | null;
   hp_website?: string;
   hp_confirm?: string;
 }) {
@@ -152,17 +161,17 @@ export async function loginAction(data: {
       return { success: false, error: "Acesso indisponível no momento." };
     }
 
-    // 1.1 Verificação anti-bot Cloudflare Turnstile (ativa quando configurada na Vercel)
-    const turnstileCheck = await verifyTurnstileToken(data.turnstileToken, ipAddress);
-    if (!turnstileCheck.success) {
+    // 1.1 Verificação anti-bot nativa (Proof-of-Work SHA-256 de uso único)
+    const powCheck = await verifyPowSolution(data.powSolution);
+    if (!powCheck.valid) {
       await recordAuditLog({
         userId: null,
         action: "BOT_ATTACK_PREVENTED",
-        details: `Falha na verificação Turnstile no login para: ${data.email}`,
+        details: `Falha na verificação anti-bot nativa no login para: ${data.email}`,
         ipAddress,
         userAgent,
       });
-      return { success: false, error: turnstileCheck.error };
+      return { success: false, error: powCheck.error };
     }
 
     // 1.2 Rate limit por IP contra password spraying (máx. 15 falhas em 15 min)
@@ -362,7 +371,7 @@ export async function registerAction(data: {
   password?: string;
   phone?: string;
   inviteCode?: string;
-  turnstileToken?: string;
+  powSolution?: PowSolution | null;
   formLoadedAt?: number;
   hp_website?: string;
   hp_confirm?: string;
@@ -391,17 +400,17 @@ export async function registerAction(data: {
       return { success: false, error: "Registro indisponível." };
     }
 
-    // 1.0 Verificação anti-bot Cloudflare Turnstile (ativa quando configurada na Vercel)
-    const turnstileCheck = await verifyTurnstileToken(data.turnstileToken, ipAddress);
-    if (!turnstileCheck.success) {
+    // 1.0 Verificação anti-bot nativa (Proof-of-Work SHA-256 de uso único)
+    const powCheck = await verifyPowSolution(data.powSolution);
+    if (!powCheck.valid) {
       await recordAuditLog({
         userId: null,
         action: "BOT_ATTACK_PREVENTED",
-        details: `Falha na verificação Turnstile no cadastro para: ${data.email}`,
+        details: `Falha na verificação anti-bot nativa no cadastro para: ${data.email}`,
         ipAddress,
         userAgent,
       });
-      return { success: false, error: turnstileCheck.error };
+      return { success: false, error: powCheck.error };
     }
 
     // 1.1 Anti-bot: tempo mínimo de preenchimento (< 1.5s indica script automatizado)
@@ -755,6 +764,92 @@ export async function changeCurrentUserPasswordAction(data: {
   }
 }
 
+const MASTER_RECOVERY_SETTING_KEY = "master_recovery_key_hash";
+
+async function getStoredMasterRecoveryKeyHash(): Promise<string | null> {
+  try {
+    await ensureAccessControlTables();
+    const row = await prisma.systemSetting.findUnique({
+      where: { key: MASTER_RECOVERY_SETTING_KEY },
+      select: { value: true },
+    });
+    return row?.value?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getMasterRecoveryKeyStatusAction(): Promise<{
+  isMaster: boolean;
+  hasConfiguredKey: boolean;
+}> {
+  const currentUser = await getCurrentUserAction();
+  if (!currentUser || currentUser.role !== "MASTER") {
+    return { isMaster: false, hasConfiguredKey: false };
+  }
+
+  const dbHash = await getStoredMasterRecoveryKeyHash();
+  const hasEnvKey = Boolean(process.env.MASTER_RECOVERY_KEY?.trim());
+  return {
+    isMaster: true,
+    hasConfiguredKey: Boolean(dbHash || hasEnvKey),
+  };
+}
+
+export async function setMasterRecoveryKeyAction(data: {
+  currentPassword: string;
+  newRecoveryKey: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { ipAddress, userAgent } = await getClientRequestMeta();
+    const currentUser = await getCurrentUserAction();
+
+    if (!currentUser || currentUser.role !== "MASTER") {
+      return { success: false, error: "Apenas o Administrador Master pode configurar a Chave Mestra." };
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: currentUser.id },
+      select: { id: true, password: true, role: true, status: true },
+    });
+
+    if (!user || user.role !== "MASTER" || user.status !== "ATIVO") {
+      return { success: false, error: "Conta Master não autorizada." };
+    }
+
+    if (!data.currentPassword || !verifyPassword(data.currentPassword, user.password).valid) {
+      return { success: false, error: "Senha atual incorreta." };
+    }
+
+    const cleanKey = (data.newRecoveryKey || "").trim();
+    if (cleanKey.length < 10) {
+      return { success: false, error: "A Chave Mestra deve ter no mínimo 10 caracteres." };
+    }
+
+    await ensureAccessControlTables();
+    const hashedKey = hashPassword(cleanKey);
+
+    await prisma.systemSetting.upsert({
+      where: { key: MASTER_RECOVERY_SETTING_KEY },
+      update: { value: hashedKey },
+      create: { key: MASTER_RECOVERY_SETTING_KEY, value: hashedKey },
+    });
+
+    await recordAuditLog({
+      userId: user.id,
+      action: "MASTER_RECOVERY_KEY_UPDATED",
+      details: "Chave Mestra de Recuperação definida/atualizada pelo Administrador Master.",
+      ipAddress,
+      userAgent,
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Erro ao salvar Chave Mestra:", error);
+    return { success: false, error: error?.message || "Erro ao salvar Chave Mestra." };
+  }
+}
+
 export async function checkUserRecoveryStatusAction(email: string): Promise<{
   step: "master" | "membro";
   recoveryConfigured?: boolean;
@@ -794,10 +889,11 @@ export async function checkUserRecoveryStatusAction(email: string): Promise<{
 
     // Nunca expõe o nome do usuário nem confirma publicamente se um e-mail de membro existe
     if (user?.role === "MASTER") {
+      const dbHash = await getStoredMasterRecoveryKeyHash();
       const recoveryConfigured =
-        process.env.NODE_ENV === "production"
-          ? Boolean(process.env.MASTER_RECOVERY_KEY?.trim())
-          : true;
+        Boolean(dbHash) ||
+        Boolean(process.env.MASTER_RECOVERY_KEY?.trim()) ||
+        process.env.NODE_ENV !== "production";
       return { step: "master", recoveryConfigured };
     }
 
@@ -853,16 +949,26 @@ export async function recoverMasterPasswordAction(data: {
       };
     }
 
+    const inputKey = (data.recoveryKey || "").trim();
+    const dbHash = await getStoredMasterRecoveryKeyHash();
     const envKey = process.env.MASTER_RECOVERY_KEY?.trim();
-    if (process.env.NODE_ENV === "production" && !envKey) {
+
+    let isKeyValid = false;
+    if (dbHash) {
+      isKeyValid = verifyPassword(inputKey, dbHash).valid;
+    } else if (envKey) {
+      isKeyValid = timingSafeEqualStrings(inputKey, envKey);
+    } else if (process.env.NODE_ENV !== "production") {
+      isKeyValid = timingSafeEqualStrings(inputKey, "Kamael@MasterRecovery2026");
+    } else {
       return {
         success: false,
-        error: "Recuperação Master indisponível: configure MASTER_RECOVERY_KEY nas variáveis de ambiente.",
+        error:
+          "A Chave Mestra ainda não foi configurada. Defina-a em Configurações > Perfil e conta.",
       };
     }
-    const expectedKey = envKey || "Kamael@MasterRecovery2026";
 
-    if (!timingSafeEqualStrings((data.recoveryKey || "").trim(), expectedKey)) {
+    if (!isKeyValid) {
       await recordAuditLog({
         userId: user.id,
         action: "RECOVERY_FAILED_INVALID_KEY",
@@ -966,6 +1072,7 @@ const SECURITY_AUDIT_ACTIONS = [
   "LOGOUT",
   "PASSWORD_CHANGED",
   "PASSWORD_RECOVERED_MASTER",
+  "MASTER_RECOVERY_KEY_UPDATED",
   "SESSIONS_REVOKED_ALL",
   "REGISTER_SUCCESS",
 ];
