@@ -21,6 +21,7 @@ import {
   EyeOff,
   CornerDownLeft,
   X,
+  BookOpen,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-context";
 import { usePrivacyMode } from "@/components/privacy-context";
@@ -165,6 +166,15 @@ export function CommandPalette() {
         group: "Navegação",
         icon: FileText,
         action: () => go("/anotacoes"),
+      },
+      {
+        id: "nav-manual",
+        label: "Manual",
+        subtitle: "Guia básico de uso das telas e dúvidas frequentes",
+        keywords: "manual ajuda guia instrucoes tutorial como usar duvidas faq",
+        group: "Navegação",
+        icon: BookOpen,
+        action: () => go("/manual"),
       },
       {
         id: "nav-usuarios",

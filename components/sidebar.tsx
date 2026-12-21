@@ -26,6 +26,7 @@ import {
   FileText,
   ChevronDown,
   Search,
+  BookOpen,
 } from "lucide-react";
 import { openCommandPalette } from "@/components/command-palette";
 import { useTheme } from "@/components/theme-context";
@@ -70,6 +71,7 @@ export const sidebarNavigation: SidebarNavGroup[] = [
   {
     group: "SISTEMA",
     items: [
+      { name: "Manual", href: "/manual", icon: BookOpen },
       { name: "Usuários", href: "/usuarios", icon: Users },
       { name: "Configurações", href: "/configuracoes", icon: Settings },
     ],
