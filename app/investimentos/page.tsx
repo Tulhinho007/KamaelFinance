@@ -5,11 +5,13 @@ import {
   LayoutDashboard, Landmark, TrendingUp, Coins, Dice5, Plus, Pencil, Trash2,
   RefreshCw, Sparkles, ArrowUpRight, ArrowDownRight, Wallet, LineChart, ShieldCheck,
   X, DollarSign, PieChart, Layers, ArrowRightLeft, History, FileText, CheckCircle2, AlertCircle,
-  ChevronDown, ChevronRight, ChevronUp, Tag, CornerDownRight, GitCommit, Briefcase
+  ChevronDown, ChevronRight, ChevronUp, Tag, CornerDownRight, GitCommit, Briefcase,
+  Search, Check, ArrowUpDown
 } from "lucide-react";
 import { PeriodHeader } from "@/components/period-header";
 import { usePeriod } from "@/components/period-context";
 import { usePrivacyMode } from "@/components/privacy-context";
+import { useTheme } from "@/components/theme-context";
 import { useModal } from "@/components/ui/custom-dialog-provider";
 import { MetricKpiCard } from "@/components/metric-kpi-card";
 import { CurrencyValue } from "@/components/currency-value";
@@ -18,19 +20,45 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, AreaChart, Area, Line, ReferenceLine
 } from "recharts";
 import {
-  getInvestmentsData, createInvestmentAction, updateInvestmentAction, deleteInvestmentAction, toggleInvestmentStatusAction, InvestmentItem,
+  getInvestmentsData, createInvestmentAction, updateInvestmentAction, updateInvestmentBrutoAction, deleteInvestmentAction, toggleInvestmentStatusAction, InvestmentItem,
   getVariableAssetsData, createVariableAssetAction, addVariableTransactionAction, updateVariableAssetCotacaoAction, updateFullVariableAssetAction, updateVariableTransactionAction, deleteVariableTransactionAction, deleteVariableAssetAction, toggleVariableAssetStatusAction, VariableAssetItem,
-  getCryptoAssetsData, createCryptoAssetAction, addCryptoTransactionAction, updateCryptoAssetCotacaoAction, updateFullCryptoAssetAction, updateCryptoTransactionAction, deleteCryptoTransactionAction, deleteCryptoAssetAction, CryptoAssetItem,
+  getCryptoAssetsData, createCryptoAssetAction, addCryptoTransactionAction, updateCryptoAssetCotacaoAction, refreshCryptoQuotesBrlAction, updateFullCryptoAssetAction, updateCryptoTransactionAction, deleteCryptoTransactionAction, deleteCryptoAssetAction, CryptoAssetItem,
   getBettingAccountsData, createBettingAccountAction, addBettingTransactionAction, updateBettingAccountDetailsAction, deleteBettingAccountAction, deleteBettingTransactionAction, updateBettingTransactionAction, BettingAccountItem, BettingMovementTipo,
   getOtherInvestmentsData, createOtherInvestmentAction, updateOtherInvestmentAction, deleteOtherInvestmentAction, OtherInvestmentItem,
   getConsolidatedInvestmentsOverview, getMonthlyNetWorthEvolution,
   createQuickInvestmentAporteAction, getWalletsAction
 } from "@/lib/actions";
 
+// ── Parsers decimais PT-BR (aceita "1.250,50", "1250,50", "1250.50", "-50,25") ──
+function parsePtBrNumber(raw: string | number | null | undefined): number {
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : NaN;
+  if (!raw) return NaN;
+  const cleaned = String(raw).trim().replace(/\s+/g, "").replace(/[R$]/g, "");
+  if (!cleaned || cleaned === "-") return NaN;
+  if (cleaned.includes(",") && cleaned.includes(".")) {
+    return Number(cleaned.replace(/\./g, "").replace(",", "."));
+  }
+  if (cleaned.includes(",")) {
+    return Number(cleaned.replace(",", "."));
+  }
+  return Number(cleaned);
+}
+
+function sanitizeDecimalInput(raw: string, allowNegative = false): string {
+  return allowNegative ? raw.replace(/[^0-9,.\-]/g, "") : raw.replace(/[^0-9,.]/g, "");
+}
+
+function numToInputStr(v: number | string | null | undefined): string {
+  if (v === "" || v === null || v === undefined) return "";
+  if (typeof v === "number") return Number.isFinite(v) ? String(v).replace(".", ",") : "";
+  return v;
+}
+
 export default function InvestimentosPage() {
   const { showAlert, showConfirm } = useModal();
   const { selectedMonth, selectedYear } = usePeriod();
   const { isPrivate } = usePrivacyMode();
+  const { theme } = useTheme();
   const [currentTab, setCurrentTab] = useState<"visao-geral" | "renda-fixa" | "renda-variavel" | "cripto" | "apostas" | "outros">("visao-geral");
 
   const brl = (v: number) => {
@@ -60,9 +88,16 @@ export default function InvestimentosPage() {
   const [apostasData, setApostasData] = useState<BettingAccountItem[]>([]);
   const [outrosData, setOutrosData] = useState<OtherInvestmentItem[]>([]);
 
-  // Filtro de Status
+  // Filtro de Status, Busca e Ordenação por aba
   const [filterRvStatus, setFilterRvStatus] = useState<"ABERTO" | "ENCERRADO" | "TODOS">("ABERTO");
   const [filterCryptoStatus, setFilterCryptoStatus] = useState<"ABERTO" | "ENCERRADO" | "TODOS">("ABERTO");
+  const [tabSearch, setTabSearch] = useState("");
+  const [tabSort, setTabSort] = useState<"alpha" | "value-desc" | "profit-desc" | "profit-asc">("value-desc");
+
+  // Edição rápida inline de Bruto Atual (RF) / Cotação Atual (RV & Cripto)
+  const [inlineEdit, setInlineEdit] = useState<{ kind: "rf" | "rv" | "crypto"; id: string; value: string } | null>(null);
+  const [inlineSaving, setInlineSaving] = useState(false);
+  const [refreshingCrypto, setRefreshingCrypto] = useState(false);
 
   // Estado de Acordeão / Submenu Expansível
   const [expandedAssetIds, setExpandedAssetIds] = useState<string[]>([]);
@@ -97,14 +132,14 @@ export default function InvestimentosPage() {
   >(null);
 
   // Estados do Modal de Novo Aporte Rápido / Investimento
-  const [quickClasse, setQuickClasse] = useState<"RENDA_FIXA" | "RENDA_VARIAVEL" | "CRIPTO" | "APOSTAS">("RENDA_FIXA");
+  const [quickClasse, setQuickClasse] = useState<"RENDA_FIXA" | "RENDA_VARIAVEL" | "CRIPTO" | "APOSTAS" | "OUTROS">("RENDA_FIXA");
   const [quickTitulo, setQuickTitulo] = useState("");
-  const [quickValor, setQuickValor] = useState<number | "">("");
+  const [quickValor, setQuickValor] = useState<string>("");
   const [quickData, setQuickData] = useState("");
   const [quickWalletId, setQuickWalletId] = useState("");
   const [quickRfCategoria, setQuickRfCategoria] = useState("CDB");
   const [quickRvCategoria, setQuickRvCategoria] = useState("Ação");
-  const [quickRvQuantidade, setQuickRvQuantidade] = useState<number | "">("");
+  const [quickRvQuantidade, setQuickRvQuantidade] = useState<string>("");
   const [quickCryptoToken, setQuickCryptoToken] = useState("");
 
   const [saving, setSaving] = useState(false);
@@ -121,71 +156,71 @@ export default function InvestimentosPage() {
   const [rfTitulo, setRfTitulo] = useState("");
   const [rfCategoria, setRfCategoria] = useState("CDB");
   const [rfDataInicial, setRfDataInicial] = useState("");
-  const [rfValorInvestido, setRfValorInvestido] = useState<number | "">("");
-  const [rfValorBruto, setRfValorBruto] = useState<number | "">("");
-  const [rfTaxas, setRfTaxas] = useState<number | "">("");
-  const [rfImposto, setRfImposto] = useState<number | "">("");
+  const [rfValorInvestido, setRfValorInvestido] = useState<string>("");
+  const [rfValorBruto, setRfValorBruto] = useState<string>("");
+  const [rfTaxas, setRfTaxas] = useState<string>("");
+  const [rfImposto, setRfImposto] = useState<string>("");
 
   // Form Fields - Renda Variável (Ativo / Ciclo)
   const [rvTitulo, setRvTitulo] = useState("");
   const [rvCategoria, setRvCategoria] = useState("Ação");
-  const [rvCotacaoAtual, setRvCotacaoAtual] = useState<number | "">("");
-  const [rvQtdInicial, setRvQtdInicial] = useState<number | "">("");
-  const [rvPrecoInicial, setRvPrecoInicial] = useState<number | "">("");
-  const [rvDividendos, setRvDividendos] = useState<number | "">("");
+  const [rvCotacaoAtual, setRvCotacaoAtual] = useState<string>("");
+  const [rvQtdInicial, setRvQtdInicial] = useState<string>("");
+  const [rvPrecoInicial, setRvPrecoInicial] = useState<string>("");
+  const [rvDividendos, setRvDividendos] = useState<string>("");
   const [rvStatus, setRvStatus] = useState<"ABERTO" | "ENCERRADO">("ABERTO");
   const [rvDestinoMode, setRvDestinoMode] = useState<"NOVO_CICLO" | "ADICIONAR_EXISTENTE">("NOVO_CICLO");
 
   // Form Fields - RV Transação
   const [rvTxTipo, setRvTxTipo] = useState<"COMPRA" | "VENDA">("COMPRA");
   const [rvTxData, setRvTxData] = useState("");
-  const [rvTxQtd, setRvTxQtd] = useState<number | "">("");
-  const [rvTxPreco, setRvTxPreco] = useState<number | "">("");
-  const [rvTxTaxas, setRvTxTaxas] = useState<number | "">("");
+  const [rvTxQtd, setRvTxQtd] = useState<string>("");
+  const [rvTxPreco, setRvTxPreco] = useState<string>("");
+  const [rvTxTaxas, setRvTxTaxas] = useState<string>("");
   const [rvTxLoteOrigemId, setRvTxLoteOrigemId] = useState<string>("");
 
   // Form Fields - Cripto (Ciclo & Transações)
   const [cryptoToken, setCryptoToken] = useState("");
   const [cryptoNome, setCryptoNome] = useState("");
-  const [cryptoCotacao, setCryptoCotacao] = useState<number | "">("");
-  const [cryptoQtdInicial, setCryptoQtdInicial] = useState<number | "">("");
-  const [cryptoPrecoInicial, setCryptoPrecoInicial] = useState<number | "">("");
+  const [cryptoCotacao, setCryptoCotacao] = useState<string>("");
+  const [cryptoQtdInicial, setCryptoQtdInicial] = useState<string>("");
+  const [cryptoPrecoInicial, setCryptoPrecoInicial] = useState<string>("");
   const [cryptoStatus, setCryptoStatus] = useState<"ABERTO" | "ENCERRADO">("ABERTO");
   const [cryptoDestinoMode, setCryptoDestinoMode] = useState<"NOVO_CICLO" | "ADICIONAR_EXISTENTE">("NOVO_CICLO");
   // Edit-only states (override para qtd e custo total do ciclo cripto)
-  const [cryptoQtdEdit, setCryptoQtdEdit] = useState<number | "">("");
-  const [cryptoCustoTotalEdit, setCryptoCustoTotalEdit] = useState<number | "">("");
+  const [cryptoQtdEdit, setCryptoQtdEdit] = useState<string>("");
+  const [cryptoCustoTotalEdit, setCryptoCustoTotalEdit] = useState<string>("");
 
   // Form Fields - Cripto Transação
   const [cryptoTxTipo, setCryptoTxTipo] = useState<"COMPRA" | "VENDA">("COMPRA");
   const [cryptoTxData, setCryptoTxData] = useState("");
-  const [cryptoTxQtd, setCryptoTxQtd] = useState<number | "">("");
-  const [cryptoTxPreco, setCryptoTxPreco] = useState<number | "">("");
-  const [cryptoTxTaxas, setCryptoTxTaxas] = useState<number | "">("");
+  const [cryptoTxQtd, setCryptoTxQtd] = useState<string>("");
+  const [cryptoTxPreco, setCryptoTxPreco] = useState<string>("");
+  const [cryptoTxTaxas, setCryptoTxTaxas] = useState<string>("");
   const [cryptoTxLoteOrigemId, setCryptoTxLoteOrigemId] = useState<string>("");
 
   // Form Fields - Apostas / Bancas
   const [betPlataforma, setBetPlataforma] = useState("");
-  const [betBancaInicial, setBetBancaInicial] = useState<number | "">("");
-  const [betLucroAtual, setBetLucroAtual] = useState<number | "">("");
+  const [betBancaInicial, setBetBancaInicial] = useState<string>("");
+  const [betLucroAtual, setBetLucroAtual] = useState<string>("");
   const [betDataInicial, setBetDataInicial] = useState("");
 
   // Form Fields - Apostas Movimentação
   const [betTxTipo, setBetTxTipo] = useState<BettingMovementTipo>("LUCRO");
-  const [betTxValor, setBetTxValor] = useState<number | "">("");
+  const [betTxValor, setBetTxValor] = useState<string>("");
   const [betTxData, setBetTxData] = useState("");
   // Edit state for individual bet transactions
   const [selectedBetTx, setSelectedBetTx] = useState<any | null>(null);
   const [betTxEditTipo, setBetTxEditTipo] = useState<BettingMovementTipo>("LUCRO");
-  const [betTxEditValor, setBetTxEditValor] = useState<number | "">("");
+  const [betTxEditValor, setBetTxEditValor] = useState<string>("");
   const [betTxEditData, setBetTxEditData] = useState("");
 
   // Form Fields - Outros Investimentos
   const [outroNome, setOutroNome] = useState("");
   const [outroData, setOutroData] = useState("");
-  const [outroTotalInvestido, setOutroTotalInvestido] = useState<number | "">("");
-  const [outroTaxaImposto, setOutroTaxaImposto] = useState<number | "">("");
-  const [outroTotalSaque, setOutroTotalSaque] = useState<number | "">("");
+  const [outroTotalInvestido, setOutroTotalInvestido] = useState<string>("");
+  const [outroTaxaImposto, setOutroTaxaImposto] = useState<string>("");
+  const [outroTotalSaque, setOutroTotalSaque] = useState<string>("");
 
   // Load All Data Reativo ao Período
   const loadAllData = async (m?: number, y?: number) => {
@@ -253,20 +288,125 @@ export default function InvestimentosPage() {
     c => c.token.toUpperCase() === cryptoToken.trim().toUpperCase() && c.status === "ABERTO"
   );
 
+  // Handlers de Edição Rápida Inline & Cotações Cripto
+  const handleSaveInlineEdit = async () => {
+    if (!inlineEdit) return;
+    const parsed = parsePtBrNumber(inlineEdit.value);
+    if (!Number.isFinite(parsed) || parsed < 0 || (inlineEdit.kind !== "rf" && parsed <= 0)) {
+      showAlert("Informe um valor numérico válido.", { variant: "warning" });
+      return;
+    }
+    setInlineSaving(true);
+    try {
+      if (inlineEdit.kind === "rf") {
+        await updateInvestmentBrutoAction(inlineEdit.id, parsed);
+      } else if (inlineEdit.kind === "rv") {
+        await updateVariableAssetCotacaoAction(inlineEdit.id, parsed);
+      } else if (inlineEdit.kind === "crypto") {
+        await updateCryptoAssetCotacaoAction(inlineEdit.id, parsed);
+      }
+      setInlineEdit(null);
+      await loadAllData();
+    } catch (err: any) {
+      showAlert(err?.message || "Erro ao atualizar valor.", { variant: "error" });
+    } finally {
+      setInlineSaving(false);
+    }
+  };
+
+  const handleRefreshCryptoQuotes = async () => {
+    setRefreshingCrypto(true);
+    try {
+      const res = await refreshCryptoQuotesBrlAction();
+      if (!res.success) {
+        showAlert(res.error || "Não foi possível atualizar cotações.", { variant: "error" });
+        return;
+      }
+      await loadAllData();
+      if (res.updatedCount === 0 && res.skippedTokens.length === 0) {
+        showAlert("Nenhum ciclo cripto aberto para atualizar.", { variant: "info" });
+      } else if (res.skippedTokens.length > 0) {
+        showAlert(
+          `${res.updatedCount} ciclo(s) atualizado(s) em BRL. Não encontrados automaticamente: ${res.skippedTokens.join(", ")}.`,
+          { variant: res.updatedCount > 0 ? "success" : "warning" }
+        );
+      } else {
+        showAlert(`${res.updatedCount} ciclo(s) cripto atualizado(s) com a cotação atual em BRL!`, {
+          variant: "success",
+        });
+      }
+    } catch (err: any) {
+      showAlert(err?.message || "Erro ao consultar cotações.", { variant: "error" });
+    } finally {
+      setRefreshingCrypto(false);
+    }
+  };
+
+  // Helpers limpos para abrir modais de criação com campos sempre zerados
+  const openCreateRfModal = () => {
+    setRfTitulo("");
+    setRfCategoria("CDB");
+    setRfDataInicial(new Date().toISOString().split("T")[0]);
+    setRfValorInvestido("");
+    setRfValorBruto("");
+    setRfTaxas("");
+    setRfImposto("");
+    setSelectedRf(null);
+    setActiveModal("rf-create");
+  };
+
+  const openCreateRvModal = () => {
+    setRvTitulo("");
+    setRvCategoria("Ação");
+    setRvCotacaoAtual("");
+    setRvQtdInicial("");
+    setRvPrecoInicial("");
+    setRvDestinoMode("NOVO_CICLO");
+    setSelectedRv(null);
+    setActiveModal("rv-create");
+  };
+
+  const openCreateCryptoModal = () => {
+    setCryptoToken("");
+    setCryptoNome("");
+    setCryptoCotacao("");
+    setCryptoQtdInicial("");
+    setCryptoPrecoInicial("");
+    setCryptoDestinoMode("NOVO_CICLO");
+    setSelectedCrypto(null);
+    setActiveModal("crypto-create");
+  };
+
+  const openCreateBetModal = () => {
+    setBetPlataforma("");
+    setBetBancaInicial("");
+    setBetLucroAtual("0");
+    setBetDataInicial(new Date().toISOString().split("T")[0]);
+    setSelectedBet(null);
+    setActiveModal("bet-create");
+  };
+
   // Handlers - Renda Fixa
   const handleSaveRf = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rfTitulo || rfValorInvestido === "" || rfValorBruto === "" || !rfDataInicial) return;
+    const invNum = parsePtBrNumber(rfValorInvestido);
+    const brutoNum = parsePtBrNumber(rfValorBruto);
+    const taxasNum = rfTaxas.trim() === "" ? 0 : parsePtBrNumber(rfTaxas);
+    const impostoNum = rfImposto.trim() === "" ? 0 : parsePtBrNumber(rfImposto);
+    if (!rfTitulo || !Number.isFinite(invNum) || !Number.isFinite(brutoNum) || !rfDataInicial) {
+      showAlert("Preencha título, data e valores válidos.", { variant: "warning" });
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
         titulo: rfTitulo,
         categoria: rfCategoria,
         data_inicial: rfDataInicial,
-        valor_investido: Number(rfValorInvestido),
-        valor_atual_bruto: Number(rfValorBruto),
-        taxas_acumuladas: rfTaxas === "" ? 0 : Number(rfTaxas),
-        imposto_estimado: rfImposto === "" ? 0 : Number(rfImposto)
+        valor_investido: invNum,
+        valor_atual_bruto: brutoNum,
+        taxas_acumuladas: Number.isFinite(taxasNum) ? taxasNum : 0,
+        imposto_estimado: Number.isFinite(impostoNum) ? impostoNum : 0
       };
 
       if (activeModal === "rf-create") {
@@ -308,8 +448,14 @@ export default function InvestimentosPage() {
   // Handlers - Renda Variável
   const handleSaveRvAsset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rvTitulo || rvCotacaoAtual === "") return;
-    if (rvQtdInicial === "" || Number(rvQtdInicial) <= 0 || rvPrecoInicial === "" || Number(rvPrecoInicial) <= 0) {
+    const cotNum = parsePtBrNumber(rvCotacaoAtual);
+    const qtdNum = parsePtBrNumber(rvQtdInicial);
+    const precoNum = parsePtBrNumber(rvPrecoInicial);
+    if (!rvTitulo || !Number.isFinite(cotNum) || cotNum <= 0) {
+      showAlert("Informe o ticker e uma cotação válida.", { variant: "warning" });
+      return;
+    }
+    if (!Number.isFinite(qtdNum) || qtdNum <= 0 || !Number.isFinite(precoNum) || precoNum <= 0) {
       showAlert("Por favor, informe a quantidade e o preço pago por cota do lote inicial.", { variant: "warning" });
       return;
     }
@@ -323,18 +469,18 @@ export default function InvestimentosPage() {
         await addVariableTransactionAction(existingOpen.id, {
           tipo: "COMPRA",
           data: new Date().toISOString().split("T")[0],
-          quantidade: Number(rvQtdInicial),
-          precoUnitario: Number(rvPrecoInicial),
+          quantidade: qtdNum,
+          precoUnitario: precoNum,
           taxas: 0
         });
-        await updateVariableAssetCotacaoAction(existingOpen.id, Number(rvCotacaoAtual));
+        await updateVariableAssetCotacaoAction(existingOpen.id, cotNum);
       } else {
         await createVariableAssetAction({
           titulo: cleanTicker,
           categoria: rvCategoria,
-          cotacaoAtual: Number(rvCotacaoAtual),
-          quantidadeInicial: Number(rvQtdInicial),
-          precoInicial: Number(rvPrecoInicial),
+          cotacaoAtual: cotNum,
+          quantidadeInicial: qtdNum,
+          precoInicial: precoNum,
           dataInicial: new Date().toISOString().split("T")[0]
         });
       }
@@ -351,14 +497,16 @@ export default function InvestimentosPage() {
 
   const handleUpdateFullRvAsset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedRv || !rvTitulo || rvCotacaoAtual === "") return;
+    const cotNum = parsePtBrNumber(rvCotacaoAtual);
+    const divNum = rvDividendos.trim() === "" ? 0 : parsePtBrNumber(rvDividendos);
+    if (!selectedRv || !rvTitulo || !Number.isFinite(cotNum) || cotNum <= 0) return;
     setSaving(true);
     try {
       await updateFullVariableAssetAction(selectedRv.id, {
         titulo: rvTitulo,
         categoria: rvCategoria,
-        cotacaoAtual: Number(rvCotacaoAtual),
-        dividendosRecebidos: rvDividendos === "" ? 0 : Number(rvDividendos),
+        cotacaoAtual: cotNum,
+        dividendosRecebidos: Number.isFinite(divNum) ? divNum : 0,
         status: rvStatus
       });
       await loadAllData();
@@ -373,9 +521,14 @@ export default function InvestimentosPage() {
 
   const handleSaveRvTx = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedRv || rvTxQtd === "" || rvTxPreco === "" || !rvTxData) return;
+    const qtdNum = parsePtBrNumber(rvTxQtd);
+    const precoNum = parsePtBrNumber(rvTxPreco);
+    const taxasNum = rvTxTaxas.trim() === "" ? 0 : parsePtBrNumber(rvTxTaxas);
+    if (!selectedRv || !Number.isFinite(qtdNum) || qtdNum <= 0 || !Number.isFinite(precoNum) || precoNum <= 0 || !rvTxData) {
+      showAlert("Informe quantidade, preço unitário e data válidos.", { variant: "warning" });
+      return;
+    }
 
-    const qtdNum = Number(rvTxQtd);
     if (rvTxTipo === "VENDA" && qtdNum > selectedRv.quantidadeCotas) {
       showAlert(`Atenção: Você está tentando vender ${qtdNum} cotas, mas o ciclo selecionado (${selectedRv.titulo}) possui apenas ${selectedRv.quantidadeCotas} cotas disponíveis.`, { variant: "warning" });
       return;
@@ -387,8 +540,8 @@ export default function InvestimentosPage() {
         tipo: rvTxTipo,
         data: rvTxData,
         quantidade: qtdNum,
-        precoUnitario: Number(rvTxPreco),
-        taxas: rvTxTaxas === "" ? 0 : Number(rvTxTaxas),
+        precoUnitario: precoNum,
+        taxas: Number.isFinite(taxasNum) ? taxasNum : 0,
         loteOrigemId: rvTxTipo === "VENDA" && rvTxLoteOrigemId ? rvTxLoteOrigemId : undefined
       };
 
@@ -461,8 +614,14 @@ export default function InvestimentosPage() {
   // Handlers - Criptomoedas (Ciclos & Ordens)
   const handleSaveCryptoAsset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!cryptoToken || !cryptoNome || cryptoCotacao === "") return;
-    if (cryptoQtdInicial === "" || Number(cryptoQtdInicial) <= 0 || cryptoPrecoInicial === "" || Number(cryptoPrecoInicial) <= 0) {
+    const cotNum = parsePtBrNumber(cryptoCotacao);
+    const qtdNum = parsePtBrNumber(cryptoQtdInicial);
+    const precoNum = parsePtBrNumber(cryptoPrecoInicial);
+    if (!cryptoToken || !cryptoNome || !Number.isFinite(cotNum) || cotNum <= 0) {
+      showAlert("Informe o token, nome e cotação válida.", { variant: "warning" });
+      return;
+    }
+    if (!Number.isFinite(qtdNum) || qtdNum <= 0 || !Number.isFinite(precoNum) || precoNum <= 0) {
       showAlert("Por favor, informe a quantidade de moedas e o preço unitário pago no aporte inicial.", { variant: "warning" });
       return;
     }
@@ -476,18 +635,18 @@ export default function InvestimentosPage() {
         await addCryptoTransactionAction(existingOpen.id, {
           tipo: "COMPRA",
           data: new Date().toISOString().split("T")[0],
-          quantidade: Number(cryptoQtdInicial),
-          precoUnitario: Number(cryptoPrecoInicial),
+          quantidade: qtdNum,
+          precoUnitario: precoNum,
           taxas: 0
         });
-        await updateCryptoAssetCotacaoAction(existingOpen.id, Number(cryptoCotacao));
+        await updateCryptoAssetCotacaoAction(existingOpen.id, cotNum);
       } else {
         await createCryptoAssetAction({
           token: cleanToken,
           nome: cryptoNome,
-          cotacaoAtual: Number(cryptoCotacao),
-          quantidadeInicial: Number(cryptoQtdInicial),
-          precoInicial: Number(cryptoPrecoInicial),
+          cotacaoAtual: cotNum,
+          quantidadeInicial: qtdNum,
+          precoInicial: precoNum,
           dataInicial: new Date().toISOString().split("T")[0]
         });
       }
@@ -504,16 +663,19 @@ export default function InvestimentosPage() {
 
   const handleUpdateFullCryptoAsset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCrypto || !cryptoToken || !cryptoNome || cryptoCotacao === "") return;
+    const cotNum = parsePtBrNumber(cryptoCotacao);
+    const qtdEditNum = parsePtBrNumber(cryptoQtdEdit);
+    const custoEditNum = parsePtBrNumber(cryptoCustoTotalEdit);
+    if (!selectedCrypto || !cryptoToken || !cryptoNome || !Number.isFinite(cotNum) || cotNum <= 0) return;
     setSaving(true);
     try {
       await updateFullCryptoAssetAction(selectedCrypto.id, {
         token: cryptoToken,
         nome: cryptoNome,
-        cotacaoAtual: Number(cryptoCotacao),
+        cotacaoAtual: cotNum,
         status: cryptoStatus,
-        quantidadeAjustada: cryptoQtdEdit !== "" && Number(cryptoQtdEdit) > 0 ? Number(cryptoQtdEdit) : undefined,
-        custoTotalAjustado: cryptoCustoTotalEdit !== "" ? Number(cryptoCustoTotalEdit) : undefined
+        quantidadeAjustada: Number.isFinite(qtdEditNum) && qtdEditNum > 0 ? qtdEditNum : undefined,
+        custoTotalAjustado: Number.isFinite(custoEditNum) && custoEditNum >= 0 ? custoEditNum : undefined
       });
       await loadAllData();
       setActiveModal(null);
@@ -527,9 +689,14 @@ export default function InvestimentosPage() {
 
   const handleSaveCryptoTx = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCrypto || cryptoTxQtd === "" || cryptoTxPreco === "" || !cryptoTxData) return;
+    const qtdNum = parsePtBrNumber(cryptoTxQtd);
+    const precoNum = parsePtBrNumber(cryptoTxPreco);
+    const taxasNum = cryptoTxTaxas.trim() === "" ? 0 : parsePtBrNumber(cryptoTxTaxas);
+    if (!selectedCrypto || !Number.isFinite(qtdNum) || qtdNum <= 0 || !Number.isFinite(precoNum) || precoNum <= 0 || !cryptoTxData) {
+      showAlert("Informe quantidade, preço unitário e data válidos.", { variant: "warning" });
+      return;
+    }
 
-    const qtdNum = Number(cryptoTxQtd);
     if (cryptoTxTipo === "VENDA" && qtdNum > selectedCrypto.quantidadeMoedas) {
       showAlert(`Atenção: Você está tentando vender ${qtdNum} moedas, mas o ciclo selecionado possui apenas ${selectedCrypto.quantidadeMoedas} moedas disponíveis.`, { variant: "warning" });
       return;
@@ -541,8 +708,8 @@ export default function InvestimentosPage() {
         tipo: cryptoTxTipo,
         data: cryptoTxData,
         quantidade: qtdNum,
-        precoUnitario: Number(cryptoTxPreco),
-        taxas: cryptoTxTaxas === "" ? 0 : Number(cryptoTxTaxas),
+        precoUnitario: precoNum,
+        taxas: Number.isFinite(taxasNum) ? taxasNum : 0,
         loteOrigemId: cryptoTxTipo === "VENDA" && cryptoTxLoteOrigemId ? cryptoTxLoteOrigemId : undefined
       };
 
@@ -606,13 +773,18 @@ export default function InvestimentosPage() {
   // Handlers - Apostas / Bancas
   const handleSaveBetAccount = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!betPlataforma || betBancaInicial === "") return;
+    const bancaNum = parsePtBrNumber(betBancaInicial);
+    const lucroNum = betLucroAtual.trim() === "" ? 0 : parsePtBrNumber(betLucroAtual);
+    if (!betPlataforma || !Number.isFinite(bancaNum) || bancaNum < 0) {
+      showAlert("Informe o nome da plataforma e a banca inicial válida.", { variant: "warning" });
+      return;
+    }
     setSaving(true);
     try {
       await createBettingAccountAction({
         nomePlataforma: betPlataforma,
-        bancaInicial: Number(betBancaInicial),
-        lucroInicial: betLucroAtual === "" ? 0 : Number(betLucroAtual),
+        bancaInicial: bancaNum,
+        lucroInicial: Number.isFinite(lucroNum) ? lucroNum : 0,
         dataInicial: betDataInicial || new Date().toISOString().split("T")[0],
       });
       await loadAllData();
@@ -628,12 +800,16 @@ export default function InvestimentosPage() {
 
   const handleSaveBetTx = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedBet || betTxValor === "" || !betTxData) return;
+    const valNum = parsePtBrNumber(betTxValor);
+    if (!selectedBet || !Number.isFinite(valNum) || valNum <= 0 || !betTxData) {
+      showAlert("Informe valor e data válidos.", { variant: "warning" });
+      return;
+    }
     setSaving(true);
     try {
       await addBettingTransactionAction(selectedBet.id, {
         tipo: betTxTipo,
-        valor: Number(betTxValor),
+        valor: valNum,
         data: betTxData,
         atualizarSaldoBanca: true,
       });
@@ -649,12 +825,17 @@ export default function InvestimentosPage() {
 
   const handleUpdateBetDetails = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedBet || betBancaInicial === "" || betLucroAtual === "") return;
+    const bancaNum = parsePtBrNumber(betBancaInicial);
+    const lucroNum = parsePtBrNumber(betLucroAtual);
+    if (!selectedBet || !Number.isFinite(bancaNum) || !Number.isFinite(lucroNum)) {
+      showAlert("Informe valores numéricos válidos.", { variant: "warning" });
+      return;
+    }
     setSaving(true);
     try {
       await updateBettingAccountDetailsAction(selectedBet.id, {
-        bancaInicial: Number(betBancaInicial),
-        lucroAcumulado: Number(betLucroAtual),
+        bancaInicial: bancaNum,
+        lucroAcumulado: lucroNum,
         dataInicial: betDataInicial || undefined,
       });
       await loadAllData();
@@ -714,12 +895,13 @@ export default function InvestimentosPage() {
 
   const handleSaveBetTxEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedBetTx || betTxEditValor === "" || !betTxEditData) return;
+    const valNum = parsePtBrNumber(betTxEditValor);
+    if (!selectedBetTx || !Number.isFinite(valNum) || valNum <= 0 || !betTxEditData) return;
     setSaving(true);
     try {
       await updateBettingTransactionAction(selectedBetTx.id, {
         tipo: betTxEditTipo,
-        valor: Number(betTxEditValor),
+        valor: valNum,
         data: betTxEditData
       });
       await loadAllData();
@@ -746,9 +928,9 @@ export default function InvestimentosPage() {
     setSelectedOutro(item);
     setOutroNome(item.nome);
     setOutroData(item.data);
-    setOutroTotalInvestido(item.totalInvestido || "");
-    setOutroTaxaImposto(item.taxaImposto || "");
-    setOutroTotalSaque(item.totalSaque || "");
+    setOutroTotalInvestido(item.totalInvestido ? numToInputStr(item.totalInvestido) : "");
+    setOutroTaxaImposto(item.taxaImposto ? numToInputStr(item.taxaImposto) : "");
+    setOutroTotalSaque(item.totalSaque ? numToInputStr(item.totalSaque) : "");
     setActiveModal("outro-edit");
   };
 
@@ -756,12 +938,15 @@ export default function InvestimentosPage() {
     e.preventDefault();
     setSaving(true);
     try {
+      const invNum = outroTotalInvestido.trim() === "" ? 0 : parsePtBrNumber(outroTotalInvestido);
+      const taxNum = outroTaxaImposto.trim() === "" ? 0 : parsePtBrNumber(outroTaxaImposto);
+      const saqNum = outroTotalSaque.trim() === "" ? 0 : parsePtBrNumber(outroTotalSaque);
       const payload = {
         nome: outroNome || "Novo Investimento",
         data: outroData,
-        totalInvestido: outroTotalInvestido === "" ? 0 : Number(outroTotalInvestido),
-        taxaImposto: outroTaxaImposto === "" ? 0 : Number(outroTaxaImposto),
-        totalSaque: outroTotalSaque === "" ? 0 : Number(outroTotalSaque)
+        totalInvestido: Number.isFinite(invNum) ? invNum : 0,
+        taxaImposto: Number.isFinite(taxNum) ? taxNum : 0,
+        totalSaque: Number.isFinite(saqNum) ? saqNum : 0
       };
 
       if (activeModal === "outro-create") {
@@ -801,11 +986,12 @@ export default function InvestimentosPage() {
       showAlert("Informe o nome ou título do ativo/aplicação.", { variant: "warning" });
       return;
     }
-    const val = typeof quickValor === "number" ? quickValor : Number(quickValor);
-    if (!val || val <= 0) {
+    const val = parsePtBrNumber(quickValor);
+    if (!Number.isFinite(val) || val <= 0) {
       showAlert("Informe um valor válido maior que zero.", { variant: "warning" });
       return;
     }
+    const rvQtdNum = parsePtBrNumber(quickRvQuantidade);
 
     setSaving(true);
     try {
@@ -817,7 +1003,7 @@ export default function InvestimentosPage() {
         debitedWalletId: quickWalletId || undefined,
         rfCategoria: quickRfCategoria,
         rvCategoria: quickRvCategoria,
-        rvQuantidade: typeof quickRvQuantidade === "number" ? quickRvQuantidade : undefined,
+        rvQuantidade: Number.isFinite(rvQtdNum) && rvQtdNum > 0 ? rvQtdNum : undefined,
         cryptoToken: quickCryptoToken || undefined,
       });
 
@@ -835,17 +1021,192 @@ export default function InvestimentosPage() {
     }
   };
 
-  // Listas Filtradas
-  const filteredRendaVariavel = [...rendaVariavelData]
-    .filter(asset => filterRvStatus === "TODOS" || asset.status === filterRvStatus)
-    .sort((a, b) => a.titulo.localeCompare(b.titulo));
+  // Listas Filtradas e Ordenadas (Busca + Ordenação unificadas por aba)
+  const searchTerm = tabSearch.trim().toLowerCase();
 
-  const filteredCripto = [...criptoData]
-    .filter(c => filterCryptoStatus === "TODOS" || c.status === filterCryptoStatus)
-    .sort((a, b) => a.token.localeCompare(b.token));
+  const filteredRendaFixa = useMemo(() => {
+    const list = [...(rendaFixaData?.investimentos || [])].filter((inv) => {
+      if (!searchTerm) return true;
+      return (
+        inv.titulo.toLowerCase().includes(searchTerm) ||
+        inv.categoria.toLowerCase().includes(searchTerm)
+      );
+    });
+    return list.sort((a, b) => {
+      if (tabSort === "alpha") return a.titulo.localeCompare(b.titulo);
+      if (tabSort === "value-desc") return b.valor_atual_bruto - a.valor_atual_bruto;
+      const rentA = a.valor_investido > 0 ? ((a.valor_atual_bruto - a.valor_investido) / a.valor_investido) * 100 : 0;
+      const rentB = b.valor_investido > 0 ? ((b.valor_atual_bruto - b.valor_investido) / b.valor_investido) * 100 : 0;
+      return tabSort === "profit-desc" ? rentB - rentA : rentA - rentB;
+    });
+  }, [rendaFixaData, searchTerm, tabSort]);
+
+  const filteredRendaVariavel = useMemo(() => {
+    const list = [...rendaVariavelData].filter((asset) => {
+      if (filterRvStatus !== "TODOS" && asset.status !== filterRvStatus) return false;
+      if (!searchTerm) return true;
+      return (
+        asset.titulo.toLowerCase().includes(searchTerm) ||
+        asset.categoria.toLowerCase().includes(searchTerm)
+      );
+    });
+    return list.sort((a, b) => {
+      if (tabSort === "alpha") return a.titulo.localeCompare(b.titulo);
+      if (tabSort === "value-desc") return b.valorAtualBruto - a.valorAtualBruto;
+      return tabSort === "profit-desc" ? b.rentabilidade - a.rentabilidade : a.rentabilidade - b.rentabilidade;
+    });
+  }, [rendaVariavelData, filterRvStatus, searchTerm, tabSort]);
+
+  const filteredCripto = useMemo(() => {
+    const list = [...criptoData].filter((c) => {
+      if (filterCryptoStatus !== "TODOS" && c.status !== filterCryptoStatus) return false;
+      if (!searchTerm) return true;
+      return (
+        c.token.toLowerCase().includes(searchTerm) ||
+        c.nome.toLowerCase().includes(searchTerm)
+      );
+    });
+    return list.sort((a, b) => {
+      if (tabSort === "alpha") return a.token.localeCompare(b.token);
+      if (tabSort === "value-desc") return b.valorAtualBruto - a.valorAtualBruto;
+      return tabSort === "profit-desc" ? b.rentabilidade - a.rentabilidade : a.rentabilidade - b.rentabilidade;
+    });
+  }, [criptoData, filterCryptoStatus, searchTerm, tabSort]);
+
+  const filteredApostas = useMemo(() => {
+    const list = [...apostasData].filter((b) => {
+      if (!searchTerm) return true;
+      return b.nomePlataforma.toLowerCase().includes(searchTerm);
+    });
+    return list.sort((a, b) => {
+      if (tabSort === "alpha") return a.nomePlataforma.localeCompare(b.nomePlataforma);
+      if (tabSort === "value-desc") return b.saldoAtualBruto - a.saldoAtualBruto;
+      const rA = a.totalDepositado > 0 ? (a.lucroAcumulado / a.totalDepositado) * 100 : 0;
+      const rB = b.totalDepositado > 0 ? (b.lucroAcumulado / b.totalDepositado) * 100 : 0;
+      return tabSort === "profit-desc" ? rB - rA : rA - rB;
+    });
+  }, [apostasData, searchTerm, tabSort]);
+
+  const filteredOutros = useMemo(() => {
+    const list = [...outrosData].filter((item) => {
+      if (!searchTerm) return true;
+      return item.nome.toLowerCase().includes(searchTerm);
+    });
+    return list.sort((a, b) => {
+      if (tabSort === "alpha") return a.nome.localeCompare(b.nome);
+      if (tabSort === "value-desc") return b.totalInvestido - a.totalInvestido;
+      return tabSort === "profit-desc"
+        ? b.lucroPorcentagem - a.lucroPorcentagem
+        : a.lucroPorcentagem - b.lucroPorcentagem;
+    });
+  }, [outrosData, searchTerm, tabSort]);
+
+  // Destaques consolidados para a Visão Geral (Maiores posições e Maiores altas/baixas)
+  const portfolioHighlights = useMemo(() => {
+    type HoldingSummary = {
+      id: string;
+      name: string;
+      classLabel: string;
+      tab: "renda-fixa" | "renda-variavel" | "cripto" | "apostas" | "outros";
+      value: number;
+      profit: number;
+      pct: number;
+    };
+    const items: HoldingSummary[] = [];
+
+    (rendaFixaData?.investimentos || []).forEach((rf) => {
+      const lucro = rf.valor_atual_bruto - rf.valor_investido;
+      const pct = rf.valor_investido > 0 ? (lucro / rf.valor_investido) * 100 : 0;
+      items.push({ id: `rf-${rf.id}`, name: rf.titulo, classLabel: rf.categoria || "Renda Fixa", tab: "renda-fixa", value: rf.valor_atual_bruto, profit: lucro, pct });
+    });
+
+    rendaVariavelData.filter((a) => a.status === "ABERTO").forEach((rv) => {
+      items.push({ id: `rv-${rv.id}`, name: rv.titulo, classLabel: rv.categoria, tab: "renda-variavel", value: rv.valorAtualBruto, profit: rv.lucroBruto, pct: rv.rentabilidade });
+    });
+
+    criptoData.filter((c) => c.status === "ABERTO").forEach((cr) => {
+      items.push({ id: `cr-${cr.id}`, name: `${cr.token} · ${cr.nome}`, classLabel: "Cripto", tab: "cripto", value: cr.valorAtualBruto, profit: cr.lucroReal, pct: cr.rentabilidade });
+    });
+
+    apostasData.forEach((b) => {
+      const pct = b.totalDepositado > 0 ? (b.lucroAcumulado / b.totalDepositado) * 100 : 0;
+      items.push({ id: `bet-${b.id}`, name: b.nomePlataforma, classLabel: "Banca", tab: "apostas", value: b.saldoAtualBruto, profit: b.lucroAcumulado, pct });
+    });
+
+    outrosData.forEach((o) => {
+      items.push({ id: `out-${o.id}`, name: o.nome, classLabel: "Outros", tab: "outros", value: o.totalInvestido + o.lucroReal, profit: o.lucroReal, pct: o.lucroPorcentagem });
+    });
+
+    const totalBruto = items.reduce((acc, i) => acc + Math.max(0, i.value), 0);
+    const topPositions = [...items]
+      .filter((i) => i.value > 0)
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 4)
+      .map((i) => ({ ...i, sharePct: totalBruto > 0 ? (i.value / totalBruto) * 100 : 0 }));
+
+    const withReturn = items.filter((i) => i.profit !== 0);
+    const bestPerformers = [...withReturn].sort((a, b) => b.pct - a.pct).slice(0, 2);
+    const worstPerformers = [...withReturn]
+      .filter((i) => i.profit < 0)
+      .sort((a, b) => a.pct - b.pct)
+      .slice(0, 2);
+
+    return { topPositions, bestPerformers, worstPerformers };
+  }, [rendaFixaData, rendaVariavelData, criptoData, apostasData, outrosData]);
+
+  // Estilo de Tooltip do Recharts compatível com Light e Dark Mode
+  const chartTooltipStyle = useMemo(
+    () => ({
+      backgroundColor: theme === "dark" ? "#18181b" : "#ffffff",
+      borderColor: theme === "dark" ? "rgba(255,255,255,0.12)" : "#e2e8f0",
+      borderRadius: "8px",
+      fontSize: "12px",
+      color: theme === "dark" ? "#fafafa" : "#0f172a",
+      boxShadow: theme === "dark" ? "0 8px 24px rgba(0,0,0,0.45)" : "0 8px 20px rgba(15,23,42,0.08)",
+    }),
+    [theme]
+  );
+
+  const renderSearchAndSortBar = (placeholder: string) => (
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+      <div className="relative flex-1">
+        <Search className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="text"
+          value={tabSearch}
+          onChange={(e) => setTabSearch(e.target.value)}
+          placeholder={placeholder}
+          className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md pl-8 pr-7 py-1.5 text-xs text-slate-800 dark:text-zinc-200 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
+        />
+        {tabSearch && (
+          <button
+            type="button"
+            onClick={() => setTabSearch("")}
+            aria-label="Limpar busca"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+      <div className="flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md px-2.5 py-1.5 text-xs text-slate-500 dark:text-zinc-400 shrink-0">
+        <ArrowUpDown className="w-3.5 h-3.5 mr-1.5 text-slate-400 dark:text-zinc-500 shrink-0" />
+        <select
+          value={tabSort}
+          onChange={(e) => setTabSort(e.target.value as any)}
+          className="bg-transparent text-slate-800 dark:text-zinc-100 font-medium focus:outline-none cursor-pointer text-xs"
+        >
+          <option value="value-desc" className="bg-white dark:bg-zinc-900">Maior valor</option>
+          <option value="profit-desc" className="bg-white dark:bg-zinc-900">Maior rentabilidade %</option>
+          <option value="profit-asc" className="bg-white dark:bg-zinc-900">Menor rentabilidade %</option>
+          <option value="alpha" className="bg-white dark:bg-zinc-900">Ordem alfabética (A–Z)</option>
+        </select>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="p-6 md:p-10 max-w-6xl mx-auto flex flex-col gap-8 select-none relative">
+    <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto flex flex-col gap-6 sm:gap-8 select-none relative">
       
       {/* 1. HEADER COM BOTÃO DE NOVO APORTE */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -876,77 +1237,37 @@ export default function InvestimentosPage() {
 
       {/* 2. SUB-MENU DE NAVEGAÇÃO DE ABAS */}
       <div className="flex flex-wrap items-center bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] p-1 rounded-lg gap-1 -mt-3">
-        <button
-          onClick={() => setCurrentTab("visao-geral")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-            currentTab === "visao-geral"
-              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
-              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
-          }`}
-        >
-          <LayoutDashboard className="w-3.5 h-3.5 opacity-75" />
-          Visão geral
-        </button>
-
-        <button
-          onClick={() => setCurrentTab("renda-fixa")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-            currentTab === "renda-fixa"
-              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
-              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
-          }`}
-        >
-          <Landmark className="w-3.5 h-3.5 opacity-75" />
-          Renda fixa
-        </button>
-
-        <button
-          onClick={() => setCurrentTab("renda-variavel")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-            currentTab === "renda-variavel"
-              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
-              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
-          }`}
-        >
-          <TrendingUp className="w-3.5 h-3.5 opacity-75" />
-          Ações e FIIs
-        </button>
-
-        <button
-          onClick={() => setCurrentTab("cripto")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-            currentTab === "cripto"
-              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
-              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
-          }`}
-        >
-          <Coins className="w-3.5 h-3.5 opacity-75" />
-          Criptomoedas
-        </button>
-
-        <button
-          onClick={() => setCurrentTab("apostas")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-            currentTab === "apostas"
-              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
-              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
-          }`}
-        >
-          <Dice5 className="w-3.5 h-3.5 opacity-75" />
-          Apostas / Bancas
-        </button>
-
-        <button
-          onClick={() => setCurrentTab("outros")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-            currentTab === "outros"
-              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
-              : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
-          }`}
-        >
-          <Briefcase className="w-3.5 h-3.5 opacity-75" />
-          Outros
-        </button>
+        {(
+          [
+            { id: "visao-geral", label: "Visão geral", icon: LayoutDashboard },
+            { id: "renda-fixa", label: "Renda fixa", icon: Landmark },
+            { id: "renda-variavel", label: "Ações e FIIs", icon: TrendingUp },
+            { id: "cripto", label: "Criptomoedas", icon: Coins },
+            { id: "apostas", label: "Apostas / Bancas", icon: Dice5 },
+            { id: "outros", label: "Outros", icon: Briefcase },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = currentTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => {
+                setCurrentTab(tab.id);
+                setTabSearch("");
+                setInlineEdit(null);
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                active
+                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                  : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 opacity-75" />
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* 3. KPIS DE ALTO NÍVEL (REATIVOS À ABA E AO FILTRO DE CATEGORIA) */}
@@ -1094,7 +1415,7 @@ export default function InvestimentosPage() {
                   amount: overview.categorias.rendaFixa?.bruto || 0,
                   profit: overview.categorias.rendaFixa?.lucro || 0,
                   onSelect: () => setCurrentTab("renda-fixa"),
-                  onAdd: () => { setCurrentTab("renda-fixa"); setSelectedRf(null); setActiveModal("rf-create"); },
+                  onAdd: () => { setCurrentTab("renda-fixa"); openCreateRfModal(); },
                 },
                 {
                   key: "renda-variavel",
@@ -1103,7 +1424,7 @@ export default function InvestimentosPage() {
                   amount: overview.categorias.rendaVariavel?.bruto || 0,
                   profit: overview.categorias.rendaVariavel?.lucro || 0,
                   onSelect: () => setCurrentTab("renda-variavel"),
-                  onAdd: () => { setCurrentTab("renda-variavel"); setActiveModal("rv-create"); },
+                  onAdd: () => { setCurrentTab("renda-variavel"); openCreateRvModal(); },
                 },
                 {
                   key: "cripto",
@@ -1112,7 +1433,7 @@ export default function InvestimentosPage() {
                   amount: overview.categorias.cripto?.bruto || 0,
                   profit: overview.categorias.cripto?.lucro || 0,
                   onSelect: () => setCurrentTab("cripto"),
-                  onAdd: () => { setCurrentTab("cripto"); setActiveModal("crypto-create"); },
+                  onAdd: () => { setCurrentTab("cripto"); openCreateCryptoModal(); },
                 },
                 {
                   key: "apostas",
@@ -1121,7 +1442,7 @@ export default function InvestimentosPage() {
                   amount: overview.categorias.apostas?.saldoBruto || 0,
                   profit: overview.categorias.apostas?.lucro || 0,
                   onSelect: () => setCurrentTab("apostas"),
-                  onAdd: () => { setCurrentTab("apostas"); setActiveModal("bet-create"); },
+                  onAdd: () => { setCurrentTab("apostas"); openCreateBetModal(); },
                 },
                 {
                   key: "outros",
@@ -1174,7 +1495,7 @@ export default function InvestimentosPage() {
                           e.stopPropagation();
                           cat.onAdd();
                         }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-[11px] font-medium text-slate-600 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white cursor-pointer shrink-0"
+                        className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-[11px] font-medium text-slate-600 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white cursor-pointer shrink-0"
                       >
                         + Aportar
                       </button>
@@ -1220,7 +1541,12 @@ export default function InvestimentosPage() {
                             <Cell key={`cell-${index}`} fill={entry.color} stroke="transparent" />
                           ))}
                         </Pie>
-                        <RechartsTooltip formatter={(val: any) => [brl(Number(val)), "Valor Atual"]} />
+                        <RechartsTooltip
+                          formatter={(val: any) => [brl(Number(val)), "Valor Atual"]}
+                          contentStyle={chartTooltipStyle}
+                          itemStyle={{ color: theme === "dark" ? "#fafafa" : "#0f172a" }}
+                          labelStyle={{ color: theme === "dark" ? "#a1a1aa" : "#64748b", marginBottom: 4 }}
+                        />
                       </RechartsPieChart>
                     </ResponsiveContainer>
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
@@ -1316,6 +1642,9 @@ export default function InvestimentosPage() {
                               brl(Number(val)),
                               name === "realizado" ? "Patrimônio Consolidado" : "Projeção Futura (CDI)"
                             ]}
+                            contentStyle={chartTooltipStyle}
+                            itemStyle={{ color: theme === "dark" ? "#fafafa" : "#0f172a" }}
+                            labelStyle={{ color: theme === "dark" ? "#a1a1aa" : "#64748b", marginBottom: 4 }}
                           />
                           <ReferenceLine
                             x={["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"][selectedMonth - 1]}
@@ -1364,6 +1693,116 @@ export default function InvestimentosPage() {
 
           </div>
 
+          {/* ── 3. DESTAQUES DA CARTEIRA (MAIORES POSIÇÕES & ALTAS/BAIXAS) ── */}
+          {portfolioHighlights.topPositions.length > 0 && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Maiores posições */}
+              <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 space-y-3">
+                <div className="border-b border-slate-100 dark:border-white/[0.06] pb-3">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em]">
+                    Maiores posições
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                    Ativos com maior peso no patrimônio investido.
+                  </p>
+                </div>
+                <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                  {portfolioHighlights.topPositions.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setCurrentTab(item.tab)}
+                      className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 rounded-md px-1.5 -mx-1.5 transition-colors cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-900 dark:text-zinc-100 truncate">
+                          {item.name}
+                        </p>
+                        <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                          {item.classLabel} · {item.sharePct.toFixed(1)}% da carteira
+                        </p>
+                      </div>
+                      <div className="text-right tabular-nums shrink-0">
+                        <p className="text-xs font-semibold text-slate-900 dark:text-zinc-100">
+                          {brl(item.value)}
+                        </p>
+                        <p
+                          className={`text-[11px] font-medium ${
+                            item.profit >= 0
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                          }`}
+                        >
+                          {item.profit >= 0 ? "+" : ""}
+                          {item.pct.toFixed(2)}%
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Maiores altas e baixas */}
+              <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 space-y-3">
+                <div className="border-b border-slate-100 dark:border-white/[0.06] pb-3">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.015em]">
+                    Destaques de rentabilidade
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                    Ativos que mais puxaram o resultado para cima ou para baixo.
+                  </p>
+                </div>
+                {portfolioHighlights.bestPerformers.length === 0 && portfolioHighlights.worstPerformers.length === 0 ? (
+                  <p className="text-xs text-slate-400 dark:text-zinc-500 py-6 text-center">
+                    Atualize cotações ou rendimentos para visualizar os destaques.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                    {[...portfolioHighlights.bestPerformers, ...portfolioHighlights.worstPerformers].map((item) => (
+                      <button
+                        key={`perf-${item.id}`}
+                        type="button"
+                        onClick={() => setCurrentTab(item.tab)}
+                        className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 rounded-md px-1.5 -mx-1.5 transition-colors cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                              item.profit >= 0 ? "bg-emerald-500" : "bg-rose-500"
+                            }`}
+                          />
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-slate-900 dark:text-zinc-100 truncate">
+                              {item.name}
+                            </p>
+                            <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                              {item.classLabel}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right tabular-nums shrink-0">
+                          <p
+                            className={`text-xs font-semibold ${
+                              item.profit >= 0
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-rose-600 dark:text-rose-400"
+                            }`}
+                          >
+                            {item.profit >= 0 ? "+" : ""}
+                            {brl(item.profit)}
+                          </p>
+                          <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                            {item.pct >= 0 ? "+" : ""}
+                            {item.pct.toFixed(2)}%
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
         </section>
       )}
@@ -1374,24 +1813,21 @@ export default function InvestimentosPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Carteira de renda fixa</h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">CDBs, Tesouro Direto, LCIs e LCAs com projeção de imposto e taxas.</p>
+              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">CDBs, Tesouro Direto, LCIs e LCAs. Clique no valor bruto para atualizar rápido.</p>
             </div>
-            <button 
-              onClick={() => {
-                setRfTitulo(""); setRfCategoria("CDB");
-                setRfDataInicial(new Date().toISOString().split("T")[0]);
-                setRfValorInvestido(""); setRfValorBruto(""); setRfTaxas(""); setRfImposto("");
-                setSelectedRf(null);
-                setActiveModal("rf-create");
-              }}
+            <button
+              onClick={openCreateRfModal}
               className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs px-3.5 py-2 rounded-md font-medium transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
             >
               <Plus className="w-3.5 h-3.5" /> Novo investimento
             </button>
           </div>
 
+          {renderSearchAndSortBar("Buscar título ou tipo (ex: CDB, Tesouro, LCI)...")}
+
           <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden">
-            <div className="overflow-x-auto">
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 dark:border-white/[0.06] text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider bg-slate-50/70 dark:bg-zinc-950/50">
@@ -1406,15 +1842,16 @@ export default function InvestimentosPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-xs text-slate-700 dark:text-zinc-300">
-                  {rendaFixaData?.investimentos.length === 0 ? (
+                  {filteredRendaFixa.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-8 text-center text-slate-400 dark:text-zinc-500">Nenhum investimento de renda fixa cadastrado.</td>
+                      <td colSpan={8} className="p-8 text-center text-slate-400 dark:text-zinc-500">Nenhum investimento de renda fixa encontrado.</td>
                     </tr>
                   ) : (
-                    rendaFixaData?.investimentos.map(inv => {
+                    filteredRendaFixa.map(inv => {
                       const lucro = inv.valor_atual_bruto - inv.valor_investido;
                       const rent = inv.valor_investido > 0 ? (lucro / inv.valor_investido) * 100 : 0;
                       const liquido = inv.valor_atual_bruto - inv.imposto_estimado - inv.taxas_acumuladas;
+                      const isInlineEditing = inlineEdit?.kind === "rf" && inlineEdit.id === inv.id;
 
                       return (
                         <tr key={inv.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors">
@@ -1428,7 +1865,35 @@ export default function InvestimentosPage() {
                             {formatDateDisplay(inv.data_inicial)}
                           </td>
                           <td className="px-4 py-3.5 text-right font-medium text-slate-700 dark:text-zinc-300 tabular-nums">{brl(inv.valor_investido)}</td>
-                          <td className="px-4 py-3.5 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl(inv.valor_atual_bruto)}</td>
+                          <td className="px-4 py-3.5 text-right tabular-nums">
+                            {isInlineEditing ? (
+                              <div className="inline-flex items-center justify-end gap-1">
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  autoFocus
+                                  value={inlineEdit.value}
+                                  onChange={(e) => setInlineEdit({ ...inlineEdit, value: sanitizeDecimalInput(e.target.value) })}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") handleSaveInlineEdit();
+                                    if (e.key === "Escape") setInlineEdit(null);
+                                  }}
+                                  className="w-24 px-2 py-1 rounded bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-600 text-xs text-right tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none"
+                                />
+                                <button type="button" disabled={inlineSaving} onClick={handleSaveInlineEdit} className="p-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer disabled:opacity-50" title="Salvar"><Check className="w-3 h-3" /></button>
+                                <button type="button" onClick={() => setInlineEdit(null)} className="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer" title="Cancelar"><X className="w-3 h-3" /></button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setInlineEdit({ kind: "rf", id: inv.id, value: numToInputStr(inv.valor_atual_bruto) })}
+                                title="Clique para atualizar o valor bruto rapidamente"
+                                className="font-semibold text-slate-900 dark:text-zinc-100 hover:underline decoration-dotted underline-offset-4 cursor-pointer"
+                              >
+                                {brl(inv.valor_atual_bruto)}
+                              </button>
+                            )}
+                          </td>
                           <td className="px-4 py-3.5 text-right whitespace-nowrap tabular-nums">
                             <p className={`font-semibold whitespace-nowrap ${lucro >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                               {lucro >= 0 ? "+" : ""}{brl(lucro)}
@@ -1449,8 +1914,8 @@ export default function InvestimentosPage() {
                                 onClick={() => {
                                   setSelectedRf(inv);
                                   setRfTitulo(inv.titulo); setRfCategoria(inv.categoria);
-                                  setRfDataInicial(inv.data_inicial); setRfValorInvestido(inv.valor_investido);
-                                  setRfValorBruto(inv.valor_atual_bruto); setRfTaxas(inv.taxas_acumuladas); setRfImposto(inv.imposto_estimado);
+                                  setRfDataInicial(inv.data_inicial); setRfValorInvestido(numToInputStr(inv.valor_investido));
+                                  setRfValorBruto(numToInputStr(inv.valor_atual_bruto)); setRfTaxas(numToInputStr(inv.taxas_acumuladas)); setRfImposto(numToInputStr(inv.imposto_estimado));
                                   setActiveModal("rf-edit");
                                 }}
                                 className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"
@@ -1475,6 +1940,102 @@ export default function InvestimentosPage() {
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile Cards - Renda Fixa */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
+              {filteredRendaFixa.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-400 dark:text-zinc-500">
+                  Nenhum investimento de renda fixa encontrado.
+                </div>
+              ) : (
+                filteredRendaFixa.map((inv) => {
+                  const lucro = inv.valor_atual_bruto - inv.valor_investido;
+                  const rent = inv.valor_investido > 0 ? (lucro / inv.valor_investido) * 100 : 0;
+                  const liquido = inv.valor_atual_bruto - inv.imposto_estimado - inv.taxas_acumuladas;
+                  const isInlineEditing = inlineEdit?.kind === "rf" && inlineEdit.id === inv.id;
+
+                  return (
+                    <div key={`mob-rf-${inv.id}`} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm text-slate-900 dark:text-zinc-100 truncate">{inv.titulo}</p>
+                          <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                            {inv.categoria} · Desde {formatDateDisplay(inv.data_inicial)}
+                          </p>
+                        </div>
+                        <div className="text-right tabular-nums shrink-0">
+                          <p className={`text-xs font-semibold ${lucro >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                            {lucro >= 0 ? "+" : ""}{brl(lucro)}
+                          </p>
+                          <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                            {rent >= 0 ? "+" : ""}{rent.toFixed(2)}%
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-zinc-950/60 p-2.5 rounded-md border border-slate-200/80 dark:border-white/[0.06] text-xs tabular-nums">
+                        <div>
+                          <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Investido</span>
+                          <span className="font-medium text-slate-700 dark:text-zinc-300">{brl(inv.valor_investido)}</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Bruto atual</span>
+                          {isInlineEditing ? (
+                            <div className="flex items-center gap-1 mt-0.5">
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                autoFocus
+                                value={inlineEdit.value}
+                                onChange={(e) => setInlineEdit({ ...inlineEdit, value: sanitizeDecimalInput(e.target.value) })}
+                                className="w-full px-1.5 py-0.5 rounded bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-600 text-xs text-slate-900 dark:text-zinc-100"
+                              />
+                              <button type="button" disabled={inlineSaving} onClick={handleSaveInlineEdit} className="p-1 rounded bg-emerald-600 text-white"><Check className="w-3 h-3" /></button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setInlineEdit({ kind: "rf", id: inv.id, value: numToInputStr(inv.valor_atual_bruto) })}
+                              className="font-semibold text-slate-900 dark:text-zinc-100 underline decoration-dotted underline-offset-2 cursor-pointer"
+                            >
+                              {brl(inv.valor_atual_bruto)}
+                            </button>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Líquido</span>
+                          <span className="font-semibold text-slate-900 dark:text-zinc-100">{brl(liquido)}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedRf(inv);
+                            setRfTitulo(inv.titulo); setRfCategoria(inv.categoria);
+                            setRfDataInicial(inv.data_inicial); setRfValorInvestido(numToInputStr(inv.valor_investido));
+                            setRfValorBruto(numToInputStr(inv.valor_atual_bruto)); setRfTaxas(numToInputStr(inv.taxas_acumuladas)); setRfImposto(numToInputStr(inv.imposto_estimado));
+                            setActiveModal("rf-edit");
+                          }}
+                          className="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-white/[0.1] text-slate-700 dark:text-zinc-200 flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" /> Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setSelectedRf(inv); setActiveModal("rf-delete"); }}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"
+                          title="Excluir"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
         </section>
       )}
@@ -1485,7 +2046,7 @@ export default function InvestimentosPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">Ações e FIIs (ciclos de operação)</h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Expanda o ciclo para visualizar os lotes de compra e suas vendas abatidas.</p>
+              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Clique na cotação para atualizar rápido ou expanda o ciclo para ver os lotes.</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -1505,12 +2066,8 @@ export default function InvestimentosPage() {
                 ))}
               </div>
 
-              <button 
-                onClick={() => {
-                  setRvTitulo(""); setRvCategoria("Ação"); setRvCotacaoAtual("");
-                  setRvQtdInicial(""); setRvPrecoInicial(""); setRvDestinoMode("NOVO_CICLO");
-                  setActiveModal("rv-create");
-                }}
+              <button
+                onClick={openCreateRvModal}
                 className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs px-3.5 py-2 rounded-md font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Novo ativo / ciclo
@@ -1518,8 +2075,10 @@ export default function InvestimentosPage() {
             </div>
           </div>
 
+          {renderSearchAndSortBar("Buscar ticker ou categoria (ex: PETR4, FII, ETF)...")}
+
           <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 dark:border-white/[0.06] text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider bg-slate-50/70 dark:bg-zinc-950/50">
@@ -1580,7 +2139,35 @@ export default function InvestimentosPage() {
                             </td>
                             <td className="px-4 py-3.5 text-center font-medium text-slate-800 dark:text-zinc-200 tabular-nums">{asset.quantidadeCotas}</td>
                             <td className="px-4 py-3.5 text-right text-slate-600 dark:text-zinc-400 tabular-nums">{brl(asset.precoMedio)}</td>
-                            <td className="px-4 py-3.5 text-right font-medium text-slate-900 dark:text-zinc-100 tabular-nums">{brl(asset.cotacaoAtual)}</td>
+                            <td className="px-4 py-3.5 text-right font-medium text-slate-900 dark:text-zinc-100 tabular-nums" onClick={(e) => e.stopPropagation()}>
+                              {inlineEdit?.kind === "rv" && inlineEdit.id === asset.id ? (
+                                <div className="inline-flex items-center justify-end gap-1">
+                                  <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    autoFocus
+                                    value={inlineEdit.value}
+                                    onChange={(e) => setInlineEdit({ ...inlineEdit, value: sanitizeDecimalInput(e.target.value) })}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") handleSaveInlineEdit();
+                                      if (e.key === "Escape") setInlineEdit(null);
+                                    }}
+                                    className="w-20 px-2 py-1 rounded bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-600 text-xs text-right tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none"
+                                  />
+                                  <button type="button" disabled={inlineSaving} onClick={handleSaveInlineEdit} className="p-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer disabled:opacity-50" title="Salvar"><Check className="w-3 h-3" /></button>
+                                  <button type="button" onClick={() => setInlineEdit(null)} className="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer" title="Cancelar"><X className="w-3 h-3" /></button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setInlineEdit({ kind: "rv", id: asset.id, value: numToInputStr(asset.cotacaoAtual) })}
+                                  title="Clique para atualizar a cotação rapidamente"
+                                  className="hover:underline decoration-dotted underline-offset-4 cursor-pointer"
+                                >
+                                  {brl(asset.cotacaoAtual)}
+                                </button>
+                              )}
+                            </td>
                             <td className="px-4 py-3.5 text-right font-medium text-slate-700 dark:text-zinc-300 tabular-nums">{brl(asset.valorInvestidoLiquido)}</td>
                             <td className="px-4 py-3.5 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl(asset.valorAtualBruto)}</td>
                             <td className="px-4 py-3.5 text-right text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">+{brl(asset.dividendosRecebidos)}</td>
@@ -1599,8 +2186,8 @@ export default function InvestimentosPage() {
                                 <button onClick={() => toggleAssetExpand(asset.id)} title="Expandir histórico" className={`p-1.5 rounded-md flex items-center gap-1 transition-colors cursor-pointer ${isExpanded ? "bg-slate-200/80 dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 font-medium" : "text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800"}`}>
                                   <History className="w-3.5 h-3.5" /><span className="text-[11px] tabular-nums">{asset.transacoes.length}</span>
                                 </button>
-                                <button onClick={() => { setSelectedRv(asset); setRvTxTipo("COMPRA"); setRvTxData(new Date().toISOString().split("T")[0]); setRvTxQtd(""); setRvTxPreco(asset.cotacaoAtual); setRvTxTaxas(""); setRvTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("rv-tx"); }} title="Lançar ordem" className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"><ArrowRightLeft className="w-3.5 h-3.5" /></button>
-                                <button onClick={() => { setSelectedRv(asset); setRvTitulo(asset.titulo); setRvCategoria(asset.categoria); setRvCotacaoAtual(asset.cotacaoAtual); setRvDividendos(asset.dividendosRecebidos); setRvStatus(asset.status); setActiveModal("rv-edit-asset"); }} title="Editar ciclo" className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>
+                                <button onClick={() => { setSelectedRv(asset); setRvTxTipo("COMPRA"); setRvTxData(new Date().toISOString().split("T")[0]); setRvTxQtd(""); setRvTxPreco(numToInputStr(asset.cotacaoAtual)); setRvTxTaxas(""); setRvTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("rv-tx"); }} title="Lançar ordem" className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"><ArrowRightLeft className="w-3.5 h-3.5" /></button>
+                                <button onClick={() => { setSelectedRv(asset); setRvTitulo(asset.titulo); setRvCategoria(asset.categoria); setRvCotacaoAtual(numToInputStr(asset.cotacaoAtual)); setRvDividendos(numToInputStr(asset.dividendosRecebidos)); setRvStatus(asset.status); setActiveModal("rv-edit-asset"); }} title="Editar ciclo" className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>
                                 <button onClick={() => handleToggleRvStatus(asset)} title="Alternar status" className="p-1.5 text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"><CheckCircle2 className="w-3.5 h-3.5" /></button>
                                 <button onClick={() => { setSelectedRv(asset); setActiveModal("rv-delete"); }} title="Excluir ciclo" className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md transition-colors cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
                               </div>
@@ -1617,7 +2204,7 @@ export default function InvestimentosPage() {
                                       <h4 className="text-xs font-semibold text-slate-900 dark:text-zinc-100">Lotes e vendas ({asset.titulo})</h4>
                                       <p className="text-[11px] text-slate-500 dark:text-zinc-400">Vendas aninhadas abaixo do lote de compra de origem.</p>
                                     </div>
-                                    <button onClick={() => { setSelectedRv(asset); setRvTxTipo("COMPRA"); setRvTxData(new Date().toISOString().split("T")[0]); setRvTxQtd(""); setRvTxPreco(asset.cotacaoAtual); setRvTxTaxas(""); setRvTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("rv-tx"); }} className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"><Plus className="w-3.5 h-3.5" /> Nova ordem</button>
+                                    <button onClick={() => { setSelectedRv(asset); setRvTxTipo("COMPRA"); setRvTxData(new Date().toISOString().split("T")[0]); setRvTxQtd(""); setRvTxPreco(numToInputStr(asset.cotacaoAtual)); setRvTxTaxas(""); setRvTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("rv-tx"); }} className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"><Plus className="w-3.5 h-3.5" /> Nova ordem</button>
                                   </div>
 
                                   <div className="bg-white dark:bg-zinc-900 rounded-lg border border-slate-200 dark:border-white/[0.08] overflow-hidden">
@@ -1639,7 +2226,7 @@ export default function InvestimentosPage() {
                                                 <td className="p-3 text-right text-slate-500 dark:text-zinc-400 tabular-nums">{brl(buyTx.taxas)}</td>
                                                 <td className="p-3 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl((buyTx.quantidade * buyTx.precoUnitario) + buyTx.taxas)}</td>
                                                 <td className="p-3 text-right text-[11px] text-slate-500 dark:text-zinc-400">Aporte do lote</td>
-                                                <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedRv(asset); setSelectedTx(buyTx); setRvTxTipo(buyTx.tipo); setRvTxData(buyTx.data); setRvTxQtd(buyTx.quantidade); setRvTxPreco(buyTx.precoUnitario); setRvTxTaxas(buyTx.taxas); setRvTxLoteOrigemId(""); setActiveModal("rv-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteRvTx(buyTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                                <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedRv(asset); setSelectedTx(buyTx); setRvTxTipo(buyTx.tipo); setRvTxData(buyTx.data); setRvTxQtd(numToInputStr(buyTx.quantidade)); setRvTxPreco(numToInputStr(buyTx.precoUnitario)); setRvTxTaxas(numToInputStr(buyTx.taxas)); setRvTxLoteOrigemId(""); setActiveModal("rv-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteRvTx(buyTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
                                               </tr>
                                               {getVendasDoLote(buyTx).map(saleTx => (
                                                 <tr key={saleTx.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors">
@@ -1650,7 +2237,7 @@ export default function InvestimentosPage() {
                                                   <td className="p-3 text-right text-slate-500 dark:text-zinc-400 tabular-nums">{brl(saleTx.taxas)}</td>
                                                   <td className="p-3 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl((saleTx.quantidade * saleTx.precoUnitario) + saleTx.taxas)}</td>
                                                   <td className="p-3 text-right tabular-nums"><p className={`font-semibold ${(saleTx.lucroRealizadoVenda || 0) >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>{(saleTx.lucroRealizadoVenda || 0) >= 0 ? "+" : ""}{brl(saleTx.lucroRealizadoVenda || 0)}</p><p className="text-[10px] text-slate-400 dark:text-zinc-500 truncate max-w-[180px]" title={saleTx.lotesOrigemInfo}>Lote #{buyTx.loteNumero}</p></td>
-                                                  <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedRv(asset); setSelectedTx(saleTx); setRvTxTipo(saleTx.tipo); setRvTxData(saleTx.data); setRvTxQtd(saleTx.quantidade); setRvTxPreco(saleTx.precoUnitario); setRvTxTaxas(saleTx.taxas); setRvTxLoteOrigemId(saleTx.loteOrigemId || buyTx.id); setActiveModal("rv-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteRvTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                                  <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedRv(asset); setSelectedTx(saleTx); setRvTxTipo(saleTx.tipo); setRvTxData(saleTx.data); setRvTxQtd(numToInputStr(saleTx.quantidade)); setRvTxPreco(numToInputStr(saleTx.precoUnitario)); setRvTxTaxas(numToInputStr(saleTx.taxas)); setRvTxLoteOrigemId(saleTx.loteOrigemId || buyTx.id); setActiveModal("rv-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteRvTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
                                                 </tr>
                                               ))}
                                             </React.Fragment>
@@ -1664,7 +2251,7 @@ export default function InvestimentosPage() {
                                               <td className="p-3 text-right text-slate-500 dark:text-zinc-400 tabular-nums">{brl(saleTx.taxas)}</td>
                                               <td className="p-3 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl((saleTx.quantidade * saleTx.precoUnitario) + saleTx.taxas)}</td>
                                               <td className="p-3 text-right tabular-nums"><p className={`font-semibold ${(saleTx.lucroRealizadoVenda || 0) >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>{(saleTx.lucroRealizadoVenda || 0) >= 0 ? "+" : ""}{brl(saleTx.lucroRealizadoVenda || 0)}</p></td>
-                                              <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedRv(asset); setSelectedTx(saleTx); setRvTxTipo(saleTx.tipo); setRvTxData(saleTx.data); setRvTxQtd(saleTx.quantidade); setRvTxPreco(saleTx.precoUnitario); setRvTxTaxas(saleTx.taxas); setRvTxLoteOrigemId(""); setActiveModal("rv-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteRvTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                              <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedRv(asset); setSelectedTx(saleTx); setRvTxTipo(saleTx.tipo); setRvTxData(saleTx.data); setRvTxQtd(numToInputStr(saleTx.quantidade)); setRvTxPreco(numToInputStr(saleTx.precoUnitario)); setRvTxTaxas(numToInputStr(saleTx.taxas)); setRvTxLoteOrigemId(""); setActiveModal("rv-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteRvTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
                                             </tr>
                                           ))}
                                         </tbody>
@@ -1681,6 +2268,142 @@ export default function InvestimentosPage() {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            {/* Mobile Cards - Ações e FIIs */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
+              {filteredRendaVariavel.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-400 dark:text-zinc-500">
+                  Nenhum ciclo de renda variável encontrado neste filtro.
+                </div>
+              ) : (
+                filteredRendaVariavel.map((asset) => {
+                  const isExpanded = expandedAssetIds.includes(asset.id);
+                  const isInlineEditing = inlineEdit?.kind === "rv" && inlineEdit.id === asset.id;
+
+                  return (
+                    <div key={`mob-rv-${asset.id}`} className={`p-4 space-y-3 ${asset.status === "ENCERRADO" ? "opacity-80" : ""}`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => toggleAssetExpand(asset.id)}
+                          className="flex items-center gap-2 text-left min-w-0 cursor-pointer"
+                        >
+                          {isExpanded ? <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" /> : <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />}
+                          <div className="min-w-0">
+                            <p className="font-semibold text-sm text-slate-900 dark:text-zinc-100 truncate">
+                              {asset.titulo}
+                              <span className="ml-1.5 text-[11px] font-normal text-slate-400 dark:text-zinc-500">· {asset.categoria}</span>
+                            </p>
+                            <p className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                              {asset.quantidadeCotas} cotas · PM {brl(asset.precoMedio)}
+                            </p>
+                          </div>
+                        </button>
+                        <div className="text-right tabular-nums shrink-0">
+                          <p className={`text-xs font-semibold ${asset.lucroBruto >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                            {asset.lucroBruto >= 0 ? "+" : ""}{brl(asset.lucroBruto)}
+                          </p>
+                          <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                            {asset.rentabilidade >= 0 ? "+" : ""}{asset.rentabilidade.toFixed(2)}%
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-zinc-950/60 p-2.5 rounded-md border border-slate-200/80 dark:border-white/[0.06] text-xs tabular-nums">
+                        <div>
+                          <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Cotação</span>
+                          {isInlineEditing ? (
+                            <div className="flex items-center gap-1 mt-0.5">
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                autoFocus
+                                value={inlineEdit.value}
+                                onChange={(e) => setInlineEdit({ ...inlineEdit, value: sanitizeDecimalInput(e.target.value) })}
+                                className="w-full px-1.5 py-0.5 rounded bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-600 text-xs text-slate-900 dark:text-zinc-100"
+                              />
+                              <button type="button" disabled={inlineSaving} onClick={handleSaveInlineEdit} className="p-1 rounded bg-emerald-600 text-white"><Check className="w-3 h-3" /></button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setInlineEdit({ kind: "rv", id: asset.id, value: numToInputStr(asset.cotacaoAtual) })}
+                              className="font-semibold text-slate-900 dark:text-zinc-100 underline decoration-dotted underline-offset-2 cursor-pointer"
+                            >
+                              {brl(asset.cotacaoAtual)}
+                            </button>
+                          )}
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Bruto</span>
+                          <span className="font-semibold text-slate-900 dark:text-zinc-100">{brl(asset.valorAtualBruto)}</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Dividendos</span>
+                          <span className="font-medium text-emerald-600 dark:text-emerald-400">+{brl(asset.dividendosRecebidos)}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => toggleAssetExpand(asset.id)}
+                          className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 flex items-center gap-1 cursor-pointer"
+                        >
+                          <History className="w-3.5 h-3.5" />
+                          {asset.transacoes.length} ordem(ns)
+                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => { setSelectedRv(asset); setRvTxTipo("COMPRA"); setRvTxData(new Date().toISOString().split("T")[0]); setRvTxQtd(""); setRvTxPreco(numToInputStr(asset.cotacaoAtual)); setRvTxTaxas(""); setRvTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("rv-tx"); }}
+                            className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center gap-1 cursor-pointer"
+                          >
+                            <ArrowRightLeft className="w-3 h-3" /> Ordem
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setSelectedRv(asset); setRvTitulo(asset.titulo); setRvCategoria(asset.categoria); setRvCotacaoAtual(numToInputStr(asset.cotacaoAtual)); setRvDividendos(numToInputStr(asset.dividendosRecebidos)); setRvStatus(asset.status); setActiveModal("rv-edit-asset"); }}
+                            className="p-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-300 cursor-pointer"
+                            title="Editar ciclo"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setSelectedRv(asset); setActiveModal("rv-delete"); }}
+                            className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 cursor-pointer"
+                            title="Excluir ciclo"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {isExpanded && (
+                        <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] space-y-2">
+                          {asset.transacoes.map((tx) => (
+                            <div key={`mob-rv-tx-${tx.id}`} className="p-2.5 rounded-md bg-slate-50/80 dark:bg-zinc-950/50 border border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs">
+                              <div className="min-w-0">
+                                <p className="font-medium text-slate-800 dark:text-zinc-200">
+                                  <span className={tx.tipo === "COMPRA" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>{tx.tipo === "COMPRA" ? "Compra" : "Venda"}</span>
+                                  {" · "}{tx.quantidade}x @ {brl(tx.precoUnitario)}
+                                </p>
+                                <p className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">{formatDateDisplay(tx.data)}</p>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button type="button" onClick={() => { setSelectedRv(asset); setSelectedTx(tx); setRvTxTipo(tx.tipo); setRvTxData(tx.data); setRvTxQtd(numToInputStr(tx.quantidade)); setRvTxPreco(numToInputStr(tx.precoUnitario)); setRvTxTaxas(numToInputStr(tx.taxas)); setRvTxLoteOrigemId(tx.loteOrigemId || ""); setActiveModal("rv-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>
+                                <button type="button" onClick={() => handleDeleteRvTx(tx.id)} className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </section>
@@ -1712,12 +2435,19 @@ export default function InvestimentosPage() {
                 ))}
               </div>
 
-              <button 
-                onClick={() => {
-                  setCryptoToken(""); setCryptoNome(""); setCryptoCotacao("");
-                  setCryptoQtdInicial(""); setCryptoPrecoInicial(""); setCryptoDestinoMode("NOVO_CICLO");
-                  setActiveModal("crypto-create");
-                }}
+              <button
+                type="button"
+                onClick={handleRefreshCryptoQuotes}
+                disabled={refreshingCrypto}
+                title="Buscar cotações atuais em Reais (BRL) para ciclos abertos"
+                className="border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs px-3 py-2 rounded-md font-medium transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshingCrypto ? "animate-spin" : ""}`} />
+                <span>{refreshingCrypto ? "Atualizando..." : "Atualizar cotações (BRL)"}</span>
+              </button>
+
+              <button
+                onClick={openCreateCryptoModal}
                 className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs px-3.5 py-2 rounded-md font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Novo ativo cripto
@@ -1725,8 +2455,10 @@ export default function InvestimentosPage() {
             </div>
           </div>
 
+          {renderSearchAndSortBar("Buscar token ou nome (ex: BTC, ETH, Solana)...")}
+
           <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 dark:border-white/[0.06] text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider bg-slate-50/70 dark:bg-zinc-950/50">
@@ -1787,7 +2519,35 @@ export default function InvestimentosPage() {
 
                             <td className="px-4 py-3.5 text-center font-medium text-slate-800 dark:text-zinc-200 tabular-nums truncate">{formatCryptoQty(crypto.quantidadeMoedas)}</td>
                             <td className="px-4 py-3.5 text-right text-slate-600 dark:text-zinc-400 tabular-nums truncate">{brl(crypto.precoMedio)}</td>
-                            <td className="px-4 py-3.5 text-right font-medium text-slate-900 dark:text-zinc-100 tabular-nums truncate">{brl(crypto.cotacaoAtual)}</td>
+                            <td className="px-4 py-3.5 text-right font-medium text-slate-900 dark:text-zinc-100 tabular-nums" onClick={(e) => e.stopPropagation()}>
+                              {inlineEdit?.kind === "crypto" && inlineEdit.id === crypto.id ? (
+                                <div className="inline-flex items-center justify-end gap-1">
+                                  <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    autoFocus
+                                    value={inlineEdit.value}
+                                    onChange={(e) => setInlineEdit({ ...inlineEdit, value: sanitizeDecimalInput(e.target.value) })}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") handleSaveInlineEdit();
+                                      if (e.key === "Escape") setInlineEdit(null);
+                                    }}
+                                    className="w-24 px-2 py-1 rounded bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-600 text-xs text-right tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none"
+                                  />
+                                  <button type="button" disabled={inlineSaving} onClick={handleSaveInlineEdit} className="p-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer disabled:opacity-50" title="Salvar"><Check className="w-3 h-3" /></button>
+                                  <button type="button" onClick={() => setInlineEdit(null)} className="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer" title="Cancelar"><X className="w-3 h-3" /></button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setInlineEdit({ kind: "crypto", id: crypto.id, value: numToInputStr(crypto.cotacaoAtual) })}
+                                  title="Clique para atualizar a cotação rapidamente"
+                                  className="hover:underline decoration-dotted underline-offset-4 cursor-pointer"
+                                >
+                                  {brl(crypto.cotacaoAtual)}
+                                </button>
+                              )}
+                            </td>
                             <td className="px-4 py-3.5 text-right font-medium text-slate-700 dark:text-zinc-300 tabular-nums truncate">{brl(crypto.custoTotalInvestido)}</td>
                             <td className="px-4 py-3.5 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums truncate">{brl(crypto.valorAtualBruto)}</td>
 
@@ -1813,11 +2573,11 @@ export default function InvestimentosPage() {
                                   <History className="w-3.5 h-3.5" /><span className="text-[11px] tabular-nums">{crypto.transacoes.length}</span>
                                 </button>
 
-                                <button onClick={() => { setSelectedCrypto(crypto); setCryptoTxTipo("COMPRA"); setCryptoTxData(new Date().toISOString().split("T")[0]); setCryptoTxQtd(""); setCryptoTxPreco(crypto.cotacaoAtual); setCryptoTxTaxas(""); setCryptoTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("crypto-tx"); }} title="Lançar ordem cripto" className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">
+                                <button onClick={() => { setSelectedCrypto(crypto); setCryptoTxTipo("COMPRA"); setCryptoTxData(new Date().toISOString().split("T")[0]); setCryptoTxQtd(""); setCryptoTxPreco(numToInputStr(crypto.cotacaoAtual)); setCryptoTxTaxas(""); setCryptoTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("crypto-tx"); }} title="Lançar ordem cripto" className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">
                                   <ArrowRightLeft className="w-3.5 h-3.5" />
                                 </button>
 
-                                <button onClick={() => { setSelectedCrypto(crypto); setCryptoToken(crypto.token); setCryptoNome(crypto.nome); setCryptoCotacao(crypto.cotacaoAtual); setCryptoStatus(crypto.status); setCryptoQtdEdit(crypto.quantidadeMoedas); setCryptoCustoTotalEdit(crypto.custoTotalInvestido); setActiveModal("crypto-edit-asset"); }} title="Editar ciclo cripto" className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">
+                                <button onClick={() => { setSelectedCrypto(crypto); setCryptoToken(crypto.token); setCryptoNome(crypto.nome); setCryptoCotacao(numToInputStr(crypto.cotacaoAtual)); setCryptoStatus(crypto.status); setCryptoQtdEdit(numToInputStr(crypto.quantidadeMoedas)); setCryptoCustoTotalEdit(numToInputStr(crypto.custoTotalInvestido)); setActiveModal("crypto-edit-asset"); }} title="Editar ciclo cripto" className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">
                                   <Pencil className="w-3.5 h-3.5" />
                                 </button>
 
@@ -1838,7 +2598,7 @@ export default function InvestimentosPage() {
                                       <h4 className="text-xs font-semibold text-slate-900 dark:text-zinc-100">Lotes cripto e vendas ({crypto.token})</h4>
                                       <p className="text-[11px] text-slate-500 dark:text-zinc-400">Lotes de compra e vendas abatidas.</p>
                                     </div>
-                                    <button onClick={() => { setSelectedCrypto(crypto); setCryptoTxTipo("COMPRA"); setCryptoTxData(new Date().toISOString().split("T")[0]); setCryptoTxQtd(""); setCryptoTxPreco(crypto.cotacaoAtual); setCryptoTxTaxas(""); setCryptoTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("crypto-tx"); }} className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"><Plus className="w-3.5 h-3.5" /> Nova ordem cripto</button>
+                                    <button onClick={() => { setSelectedCrypto(crypto); setCryptoTxTipo("COMPRA"); setCryptoTxData(new Date().toISOString().split("T")[0]); setCryptoTxQtd(""); setCryptoTxPreco(numToInputStr(crypto.cotacaoAtual)); setCryptoTxTaxas(""); setCryptoTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("crypto-tx"); }} className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"><Plus className="w-3.5 h-3.5" /> Nova ordem cripto</button>
                                   </div>
 
                                   <div className="bg-white dark:bg-zinc-900 rounded-lg border border-slate-200 dark:border-white/[0.08] overflow-hidden">
@@ -1860,7 +2620,7 @@ export default function InvestimentosPage() {
                                                 <td className="p-3 text-right text-slate-500 dark:text-zinc-400 tabular-nums">{brl(buyTx.taxas)}</td>
                                                 <td className="p-3 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl((buyTx.quantidade * buyTx.precoUnitario) + buyTx.taxas)}</td>
                                                 <td className="p-3 text-right text-[11px] text-slate-500 dark:text-zinc-400">Aporte do lote</td>
-                                                <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedCrypto(crypto); setSelectedTx(buyTx); setCryptoTxTipo(buyTx.tipo); setCryptoTxData(buyTx.data); setCryptoTxQtd(buyTx.quantidade); setCryptoTxPreco(buyTx.precoUnitario); setCryptoTxTaxas(buyTx.taxas); setCryptoTxLoteOrigemId(""); setActiveModal("crypto-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteCryptoTx(buyTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                                <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedCrypto(crypto); setSelectedTx(buyTx); setCryptoTxTipo(buyTx.tipo); setCryptoTxData(buyTx.data); setCryptoTxQtd(numToInputStr(buyTx.quantidade)); setCryptoTxPreco(numToInputStr(buyTx.precoUnitario)); setCryptoTxTaxas(numToInputStr(buyTx.taxas)); setCryptoTxLoteOrigemId(""); setActiveModal("crypto-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteCryptoTx(buyTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
                                               </tr>
                                               {getVendasDoLote(buyTx).map(saleTx => (
                                                 <tr key={saleTx.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors">
@@ -1871,7 +2631,7 @@ export default function InvestimentosPage() {
                                                   <td className="p-3 text-right text-slate-500 dark:text-zinc-400 tabular-nums">{brl(saleTx.taxas)}</td>
                                                   <td className="p-3 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl((saleTx.quantidade * saleTx.precoUnitario) + saleTx.taxas)}</td>
                                                   <td className="p-3 text-right tabular-nums"><p className={`font-semibold ${(saleTx.lucroRealizadoVenda || 0) >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>{(saleTx.lucroRealizadoVenda || 0) >= 0 ? "+" : ""}{brl(saleTx.lucroRealizadoVenda || 0)}</p><p className="text-[10px] text-slate-400 dark:text-zinc-500 truncate max-w-[180px]" title={saleTx.lotesOrigemInfo}>Lote #{buyTx.loteNumero}</p></td>
-                                                  <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedCrypto(crypto); setSelectedTx(saleTx); setCryptoTxTipo(saleTx.tipo); setCryptoTxData(saleTx.data); setCryptoTxQtd(saleTx.quantidade); setCryptoTxPreco(saleTx.precoUnitario); setCryptoTxTaxas(saleTx.taxas); setCryptoTxLoteOrigemId(saleTx.loteOrigemId || buyTx.id); setActiveModal("crypto-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteCryptoTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                                  <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedCrypto(crypto); setSelectedTx(saleTx); setCryptoTxTipo(saleTx.tipo); setCryptoTxData(saleTx.data); setCryptoTxQtd(numToInputStr(saleTx.quantidade)); setCryptoTxPreco(numToInputStr(saleTx.precoUnitario)); setCryptoTxTaxas(numToInputStr(saleTx.taxas)); setCryptoTxLoteOrigemId(saleTx.loteOrigemId || buyTx.id); setActiveModal("crypto-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteCryptoTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
                                                 </tr>
                                               ))}
                                             </React.Fragment>
@@ -1885,7 +2645,7 @@ export default function InvestimentosPage() {
                                               <td className="p-3 text-right text-slate-500 dark:text-zinc-400 tabular-nums">{brl(saleTx.taxas)}</td>
                                               <td className="p-3 text-right font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl((saleTx.quantidade * saleTx.precoUnitario) + saleTx.taxas)}</td>
                                               <td className="p-3 text-right tabular-nums"><p className={`font-semibold ${(saleTx.lucroRealizadoVenda || 0) >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>{(saleTx.lucroRealizadoVenda || 0) >= 0 ? "+" : ""}{brl(saleTx.lucroRealizadoVenda || 0)}</p></td>
-                                              <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedCrypto(crypto); setSelectedTx(saleTx); setCryptoTxTipo(saleTx.tipo); setCryptoTxData(saleTx.data); setCryptoTxQtd(saleTx.quantidade); setCryptoTxPreco(saleTx.precoUnitario); setCryptoTxTaxas(saleTx.taxas); setCryptoTxLoteOrigemId(""); setActiveModal("crypto-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteCryptoTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
+                                              <td className="p-3 text-center whitespace-nowrap"><div className="flex items-center justify-center gap-1"><button onClick={() => { setSelectedCrypto(crypto); setSelectedTx(saleTx); setCryptoTxTipo(saleTx.tipo); setCryptoTxData(saleTx.data); setCryptoTxQtd(numToInputStr(saleTx.quantidade)); setCryptoTxPreco(numToInputStr(saleTx.precoUnitario)); setCryptoTxTaxas(numToInputStr(saleTx.taxas)); setCryptoTxLoteOrigemId(""); setActiveModal("crypto-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button><button onClick={() => handleDeleteCryptoTx(saleTx.id)} className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></div></td>
                                             </tr>
                                           ))}
                                         </tbody>
@@ -1903,6 +2663,142 @@ export default function InvestimentosPage() {
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile Cards - Criptomoedas */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
+              {filteredCripto.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-400 dark:text-zinc-500">
+                  Nenhum ciclo cripto encontrado neste filtro.
+                </div>
+              ) : (
+                filteredCripto.map((crypto) => {
+                  const isExpanded = expandedCryptoIds.includes(crypto.id);
+                  const isInlineEditing = inlineEdit?.kind === "crypto" && inlineEdit.id === crypto.id;
+
+                  return (
+                    <div key={`mob-cr-${crypto.id}`} className={`p-4 space-y-3 ${crypto.status === "ENCERRADO" ? "opacity-80" : ""}`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => toggleCryptoExpand(crypto.id)}
+                          className="flex items-center gap-2 text-left min-w-0 cursor-pointer"
+                        >
+                          {isExpanded ? <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" /> : <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />}
+                          <div className="min-w-0">
+                            <p className="font-semibold text-sm text-slate-900 dark:text-zinc-100 truncate">
+                              {crypto.token}
+                              <span className="ml-1.5 text-[11px] font-normal text-slate-400 dark:text-zinc-500">· {crypto.nome}</span>
+                            </p>
+                            <p className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                              {formatCryptoQty(crypto.quantidadeMoedas)} un · PM {brl(crypto.precoMedio)}
+                            </p>
+                          </div>
+                        </button>
+                        <div className="text-right tabular-nums shrink-0">
+                          <p className={`text-xs font-semibold ${crypto.lucroReal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                            {crypto.lucroReal >= 0 ? "+" : ""}{brl(crypto.lucroReal)}
+                          </p>
+                          <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                            {crypto.rentabilidade >= 0 ? "+" : ""}{crypto.rentabilidade.toFixed(2)}%
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-zinc-950/60 p-2.5 rounded-md border border-slate-200/80 dark:border-white/[0.06] text-xs tabular-nums">
+                        <div>
+                          <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Cotação</span>
+                          {isInlineEditing ? (
+                            <div className="flex items-center gap-1 mt-0.5">
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                autoFocus
+                                value={inlineEdit.value}
+                                onChange={(e) => setInlineEdit({ ...inlineEdit, value: sanitizeDecimalInput(e.target.value) })}
+                                className="w-full px-1.5 py-0.5 rounded bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-600 text-xs text-slate-900 dark:text-zinc-100"
+                              />
+                              <button type="button" disabled={inlineSaving} onClick={handleSaveInlineEdit} className="p-1 rounded bg-emerald-600 text-white"><Check className="w-3 h-3" /></button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setInlineEdit({ kind: "crypto", id: crypto.id, value: numToInputStr(crypto.cotacaoAtual) })}
+                              className="font-semibold text-slate-900 dark:text-zinc-100 underline decoration-dotted underline-offset-2 cursor-pointer"
+                            >
+                              {brl(crypto.cotacaoAtual)}
+                            </button>
+                          )}
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Investido</span>
+                          <span className="font-medium text-slate-700 dark:text-zinc-300">{brl(crypto.custoTotalInvestido)}</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Bruto</span>
+                          <span className="font-semibold text-slate-900 dark:text-zinc-100">{brl(crypto.valorAtualBruto)}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => toggleCryptoExpand(crypto.id)}
+                          className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 flex items-center gap-1 cursor-pointer"
+                        >
+                          <History className="w-3.5 h-3.5" />
+                          {crypto.transacoes.length} ordem(ns)
+                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => { setSelectedCrypto(crypto); setCryptoTxTipo("COMPRA"); setCryptoTxData(new Date().toISOString().split("T")[0]); setCryptoTxQtd(""); setCryptoTxPreco(numToInputStr(crypto.cotacaoAtual)); setCryptoTxTaxas(""); setCryptoTxLoteOrigemId(""); setSelectedTx(null); setActiveModal("crypto-tx"); }}
+                            className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center gap-1 cursor-pointer"
+                          >
+                            <ArrowRightLeft className="w-3 h-3" /> Ordem
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setSelectedCrypto(crypto); setCryptoToken(crypto.token); setCryptoNome(crypto.nome); setCryptoCotacao(numToInputStr(crypto.cotacaoAtual)); setCryptoStatus(crypto.status); setCryptoQtdEdit(numToInputStr(crypto.quantidadeMoedas)); setCryptoCustoTotalEdit(numToInputStr(crypto.custoTotalInvestido)); setActiveModal("crypto-edit-asset"); }}
+                            className="p-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-300 cursor-pointer"
+                            title="Editar ciclo cripto"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setSelectedCrypto(crypto); setActiveModal("crypto-delete"); }}
+                            className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 cursor-pointer"
+                            title="Excluir ciclo"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {isExpanded && (
+                        <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] space-y-2">
+                          {crypto.transacoes.map((tx) => (
+                            <div key={`mob-cr-tx-${tx.id}`} className="p-2.5 rounded-md bg-slate-50/80 dark:bg-zinc-950/50 border border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs">
+                              <div className="min-w-0">
+                                <p className="font-medium text-slate-800 dark:text-zinc-200">
+                                  <span className={tx.tipo === "COMPRA" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>{tx.tipo === "COMPRA" ? "Compra" : "Venda"}</span>
+                                  {" · "}{formatCryptoQty(tx.quantidade)} @ {brl(tx.precoUnitario)}
+                                </p>
+                                <p className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">{formatDateDisplay(tx.data)}</p>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button type="button" onClick={() => { setSelectedCrypto(crypto); setSelectedTx(tx); setCryptoTxTipo(tx.tipo); setCryptoTxData(tx.data); setCryptoTxQtd(numToInputStr(tx.quantidade)); setCryptoTxPreco(numToInputStr(tx.precoUnitario)); setCryptoTxTaxas(numToInputStr(tx.taxas)); setCryptoTxLoteOrigemId(tx.loteOrigemId || ""); setActiveModal("crypto-tx-edit"); }} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>
+                                <button type="button" onClick={() => handleDeleteCryptoTx(tx.id)} className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
         </section>
       )}
@@ -1918,19 +2814,14 @@ export default function InvestimentosPage() {
               </p>
             </div>
             <button
-              onClick={() => {
-                setBetPlataforma("");
-                setBetBancaInicial("");
-                setBetLucroAtual(0);
-                setBetDataInicial(new Date().toISOString().split("T")[0]);
-                setSelectedBet(null);
-                setActiveModal("bet-create");
-              }}
+              onClick={openCreateBetModal}
               className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 text-xs px-3.5 py-2 rounded-md font-medium transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
             >
               <Plus className="w-3.5 h-3.5" /> Nova plataforma
             </button>
           </div>
+
+          {renderSearchAndSortBar("Buscar plataforma (ex: Stake, Betano)...")}
 
           <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden">
             <div className="hidden md:block overflow-x-auto">
@@ -1946,19 +2837,19 @@ export default function InvestimentosPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-xs text-slate-700 dark:text-zinc-300">
-                  {apostasData.length === 0 ? (
+                  {filteredApostas.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="p-8 text-center text-slate-400 dark:text-zinc-500">Nenhuma banca cadastrada.</td>
+                      <td colSpan={6} className="p-8 text-center text-slate-400 dark:text-zinc-500">Nenhuma banca encontrada.</td>
                     </tr>
                   ) : (
-                    apostasData.map(b => {
+                    filteredApostas.map(b => {
                       const isExpanded = expandedBetIds.includes(b.id);
                       const movsOrdenadas = b.movimentacoes;
 
                       const openEditBancaModal = () => {
                         setSelectedBet(b);
-                        setBetBancaInicial(b.bancaInicial);
-                        setBetLucroAtual(b.lucroAcumulado);
+                        setBetBancaInicial(numToInputStr(b.bancaInicial));
+                        setBetLucroAtual(numToInputStr(b.lucroAcumulado));
                         setBetDataInicial(b.dataInicial);
                         setActiveModal("bet-edit");
                       };
@@ -2191,7 +3082,7 @@ export default function InvestimentosPage() {
                                                           setSelectedBet(b);
                                                           setSelectedBetTx(mov);
                                                           setBetTxEditTipo(mov.tipo);
-                                                          setBetTxEditValor(mov.valor);
+                                                          setBetTxEditValor(numToInputStr(mov.valor));
                                                           setBetTxEditData(mov.data);
                                                           setActiveModal("bet-tx-edit" as any);
                                                         }}
@@ -2255,17 +3146,17 @@ export default function InvestimentosPage() {
 
             {/* VISÃO MOBILE NATIVA: CARDS EMPILHADOS DE BANCAS & MOVIMENTAÇÕES */}
             <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
-              {apostasData.length === 0 ? (
+              {filteredApostas.length === 0 ? (
                 <div className="p-8 text-center text-xs text-slate-400 dark:text-zinc-500">
-                  Nenhuma banca cadastrada.
+                  Nenhuma banca encontrada.
                 </div>
               ) : (
-                apostasData.map((b) => {
+                filteredApostas.map((b) => {
                   const isExpanded = expandedBetIds.includes(b.id);
                   const openEditBancaModal = () => {
                     setSelectedBet(b);
-                    setBetBancaInicial(b.bancaInicial);
-                    setBetLucroAtual(b.lucroAcumulado);
+                    setBetBancaInicial(numToInputStr(b.bancaInicial));
+                    setBetLucroAtual(numToInputStr(b.lucroAcumulado));
                     setBetDataInicial(b.dataInicial);
                     setActiveModal("bet-edit");
                   };
@@ -2436,7 +3327,7 @@ export default function InvestimentosPage() {
                                         setSelectedBet(b);
                                         setSelectedBetTx(mov);
                                         setBetTxEditTipo(mov.tipo);
-                                        setBetTxEditValor(mov.valor);
+                                        setBetTxEditValor(numToInputStr(mov.valor));
                                         setBetTxEditData(mov.data);
                                         setActiveModal("bet-tx-edit" as any);
                                       }}
@@ -2508,23 +3399,43 @@ export default function InvestimentosPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Investido (R$)</label>
-                  <input required type="number" step="0.01" min="0" value={rfValorInvestido} onChange={e => setRfValorInvestido(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
+                  <input required type="text" inputMode="decimal" value={rfValorInvestido} onChange={e => setRfValorInvestido(sanitizeDecimalInput(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Bruto atual (R$)</label>
-                  <input required type="number" step="0.01" min="0" value={rfValorBruto} onChange={e => setRfValorBruto(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
+                  <input required type="text" inputMode="decimal" value={rfValorBruto} onChange={e => setRfValorBruto(sanitizeDecimalInput(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Imposto estimado (R$)</label>
-                  <input type="number" step="0.01" min="0" value={rfImposto} onChange={e => setRfImposto(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
+                  <input type="text" inputMode="decimal" value={rfImposto} onChange={e => setRfImposto(sanitizeDecimalInput(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Taxas acumuladas (R$)</label>
-                  <input type="number" step="0.01" min="0" value={rfTaxas} onChange={e => setRfTaxas(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
+                  <input type="text" inputMode="decimal" value={rfTaxas} onChange={e => setRfTaxas(sanitizeDecimalInput(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
                 </div>
               </div>
+              {(() => {
+                const inv = parsePtBrNumber(rfValorInvestido);
+                const bru = parsePtBrNumber(rfValorBruto);
+                const imp = parsePtBrNumber(rfImposto) || 0;
+                const tax = parsePtBrNumber(rfTaxas) || 0;
+                if (!Number.isFinite(inv) || !Number.isFinite(bru)) return null;
+                const liq = bru - imp - tax;
+                const luc = bru - inv;
+                return (
+                  <div className="p-3 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg flex items-center justify-between text-xs tabular-nums">
+                    <div>
+                      <span className="text-slate-500 dark:text-zinc-400 block">Valor líquido estimado</span>
+                      <span className={`text-[11px] font-medium ${luc >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                        Rendimento bruto: {luc >= 0 ? "+" : ""}{brl(luc)}
+                      </span>
+                    </div>
+                    <span className="font-semibold text-sm text-slate-900 dark:text-zinc-100">{brl(liq)}</span>
+                  </div>
+                );
+              })()}
               <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
                 <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
                 <button type="submit" disabled={saving} className="flex-1 py-2.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-950 rounded-md transition-colors disabled:opacity-50 cursor-pointer">{saving ? "Salvando..." : "Salvar"}</button>
@@ -2572,14 +3483,14 @@ export default function InvestimentosPage() {
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Cotação atual de mercado (R$)</label>
-                <input required type="number" step="0.01" min="0.01" value={rvCotacaoAtual} onChange={e => setRvCotacaoAtual(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
+                <input required type="text" inputMode="decimal" value={rvCotacaoAtual} onChange={e => setRvCotacaoAtual(sanitizeDecimalInput(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500" />
               </div>
 
               <div className="border-t border-slate-100 dark:border-white/[0.06] pt-3">
                 <p className="text-xs font-medium text-slate-500 dark:text-zinc-400 mb-2">Primeiro aporte / lote do ciclo</p>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Qtd. cotas</label><input required type="number" min="1" value={rvQtdInicial} onChange={e => setRvQtdInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="100" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
-                  <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Preço pago / cota (R$)</label><input required type="number" step="0.01" min="0.01" value={rvPrecoInicial} onChange={e => setRvPrecoInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="30,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
+                  <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Qtd. cotas</label><input required type="text" inputMode="numeric" value={rvQtdInicial} onChange={e => setRvQtdInicial(e.target.value.replace(/\D/g, ""))} placeholder="100" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
+                  <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Preço pago / cota (R$)</label><input required type="text" inputMode="decimal" value={rvPrecoInicial} onChange={e => setRvPrecoInicial(sanitizeDecimalInput(e.target.value))} placeholder="30,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
                 </div>
               </div>
 
@@ -2608,7 +3519,7 @@ export default function InvestimentosPage() {
             <form onSubmit={handleSaveRvTx} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Ciclo de origem</label>
-                <select value={selectedRv.id} onChange={e => { const found = rendaVariavelData.find(a => a.id === e.target.value); if (found) { setSelectedRv(found); setRvTxPreco(found.cotacaoAtual); setRvTxLoteOrigemId(""); } }} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 cursor-pointer">
+                <select value={selectedRv.id} onChange={e => { const found = rendaVariavelData.find(a => a.id === e.target.value); if (found) { setSelectedRv(found); setRvTxPreco(numToInputStr(found.cotacaoAtual)); setRvTxLoteOrigemId(""); } }} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 cursor-pointer">
                   {rendaVariavelData.filter(a => a.status === "ABERTO").map(a => <option key={a.id} value={a.id}>{a.titulo} ({a.categoria}) — {a.quantidadeCotas} cotas abertas (PM: {brl(a.precoMedio)})</option>)}
                 </select>
               </div>
@@ -2634,11 +3545,35 @@ export default function InvestimentosPage() {
               )}
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Qtd. cotas</label><input required type="number" min="1" max={rvTxTipo === "VENDA" ? selectedRv.quantidadeCotas : undefined} value={rvTxQtd} onChange={e => setRvTxQtd(e.target.value === "" ? "" : Number(e.target.value))} placeholder="50" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
-                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Preço unitário (R$)</label><input required type="number" step="0.01" min="0.01" value={rvTxPreco} onChange={e => setRvTxPreco(e.target.value === "" ? "" : Number(e.target.value))} placeholder="34,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Qtd. cotas</label><input required type="text" inputMode="numeric" value={rvTxQtd} onChange={e => setRvTxQtd(e.target.value.replace(/\D/g, ""))} placeholder="50" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Preço unitário (R$)</label><input required type="text" inputMode="decimal" value={rvTxPreco} onChange={e => setRvTxPreco(sanitizeDecimalInput(e.target.value))} placeholder="34,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
               </div>
 
-              <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Taxas / corretagem (R$)</label><input type="number" step="0.01" min="0" value={rvTxTaxas} onChange={e => setRvTxTaxas(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
+              <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Taxas / corretagem (R$)</label><input type="text" inputMode="decimal" value={rvTxTaxas} onChange={e => setRvTxTaxas(sanitizeDecimalInput(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
+
+              {(() => {
+                const q = parsePtBrNumber(rvTxQtd);
+                const p = parsePtBrNumber(rvTxPreco);
+                const t = parsePtBrNumber(rvTxTaxas) || 0;
+                if (!Number.isFinite(q) || q <= 0 || !Number.isFinite(p) || p <= 0) return null;
+                const total = q * p + (rvTxTipo === "COMPRA" ? t : -t);
+                const estProfit = rvTxTipo === "VENDA" ? (p - selectedRv.precoMedio) * q - t : null;
+                return (
+                  <div className="p-3 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg flex items-center justify-between text-xs tabular-nums">
+                    <div>
+                      <span className="text-slate-500 dark:text-zinc-400 block">
+                        {rvTxTipo === "COMPRA" ? "Total da compra" : "Valor líquido da venda"}
+                      </span>
+                      {estProfit !== null && (
+                        <span className={`text-[11px] font-medium ${estProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                          Resultado est. vs PM: {estProfit >= 0 ? "+" : ""}{brl(estProfit)}
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-semibold text-sm text-slate-900 dark:text-zinc-100">{brl(total)}</span>
+                  </div>
+                );
+              })()}
 
               <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
                 <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
@@ -2677,11 +3612,11 @@ export default function InvestimentosPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Cotação atual (R$)</label>
-                  <input required type="number" step="0.01" min="0.01" value={rvCotacaoAtual} onChange={e => setRvCotacaoAtual(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                  <input required type="text" inputMode="decimal" value={rvCotacaoAtual} onChange={e => setRvCotacaoAtual(sanitizeDecimalInput(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Proventos / dividendos (R$)</label>
-                  <input type="number" step="0.01" min="0" value={rvDividendos} onChange={e => setRvDividendos(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                  <input type="text" inputMode="decimal" value={rvDividendos} onChange={e => setRvDividendos(sanitizeDecimalInput(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 </div>
               </div>
               <div className="flex flex-col gap-1.5">
@@ -2756,7 +3691,7 @@ export default function InvestimentosPage() {
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Cotação atual de mercado (R$)</label>
-                <input required type="number" step="0.01" min="0.01" value={cryptoCotacao} onChange={e => setCryptoCotacao(e.target.value === "" ? "" : Number(e.target.value))} placeholder="340000,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                <input required type="text" inputMode="decimal" value={cryptoCotacao} onChange={e => setCryptoCotacao(sanitizeDecimalInput(e.target.value))} placeholder="340000,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
               </div>
 
               <div className="border-t border-slate-100 dark:border-white/[0.06] pt-3">
@@ -2764,11 +3699,11 @@ export default function InvestimentosPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Qtd. moedas</label>
-                    <input required type="number" step="any" min="0" value={cryptoQtdInicial} onChange={e => setCryptoQtdInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0.05" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                    <input required type="text" inputMode="decimal" value={cryptoQtdInicial} onChange={e => setCryptoQtdInicial(sanitizeDecimalInput(e.target.value))} placeholder="0,05" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Preço pago / moeda (R$)</label>
-                    <input required type="number" step="0.01" min="0.01" value={cryptoPrecoInicial} onChange={e => setCryptoPrecoInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="300000,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                    <input required type="text" inputMode="decimal" value={cryptoPrecoInicial} onChange={e => setCryptoPrecoInicial(sanitizeDecimalInput(e.target.value))} placeholder="300000,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                   </div>
                 </div>
               </div>
@@ -2798,7 +3733,7 @@ export default function InvestimentosPage() {
             <form onSubmit={handleSaveCryptoTx} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Ciclo de origem</label>
-                <select value={selectedCrypto.id} onChange={e => { const found = criptoData.find(c => c.id === e.target.value); if (found) { setSelectedCrypto(found); setCryptoTxPreco(found.cotacaoAtual); setCryptoTxLoteOrigemId(""); } }} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 cursor-pointer">
+                <select value={selectedCrypto.id} onChange={e => { const found = criptoData.find(c => c.id === e.target.value); if (found) { setSelectedCrypto(found); setCryptoTxPreco(numToInputStr(found.cotacaoAtual)); setCryptoTxLoteOrigemId(""); } }} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-medium text-slate-900 dark:text-zinc-100 cursor-pointer">
                   {criptoData.filter(c => c.status === "ABERTO").map(c => <option key={c.id} value={c.id}>{c.token} ({c.nome}) — {c.quantidadeMoedas} moedas (PM: {brl(c.precoMedio)})</option>)}
                 </select>
               </div>
@@ -2824,11 +3759,35 @@ export default function InvestimentosPage() {
               )}
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Qtd. moedas</label><input required type="number" step="any" min="0" max={cryptoTxTipo === "VENDA" ? selectedCrypto.quantidadeMoedas : undefined} value={cryptoTxQtd} onChange={e => setCryptoTxQtd(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0.05" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
-                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Preço unitário (R$)</label><input required type="number" step="0.01" min="0.01" value={cryptoTxPreco} onChange={e => setCryptoTxPreco(e.target.value === "" ? "" : Number(e.target.value))} placeholder="340000,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Qtd. moedas</label><input required type="text" inputMode="decimal" value={cryptoTxQtd} onChange={e => setCryptoTxQtd(sanitizeDecimalInput(e.target.value))} placeholder="0,05" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Preço unitário (R$)</label><input required type="text" inputMode="decimal" value={cryptoTxPreco} onChange={e => setCryptoTxPreco(sanitizeDecimalInput(e.target.value))} placeholder="340000,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
               </div>
 
-              <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Taxas / corretagem (R$)</label><input type="number" step="0.01" min="0" value={cryptoTxTaxas} onChange={e => setCryptoTxTaxas(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
+              <div className="flex flex-col gap-1.5"><label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Taxas / corretagem (R$)</label><input type="text" inputMode="decimal" value={cryptoTxTaxas} onChange={e => setCryptoTxTaxas(sanitizeDecimalInput(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" /></div>
+
+              {(() => {
+                const q = parsePtBrNumber(cryptoTxQtd);
+                const p = parsePtBrNumber(cryptoTxPreco);
+                const t = parsePtBrNumber(cryptoTxTaxas) || 0;
+                if (!Number.isFinite(q) || q <= 0 || !Number.isFinite(p) || p <= 0) return null;
+                const total = q * p + (cryptoTxTipo === "COMPRA" ? t : -t);
+                const estProfit = cryptoTxTipo === "VENDA" ? (p - selectedCrypto.precoMedio) * q - t : null;
+                return (
+                  <div className="p-3 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg flex items-center justify-between text-xs tabular-nums">
+                    <div>
+                      <span className="text-slate-500 dark:text-zinc-400 block">
+                        {cryptoTxTipo === "COMPRA" ? "Total da compra" : "Valor líquido da venda"}
+                      </span>
+                      {estProfit !== null && (
+                        <span className={`text-[11px] font-medium ${estProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                          Resultado est. vs PM: {estProfit >= 0 ? "+" : ""}{brl(estProfit)}
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-semibold text-sm text-slate-900 dark:text-zinc-100">{brl(total)}</span>
+                  </div>
+                );
+              })()}
 
               <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
                 <button type="button" onClick={() => setActiveModal(null)} className="flex-1 py-2.5 text-xs font-medium text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer">Cancelar</button>
@@ -2870,11 +3829,10 @@ export default function InvestimentosPage() {
                     <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Qtd. de moedas</label>
                     <input
                       required
-                      type="number"
-                      step="any"
-                      min="0"
+                      type="text"
+                      inputMode="decimal"
                       value={cryptoQtdEdit}
-                      onChange={e => setCryptoQtdEdit(e.target.value === "" ? "" : Number(e.target.value))}
+                      onChange={e => setCryptoQtdEdit(sanitizeDecimalInput(e.target.value))}
                       className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100"
                     />
                   </div>
@@ -2882,26 +3840,30 @@ export default function InvestimentosPage() {
                     <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Custo total investido (R$)</label>
                     <input
                       required
-                      type="number"
-                      step="0.01"
-                      min="0"
+                      type="text"
+                      inputMode="decimal"
                       value={cryptoCustoTotalEdit}
-                      onChange={e => setCryptoCustoTotalEdit(e.target.value === "" ? "" : Number(e.target.value))}
+                      onChange={e => setCryptoCustoTotalEdit(sanitizeDecimalInput(e.target.value))}
                       className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100"
                     />
                   </div>
                 </div>
-                {cryptoQtdEdit !== "" && cryptoCustoTotalEdit !== "" && Number(cryptoQtdEdit) > 0 && (
-                  <div className="mt-2.5 p-3 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg flex items-center justify-between text-xs">
-                    <span className="text-slate-600 dark:text-zinc-400">Preço médio calculado:</span>
-                    <span className="font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl(Number(cryptoCustoTotalEdit) / Number(cryptoQtdEdit))}</span>
-                  </div>
-                )}
+                {(() => {
+                  const q = parsePtBrNumber(cryptoQtdEdit);
+                  const c = parsePtBrNumber(cryptoCustoTotalEdit);
+                  if (!Number.isFinite(q) || q <= 0 || !Number.isFinite(c)) return null;
+                  return (
+                    <div className="mt-2.5 p-3 bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] rounded-lg flex items-center justify-between text-xs">
+                      <span className="text-slate-600 dark:text-zinc-400">Preço médio calculado:</span>
+                      <span className="font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">{brl(c / q)}</span>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Cotação atual de mercado (R$)</label>
-                <input required type="number" step="0.01" min="0.01" value={cryptoCotacao} onChange={e => setCryptoCotacao(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                <input required type="text" inputMode="decimal" value={cryptoCotacao} onChange={e => setCryptoCotacao(sanitizeDecimalInput(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -2946,7 +3908,7 @@ export default function InvestimentosPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Valor (R$)</label>
-                  <input required type="number" step="0.01" min="0.01" value={betTxEditValor} onChange={e => setBetTxEditValor(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                  <input required type="text" inputMode="decimal" value={betTxEditValor} onChange={e => setBetTxEditValor(sanitizeDecimalInput(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data</label>
@@ -2982,7 +3944,7 @@ export default function InvestimentosPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Banca inicial (R$)</label>
-                  <input required type="number" step="0.01" min="0" value={betBancaInicial} onChange={e => setBetBancaInicial(e.target.value === "" ? "" : Number(e.target.value))} placeholder="100,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                  <input required type="text" inputMode="decimal" value={betBancaInicial} onChange={e => setBetBancaInicial(sanitizeDecimalInput(e.target.value))} placeholder="100,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data inicial</label>
@@ -2991,7 +3953,7 @@ export default function InvestimentosPage() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Lucro / prejuízo inicial (R$, opcional)</label>
-                <input type="number" step="0.01" value={betLucroAtual} onChange={e => setBetLucroAtual(e.target.value === "" ? "" : Number(e.target.value))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                <input type="text" inputMode="decimal" value={betLucroAtual} onChange={e => setBetLucroAtual(sanitizeDecimalInput(e.target.value, true))} placeholder="0,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 <span className="text-[11px] text-slate-400 dark:text-zinc-500">Use valores negativos (ex: -50) para prejuízo.</span>
               </div>
               <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
@@ -3032,7 +3994,7 @@ export default function InvestimentosPage() {
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Valor (R$)</label>
-                  <input required type="number" step="0.01" min="0.01" value={betTxValor} onChange={e => setBetTxValor(e.target.value === "" ? "" : Number(e.target.value))} placeholder="Ex: 650,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                  <input required type="text" inputMode="decimal" value={betTxValor} onChange={e => setBetTxValor(sanitizeDecimalInput(e.target.value))} placeholder="Ex: 650,00" className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 </div>
               </div>
               <div className="flex gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
@@ -3060,7 +4022,7 @@ export default function InvestimentosPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Banca inicial (R$)</label>
-                  <input required type="number" step="0.01" min="0" value={betBancaInicial} onChange={e => setBetBancaInicial(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                  <input required type="text" inputMode="decimal" value={betBancaInicial} onChange={e => setBetBancaInicial(sanitizeDecimalInput(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Data inicial</label>
@@ -3069,13 +4031,13 @@ export default function InvestimentosPage() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Lucro / prejuízo acumulado (R$)</label>
-                <input required type="number" step="0.01" value={betLucroAtual} onChange={e => setBetLucroAtual(e.target.value === "" ? "" : Number(e.target.value))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
+                <input required type="text" inputMode="decimal" value={betLucroAtual} onChange={e => setBetLucroAtual(sanitizeDecimalInput(e.target.value, true))} className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100" />
                 <span className="text-[11px] text-slate-400 dark:text-zinc-500">Use valores negativos (ex: -50) para prejuízo.</span>
               </div>
 
               {(() => {
-                const ini = Number(betBancaInicial) || 0;
-                const luc = Number(betLucroAtual) || 0;
+                const ini = parsePtBrNumber(betBancaInicial) || 0;
+                const luc = parsePtBrNumber(betLucroAtual) || 0;
                 const saldoPrevisto = Math.round((ini + luc + selectedBet.depositosExtras - selectedBet.totalSacado) * 100) / 100;
                 return (
                   <div className="bg-slate-50 dark:bg-zinc-950/70 p-3.5 rounded-lg border border-slate-200/80 dark:border-white/[0.08] flex justify-between items-center gap-3">
@@ -3176,134 +4138,164 @@ export default function InvestimentosPage() {
             </button>
           </div>
 
-          {/* Cards de Resumo */}
-          {(() => {
-            let totalInvestido = 0;
-            let totalSaque = 0;
-            let totalTaxas = 0;
-            let lucroReal = 0;
+          {renderSearchAndSortBar("Buscar investimento em Outros...")}
 
-            outrosData.forEach(item => {
-              totalInvestido += item.totalInvestido;
-              totalSaque += item.totalSaque;
-              totalTaxas += item.taxaImposto;
-              lucroReal += item.lucroReal;
-            });
-
-            const lucroPct = totalInvestido > 0 ? (lucroReal / totalInvestido) * 100 : 0;
-
-            return (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5">
-                  <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">Total investido</span>
-                  <p className="text-2xl font-semibold tracking-[-0.025em] text-slate-900 dark:text-zinc-100 mt-1.5 font-tnum tabular-nums">{brl(totalInvestido)}</p>
-                  <span className="text-xs text-slate-500 dark:text-zinc-400 mt-1 block">{outrosData.length} registro(s) cadastrado(s)</span>
-                </div>
-
-                <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5">
-                  <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">Total de saques</span>
-                  <p className="text-2xl font-semibold tracking-[-0.025em] text-slate-900 dark:text-zinc-100 mt-1.5 font-tnum tabular-nums">{brl(totalSaque)}</p>
-                  <span className="text-xs text-slate-500 dark:text-zinc-400 mt-1 block">Retorno bruto obtido</span>
-                </div>
-
-                <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5">
-                  <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">Lucro real</span>
-                  <p className={`text-2xl font-semibold tracking-[-0.025em] mt-1.5 font-tnum tabular-nums ${lucroReal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                    {lucroReal >= 0 ? "+" : ""}{brl(lucroReal)}
-                  </p>
-                  <span className={`text-xs font-medium mt-1 block tabular-nums ${lucroPct >= 0 ? "text-emerald-600/80 dark:text-emerald-400/80" : "text-rose-600/80 dark:text-rose-400/80"}`}>
-                    {lucroPct >= 0 ? "+" : ""}{lucroPct.toFixed(2)}% de retorno
-                  </span>
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* Tabela de Outros Investimentos */}
+          {/* Tabela + Cards Mobile de Outros Investimentos */}
           <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg overflow-hidden">
-            {outrosData.length === 0 ? (
+            {filteredOutros.length === 0 ? (
               <div className="py-14 px-6 text-center flex flex-col items-center justify-center gap-2">
                 <Briefcase className="w-8 h-8 text-slate-300 dark:text-zinc-600" />
-                <p className="text-sm font-medium text-slate-700 dark:text-zinc-300">Nenhum investimento registrado</p>
+                <p className="text-sm font-medium text-slate-700 dark:text-zinc-300">Nenhum investimento encontrado</p>
                 <p className="text-xs text-slate-400 dark:text-zinc-500 max-w-sm">
                   Clique em &ldquo;Novo registro&rdquo; acima para adicionar ativos ou aportes nesta categoria.
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-zinc-950/50">
-                      <th className="px-4 py-3">Data</th>
-                      <th className="px-4 py-3">Nome do investimento</th>
-                      <th className="px-4 py-3 text-right">Total investido</th>
-                      <th className="px-4 py-3 text-right">Taxa / Imposto</th>
-                      <th className="px-4 py-3 text-right">Total de saque</th>
-                      <th className="px-4 py-3 text-right">Lucro real</th>
-                      <th className="px-4 py-3 text-right">Retorno</th>
-                      <th className="px-4 py-3 text-center">Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-slate-700 dark:text-zinc-300">
-                    {outrosData.map((item) => {
-                      const hasSaque = item.totalSaque > 0;
-                      const lucroPositivo = item.lucroReal >= 0;
-                      return (
-                        <tr key={item.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors">
-                          <td className="px-4 py-3.5 text-slate-500 dark:text-zinc-400 whitespace-nowrap tabular-nums">
-                            {item.data ? formatDateDisplay(item.data) : "-"}
-                          </td>
-                          <td className="px-4 py-3.5 font-semibold text-slate-900 dark:text-zinc-100">
-                            {item.nome}
-                          </td>
-                          <td className="px-4 py-3.5 text-right font-medium tabular-nums font-tnum text-slate-800 dark:text-zinc-200">
-                            {brl(item.totalInvestido)}
-                          </td>
-                          <td className="px-4 py-3.5 text-right tabular-nums font-tnum text-slate-500 dark:text-zinc-400">
-                            {brl(item.taxaImposto)}
-                          </td>
-                          <td className="px-4 py-3.5 text-right font-medium tabular-nums font-tnum text-slate-800 dark:text-zinc-200">
-                            {brl(item.totalSaque)}
-                          </td>
-                          <td className={`px-4 py-3.5 text-right font-semibold tabular-nums font-tnum ${!hasSaque ? "text-slate-400 dark:text-zinc-500 font-normal" : lucroPositivo ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                            {!hasSaque ? brl(0) : `${lucroPositivo ? "+" : ""}${brl(item.lucroReal)}`}
-                          </td>
-                          <td className="px-4 py-3.5 text-right tabular-nums font-tnum">
+              <>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-zinc-950/50">
+                        <th className="px-4 py-3">Data</th>
+                        <th className="px-4 py-3">Nome do investimento</th>
+                        <th className="px-4 py-3 text-right">Total investido</th>
+                        <th className="px-4 py-3 text-right">Taxa / Imposto</th>
+                        <th className="px-4 py-3 text-right">Total de saque</th>
+                        <th className="px-4 py-3 text-right">Lucro real</th>
+                        <th className="px-4 py-3 text-right">Retorno</th>
+                        <th className="px-4 py-3 text-center">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] text-slate-700 dark:text-zinc-300">
+                      {filteredOutros.map((item) => {
+                        const hasSaque = item.totalSaque > 0;
+                        const lucroPositivo = item.lucroReal >= 0;
+                        return (
+                          <tr key={item.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors">
+                            <td className="px-4 py-3.5 text-slate-500 dark:text-zinc-400 whitespace-nowrap tabular-nums">
+                              {item.data ? formatDateDisplay(item.data) : "-"}
+                            </td>
+                            <td className="px-4 py-3.5 font-semibold text-slate-900 dark:text-zinc-100">
+                              {item.nome}
+                            </td>
+                            <td className="px-4 py-3.5 text-right font-medium tabular-nums font-tnum text-slate-800 dark:text-zinc-200">
+                              {brl(item.totalInvestido)}
+                            </td>
+                            <td className="px-4 py-3.5 text-right tabular-nums font-tnum text-slate-500 dark:text-zinc-400">
+                              {brl(item.taxaImposto)}
+                            </td>
+                            <td className="px-4 py-3.5 text-right font-medium tabular-nums font-tnum text-slate-800 dark:text-zinc-200">
+                              {brl(item.totalSaque)}
+                            </td>
+                            <td className={`px-4 py-3.5 text-right font-semibold tabular-nums font-tnum ${!hasSaque ? "text-slate-400 dark:text-zinc-500 font-normal" : lucroPositivo ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                              {!hasSaque ? brl(0) : `${lucroPositivo ? "+" : ""}${brl(item.lucroReal)}`}
+                            </td>
+                            <td className="px-4 py-3.5 text-right tabular-nums font-tnum">
+                              {!hasSaque ? (
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-zinc-500" />
+                                  Em andamento
+                                </span>
+                              ) : (
+                                <span className={`text-xs font-semibold ${lucroPositivo ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                                  {lucroPositivo ? "+" : ""}{item.lucroPorcentagem.toFixed(2)}%
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                              <div className="flex items-center justify-center gap-1">
+                                <button
+                                  onClick={() => openEditOutroModal(item)}
+                                  className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+                                  title="Editar investimento"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => { setSelectedOutro(item); setActiveModal("outro-delete"); }}
+                                  className="p-1.5 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                                  title="Excluir investimento"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Cards - Outros */}
+                <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
+                  {filteredOutros.map((item) => {
+                    const hasSaque = item.totalSaque > 0;
+                    const lucroPositivo = item.lucroReal >= 0;
+                    return (
+                      <div key={`mob-out-${item.id}`} className="p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-sm text-slate-900 dark:text-zinc-100 truncate">{item.nome}</p>
+                            <p className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                              {item.data ? formatDateDisplay(item.data) : "Sem data"}
+                            </p>
+                          </div>
+                          <div className="text-right tabular-nums shrink-0">
                             {!hasSaque ? (
                               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-zinc-500" />
-                                Em andamento
+                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400" /> Em andamento
                               </span>
                             ) : (
-                              <span className={`text-xs font-semibold ${lucroPositivo ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                                {lucroPositivo ? "+" : ""}{item.lucroPorcentagem.toFixed(2)}%
-                              </span>
+                              <>
+                                <p className={`text-xs font-semibold ${lucroPositivo ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                                  {lucroPositivo ? "+" : ""}{brl(item.lucroReal)}
+                                </p>
+                                <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                                  {lucroPositivo ? "+" : ""}{item.lucroPorcentagem.toFixed(2)}%
+                                </p>
+                              </>
                             )}
-                          </td>
-                          <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                            <div className="flex items-center justify-center gap-1">
-                              <button
-                                onClick={() => openEditOutroModal(item)}
-                                className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-                                title="Editar investimento"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={() => { setSelectedOutro(item); setActiveModal("outro-delete"); }}
-                                className="p-1.5 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
-                                title="Excluir investimento"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-zinc-950/60 p-2.5 rounded-md border border-slate-200/80 dark:border-white/[0.06] text-xs tabular-nums">
+                          <div>
+                            <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Investido</span>
+                            <span className="font-semibold text-slate-900 dark:text-zinc-100">{brl(item.totalInvestido)}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Taxas</span>
+                            <span className="font-medium text-slate-600 dark:text-zinc-400">{brl(item.taxaImposto)}</span>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Saque</span>
+                            <span className="font-semibold text-slate-900 dark:text-zinc-100">{brl(item.totalSaque)}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditOutroModal(item)}
+                            className="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-white/[0.1] text-slate-700 dark:text-zinc-200 flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" /> Editar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setSelectedOutro(item); setActiveModal("outro-delete"); }}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md cursor-pointer"
+                            title="Excluir"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
         </section>
@@ -3354,11 +4346,10 @@ export default function InvestimentosPage() {
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Total investido (R$)</label>
                   <input
-                    type="number"
-                    step="0.01"
-                    min="0"
+                    type="text"
+                    inputMode="decimal"
                     value={outroTotalInvestido}
-                    onChange={e => setOutroTotalInvestido(e.target.value === "" ? "" : Number(e.target.value))}
+                    onChange={e => setOutroTotalInvestido(sanitizeDecimalInput(e.target.value))}
                     placeholder="0,00"
                     className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100"
                   />
@@ -3369,11 +4360,10 @@ export default function InvestimentosPage() {
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Taxa ou imposto (R$)</label>
                   <input
-                    type="number"
-                    step="0.01"
-                    min="0"
+                    type="text"
+                    inputMode="decimal"
                     value={outroTaxaImposto}
-                    onChange={e => setOutroTaxaImposto(e.target.value === "" ? "" : Number(e.target.value))}
+                    onChange={e => setOutroTaxaImposto(sanitizeDecimalInput(e.target.value))}
                     placeholder="0,00"
                     className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100"
                   />
@@ -3382,11 +4372,10 @@ export default function InvestimentosPage() {
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Total de saque (R$)</label>
                   <input
-                    type="number"
-                    step="0.01"
-                    min="0"
+                    type="text"
+                    inputMode="decimal"
                     value={outroTotalSaque}
-                    onChange={e => setOutroTotalSaque(e.target.value === "" ? "" : Number(e.target.value))}
+                    onChange={e => setOutroTotalSaque(sanitizeDecimalInput(e.target.value))}
                     placeholder="0,00"
                     className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100"
                   />
@@ -3395,9 +4384,9 @@ export default function InvestimentosPage() {
 
               {/* Preview de Lucro Real */}
               {(() => {
-                const inv = outroTotalInvestido === "" ? 0 : Number(outroTotalInvestido);
-                const tax = outroTaxaImposto === "" ? 0 : Number(outroTaxaImposto);
-                const saq = outroTotalSaque === "" ? 0 : Number(outroTotalSaque);
+                const inv = parsePtBrNumber(outroTotalInvestido) || 0;
+                const tax = parsePtBrNumber(outroTaxaImposto) || 0;
+                const saq = parsePtBrNumber(outroTotalSaque) || 0;
                 const hasSaqueVal = saq > 0;
                 const lucro = hasSaqueVal ? (saq - inv - tax) : 0;
                 const pct = (hasSaqueVal && inv > 0) ? (lucro / inv) * 100 : 0;
@@ -3484,12 +4473,13 @@ export default function InvestimentosPage() {
                 <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
                   Classe do investimento
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   {[
-                    { id: "RENDA_FIXA" as const, icon: Landmark, title: "Renda fixa", sub: "CDB, LCI, Tesouro" },
-                    { id: "RENDA_VARIAVEL" as const, icon: TrendingUp, title: "Ações e FIIs", sub: "Bolsa B3, ETFs" },
-                    { id: "CRIPTO" as const, icon: Coins, title: "Criptomoedas", sub: "BTC, ETH, etc." },
+                    { id: "RENDA_FIXA" as const, icon: Landmark, title: "Renda fixa", sub: "CDB, Tesouro" },
+                    { id: "RENDA_VARIAVEL" as const, icon: TrendingUp, title: "Ações/FIIs", sub: "Bolsa B3" },
+                    { id: "CRIPTO" as const, icon: Coins, title: "Cripto", sub: "BTC, ETH" },
                     { id: "APOSTAS" as const, icon: Dice5, title: "Bancas", sub: "Bankroll" },
+                    { id: "OUTROS" as const, icon: Briefcase, title: "Outros", sub: "Alternativos" },
                   ].map((opt) => {
                     const IconComp = opt.icon;
                     const active = quickClasse === opt.id;
@@ -3520,6 +4510,7 @@ export default function InvestimentosPage() {
                   {quickClasse === "RENDA_VARIAVEL" && "Ticker ou código do ativo (ex: PETR4, HGLG11)"}
                   {quickClasse === "CRIPTO" && "Nome do criptoativo (ex: Bitcoin, Ethereum)"}
                   {quickClasse === "APOSTAS" && "Nome da plataforma (ex: Stake, Betano)"}
+                  {quickClasse === "OUTROS" && "Nome do investimento (ex: Startup, P2P, Negócio)"}
                 </label>
                 <input
                   type="text"
@@ -3529,7 +4520,8 @@ export default function InvestimentosPage() {
                   placeholder={
                     quickClasse === "RENDA_FIXA" ? "Ex: Tesouro Selic 2029" :
                     quickClasse === "RENDA_VARIAVEL" ? "Ex: WEGE3" :
-                    quickClasse === "CRIPTO" ? "Ex: Bitcoin (BTC)" : "Ex: Betano"
+                    quickClasse === "CRIPTO" ? "Ex: Bitcoin (BTC)" :
+                    quickClasse === "APOSTAS" ? "Ex: Betano" : "Ex: Empréstimo P2P / Startup"
                   }
                   className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500"
                 />
@@ -3542,12 +4534,11 @@ export default function InvestimentosPage() {
                     Valor do aporte (R$)
                   </label>
                   <input
-                    type="number"
-                    step="0.01"
-                    min="0.01"
+                    type="text"
+                    inputMode="decimal"
                     required
                     value={quickValor}
-                    onChange={(e) => setQuickValor(e.target.value === "" ? "" : Number(e.target.value))}
+                    onChange={(e) => setQuickValor(sanitizeDecimalInput(e.target.value))}
                     placeholder="0,00"
                     className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm font-semibold text-emerald-600 dark:text-emerald-400 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 tabular-nums"
                   />
@@ -3638,10 +4629,10 @@ export default function InvestimentosPage() {
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Quantidade (cotas)</label>
                     <input
-                      type="number"
-                      min="1"
+                      type="text"
+                      inputMode="numeric"
                       value={quickRvQuantidade}
-                      onChange={(e) => setQuickRvQuantidade(e.target.value === "" ? "" : Number(e.target.value))}
+                      onChange={(e) => setQuickRvQuantidade(e.target.value.replace(/\D/g, ""))}
                       placeholder="Ex: 100"
                       className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-sm tabular-nums text-slate-900 dark:text-zinc-100"
                     />

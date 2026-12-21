@@ -10402,6 +10402,182 @@ export async function updateCryptoAssetCotacaoAction(id: string, cotacaoAtual: n
   revalidatePath("/investimentos");
 }
 
+export async function updateInvestmentBrutoAction(id: string, valorAtualBruto: number) {
+  const userId = await requireActiveUserId();
+  const existing = await db.investment.findFirst({ where: { id, userId } });
+  if (!existing) throw new Error("Investimento não encontrado ou não autorizado.");
+
+  await db.investment.update({
+    where: { id },
+    data: { valorAtualBruto: Math.max(0, Number(valorAtualBruto) || 0) },
+  });
+  revalidatePath("/investimentos");
+  revalidatePath("/");
+}
+
+const COINGECKO_SYMBOL_MAP: Record<string, string> = {
+  BTC: "bitcoin",
+  ETH: "ethereum",
+  SOL: "solana",
+  USDT: "tether",
+  USDC: "usd-coin",
+  BNB: "binancecoin",
+  XRP: "ripple",
+  ADA: "cardano",
+  DOGE: "dogecoin",
+  MATIC: "matic-network",
+  POL: "matic-network",
+  AVAX: "avalanche-2",
+  DOT: "polkadot",
+  LINK: "chainlink",
+  LTC: "litecoin",
+  SHIB: "shiba-inu",
+  TRX: "tron",
+  TON: "the-open-network",
+  UNI: "uniswap",
+  NEAR: "near",
+  ARB: "arbitrum",
+  OP: "optimism",
+  SUI: "sui",
+  PEPE: "pepe",
+  RNDR: "render-token",
+  RENDER: "render-token",
+  FET: "fetch-ai",
+  AAVE: "aave",
+  ATOM: "cosmos",
+  XLM: "stellar",
+  HBAR: "hedera-hashgraph",
+  ALGO: "algorand",
+  ICP: "internet-computer",
+  APT: "aptos",
+  DAI: "dai",
+  WBTC: "wrapped-bitcoin",
+  LDO: "lido-dao",
+  MKR: "maker",
+  INJ: "injective-protocol",
+  TIA: "celestia",
+  SEI: "sei-network",
+  WIF: "dogwifcoin",
+  BONK: "bonk",
+  BCH: "bitcoin-cash",
+  ETC: "ethereum-classic",
+  FIL: "filecoin",
+};
+
+/**
+ * Busca cotações atuais em BRL para os ciclos de criptomoedas ABERTOS do usuário
+ * via CoinGecko (com fallback para Binance BRL) — gratuito e sem chave de API.
+ */
+export async function refreshCryptoQuotesBrlAction(): Promise<{
+  success: boolean;
+  updatedCount: number;
+  skippedTokens: string[];
+  error?: string;
+}> {
+  try {
+    const userId = await requireActiveUserId();
+    const openAssets = await db.cryptoAsset.findMany({
+      where: { userId, status: "ABERTO" },
+      select: { id: true, token: true },
+    });
+
+    if (openAssets.length === 0) {
+      return { success: true, updatedCount: 0, skippedTokens: [] };
+    }
+
+    const uniqueTokens: string[] = Array.from(
+      new Set<string>(
+        openAssets
+          .map((a: { token?: string | null }) => String(a.token || "").trim().toUpperCase())
+          .filter((t: string): t is string => Boolean(t))
+      )
+    );
+    const priceByToken = new Map<string, number>();
+
+    // 1. Consulta em lote no CoinGecko
+    const idsToQuery = Array.from(
+      new Set(uniqueTokens.map((t) => COINGECKO_SYMBOL_MAP[t]).filter(Boolean))
+    );
+
+    if (idsToQuery.length > 0) {
+      try {
+        const res = await fetch(
+          `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(idsToQuery.join(","))}&vs_currencies=brl`,
+          { signal: AbortSignal.timeout(7000), cache: "no-store" }
+        );
+        if (res.ok) {
+          const json = (await res.json()) as Record<string, { brl?: number }>;
+          for (const tok of uniqueTokens) {
+            const cgId = COINGECKO_SYMBOL_MAP[tok];
+            const brlPrice = cgId ? Number(json[cgId]?.brl) : NaN;
+            if (Number.isFinite(brlPrice) && brlPrice > 0) {
+              priceByToken.set(tok, brlPrice);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("Aviso ao consultar CoinGecko:", err);
+      }
+    }
+
+    // 2. Fallback para Binance BRL para tokens ainda sem cotação
+    const missingTokens = uniqueTokens.filter((t) => !priceByToken.has(t));
+    if (missingTokens.length > 0) {
+      await Promise.all(
+        missingTokens.map(async (tok) => {
+          try {
+            const r = await fetch(
+              `https://api.binance.com/api/v3/ticker/price?symbol=${encodeURIComponent(tok)}BRL`,
+              { signal: AbortSignal.timeout(5000), cache: "no-store" }
+            );
+            if (r.ok) {
+              const data = (await r.json()) as { price?: string };
+              const p = Number(data?.price);
+              if (Number.isFinite(p) && p > 0) {
+                priceByToken.set(tok, p);
+              }
+            }
+          } catch {}
+        })
+      );
+    }
+
+    let updatedCount = 0;
+    const skippedSet = new Set<string>();
+
+    for (const asset of openAssets) {
+      const tok = String(asset.token || "").trim().toUpperCase();
+      const newPrice = priceByToken.get(tok);
+      if (newPrice && newPrice > 0) {
+        await db.cryptoAsset.update({
+          where: { id: asset.id },
+          data: { cotacaoAtual: newPrice },
+        });
+        updatedCount++;
+      } else if (tok) {
+        skippedSet.add(tok);
+      }
+    }
+
+    revalidatePath("/investimentos");
+    revalidatePath("/");
+
+    return {
+      success: true,
+      updatedCount,
+      skippedTokens: Array.from(skippedSet),
+    };
+  } catch (error: any) {
+    console.error("Erro ao atualizar cotações cripto:", error);
+    return {
+      success: false,
+      updatedCount: 0,
+      skippedTokens: [],
+      error: error?.message || "Não foi possível consultar as cotações agora.",
+    };
+  }
+}
+
 export async function deleteCryptoAssetAction(id: string) {
   const userId = await requireActiveUserId();
   const existing = await db.cryptoAsset.findFirst({ where: { id, userId } });
@@ -11031,7 +11207,7 @@ export async function deleteOtherInvestmentAction(id: string) {
 // ─── NOVO APORTE RÁPIDO COM DÉBITO EM CONTA CORRENTE INTEGRADO ─────────────────
 
 export async function createQuickInvestmentAporteAction(data: {
-  classe: "RENDA_FIXA" | "RENDA_VARIAVEL" | "CRIPTO" | "APOSTAS";
+  classe: "RENDA_FIXA" | "RENDA_VARIAVEL" | "CRIPTO" | "APOSTAS" | "OUTROS";
   titulo: string;
   valor: number;
   data?: string; // YYYY-MM-DD
@@ -11186,6 +11362,17 @@ export async function createQuickInvestmentAporteAction(data: {
         }
       });
     }
+  } else if (data.classe === "OUTROS") {
+    await db.otherInvestment.create({
+      data: {
+        userId,
+        nome: data.titulo,
+        data: dateObj,
+        totalInvestido: valorNum,
+        taxaImposto: 0,
+        totalSaque: 0,
+      },
+    });
   }
 
   revalidatePath("/investimentos");
