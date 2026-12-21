@@ -1078,12 +1078,12 @@ const SECURITY_AUDIT_ACTIONS = [
 ];
 
 /**
- * Retorna os últimos eventos de acesso e segurança da conta autenticada.
+ * Retorna os últimos eventos de acesso e segurança da conta (exclusivo Administrador Master).
  */
 export async function getRecentSecurityEventsAction(limit = 12): Promise<SecurityEventItem[]> {
   try {
     const currentUser = await getCurrentUserAction();
-    if (!currentUser) return [];
+    if (!currentUser || currentUser.role !== "MASTER") return [];
 
     const logs = await prisma.auditLog.findMany({
       where: {

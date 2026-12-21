@@ -269,13 +269,19 @@ export default function ConfiguracoesPage() {
 
   useEffect(() => {
     loadCategories();
-    loadSecurityEvents();
     getMasterRecoveryKeyStatusAction()
       .then((res) => {
         setIsMasterAccount(res.isMaster);
         setHasMasterKey(res.hasConfiguredKey);
+        if (res.isMaster) {
+          loadSecurityEvents();
+        } else {
+          setEventsLoading(false);
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        setEventsLoading(false);
+      });
   }, []);
 
   const filteredCategories = useMemo(() => {
@@ -477,7 +483,9 @@ export default function ConfiguracoesPage() {
       }
       setRevokeFeedback("Todas as outras sessões foram desconectadas com sucesso.");
       setTimeout(() => setRevokeFeedback(""), 4500);
-      await loadSecurityEvents();
+      if (isMasterAccount) {
+        await loadSecurityEvents();
+      }
     } catch (err: any) {
       showAlert(err?.message || "Erro ao encerrar outras sessões.", { variant: "error" });
     } finally {
@@ -1359,73 +1367,75 @@ export default function ConfiguracoesPage() {
                 )}
               </div>
 
-              {/* CARD 4: HISTÓRICO RECENTE DE ACESSOS E SEGURANÇA */}
-              <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-slate-700 dark:text-zinc-300" />
-                      <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
-                        Histórico de acessos e segurança
-                      </h3>
+              {/* CARD 4: HISTÓRICO RECENTE DE ACESSOS E SEGURANÇA (EXCLUSIVO MASTER) */}
+              {isMasterAccount && (
+                <div className="bg-white dark:bg-zinc-900/70 rounded-lg border border-slate-200 dark:border-white/[0.08] p-5 sm:p-6 space-y-4">
+                  <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <ShieldCheck className="w-4 h-4 text-slate-700 dark:text-zinc-300" />
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                          Histórico de acessos e segurança
+                        </h3>
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                        Últimos logins, alterações de senha e encerramentos de sessão registrados na conta Master.
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                      Últimos logins, alterações de senha e encerramentos de sessão registrados na sua conta.
-                    </p>
+
+                    <button
+                      type="button"
+                      onClick={loadSecurityEvents}
+                      disabled={eventsLoading}
+                      title="Atualizar histórico"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-600 dark:text-zinc-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${eventsLoading ? "animate-spin" : ""}`} />
+                      <span className="hidden sm:inline">Atualizar</span>
+                    </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={loadSecurityEvents}
-                    disabled={eventsLoading}
-                    title="Atualizar histórico"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-600 dark:text-zinc-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 shrink-0"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${eventsLoading ? "animate-spin" : ""}`} />
-                    <span className="hidden sm:inline">Atualizar</span>
-                  </button>
-                </div>
-
-                {eventsLoading ? (
-                  <div className="py-6 text-center text-xs text-slate-400 dark:text-zinc-500 flex items-center justify-center gap-2">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Carregando histórico de segurança...</span>
-                  </div>
-                ) : securityEvents.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-slate-400 dark:text-zinc-500">
-                    Nenhum evento recente registrado para esta conta.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-                    {securityEvents.map((ev) => {
-                      const meta = describeSecurityEvent(ev.action);
-                      const deviceLabel = summarizeUserAgent(ev.userAgent);
-                      return (
-                        <div
-                          key={ev.id}
-                          className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
-                        >
-                          <div className="flex items-start gap-2.5 min-w-0">
-                            <span className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${meta.dotClass}`} />
-                            <div className="min-w-0">
-                              <p className="font-medium text-slate-800 dark:text-zinc-200 truncate">
-                                {meta.label}
-                              </p>
-                              <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
-                                {deviceLabel}
-                                {ev.ipAddress && ev.ipAddress !== "unknown" ? ` · IP ${ev.ipAddress}` : ""}
-                              </p>
+                  {eventsLoading ? (
+                    <div className="py-6 text-center text-xs text-slate-400 dark:text-zinc-500 flex items-center justify-center gap-2">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Carregando histórico de segurança...</span>
+                    </div>
+                  ) : securityEvents.length === 0 ? (
+                    <div className="py-6 text-center text-xs text-slate-400 dark:text-zinc-500">
+                      Nenhum evento recente registrado para esta conta.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                      {securityEvents.map((ev) => {
+                        const meta = describeSecurityEvent(ev.action);
+                        const deviceLabel = summarizeUserAgent(ev.userAgent);
+                        return (
+                          <div
+                            key={ev.id}
+                            className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
+                          >
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              <span className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${meta.dotClass}`} />
+                              <div className="min-w-0">
+                                <p className="font-medium text-slate-800 dark:text-zinc-200 truncate">
+                                  {meta.label}
+                                </p>
+                                <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                                  {deviceLabel}
+                                  {ev.ipAddress && ev.ipAddress !== "unknown" ? ` · IP ${ev.ipAddress}` : ""}
+                                </p>
+                              </div>
                             </div>
+                            <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums sm:text-right shrink-0 pl-4.5 sm:pl-0">
+                              {formatDateTimeBR(ev.createdAt)}
+                            </span>
                           </div>
-                          <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums sm:text-right shrink-0 pl-4.5 sm:pl-0">
-                            {formatDateTimeBR(ev.createdAt)}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
