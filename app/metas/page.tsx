@@ -2,9 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { getGoals, getMetasBundleAction, createGoalAction, updateGoalAction, deleteGoalAction, addAporteAction, updateAporteAction, deleteAporteAction, getWalletsAction, toggleGoalStatusAction } from "@/lib/actions";
-import { usePeriod } from "@/components/period-context";
 import { usePrivacyMode } from "@/components/privacy-context";
-import { PeriodHeader } from "@/components/period-header";
 import { CurrencyValue } from "@/components/currency-value";
 import { GoalCelebrationModal } from "@/components/goal-celebration-modal";
 import { useModal } from "@/components/ui/custom-dialog-provider";
@@ -127,22 +125,27 @@ function getIconBadgeStyle(iconName: string, title: string) {
   return "bg-purple-500/20 text-purple-300 border-purple-400/40 shadow-[0_0_12px_rgba(192,132,252,0.2)]";
 }
 
-// Helper para calcular o badge dinâmico de tempo restante
+// Helper para calcular o status de tempo restante (sem emojis redundantes)
 function getDaysRemainingBadge(dataFimStr: string, pct: number) {
   if (pct >= 100) {
     return {
-      text: "✅ Concluída!",
-      style: "bg-emerald-500/20 text-emerald-300 border-emerald-400/50 shadow-[0_0_10px_rgba(16,185,129,0.2)]",
+      text: "Concluída",
+      dotClass: "bg-emerald-500",
+      diffDays: 0,
     };
   }
 
-  if (!dataFimStr) return { text: "Sem prazo", style: "bg-slate-800 text-slate-400 border-slate-700" };
+  if (!dataFimStr) {
+    return { text: "Sem prazo", dotClass: "bg-slate-400 dark:bg-zinc-500", diffDays: null as number | null };
+  }
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   const parts = dataFimStr.split("-");
-  if (parts.length !== 3) return { text: dataFimStr, style: "bg-slate-800 text-slate-300 border-slate-700" };
+  if (parts.length !== 3) {
+    return { text: dataFimStr, dotClass: "bg-slate-400 dark:bg-zinc-500", diffDays: null as number | null };
+  }
 
   const endDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
   endDate.setHours(0, 0, 0, 0);
@@ -153,28 +156,32 @@ function getDaysRemainingBadge(dataFimStr: string, pct: number) {
   if (diffDays < 0) {
     const absDays = Math.abs(diffDays);
     return {
-      text: `🚨 Vencida há ${absDays} dia${absDays > 1 ? "s" : ""}`,
-      style: "bg-rose-500/20 text-rose-300 border-rose-400/50 shadow-[0_0_10px_rgba(244,63,94,0.2)]",
+      text: `Vencida há ${absDays} ${absDays === 1 ? "dia" : "dias"}`,
+      dotClass: "bg-rose-500",
+      diffDays,
     };
   }
 
   if (diffDays === 0) {
     return {
-      text: "⚠️ Vence hoje!",
-      style: "bg-amber-500/20 text-amber-300 border-amber-400/50 shadow-[0_0_10px_rgba(245,158,11,0.2)]",
+      text: "Vence hoje",
+      dotClass: "bg-amber-500",
+      diffDays: 0,
     };
   }
 
   if (diffDays === 1) {
     return {
-      text: "⏳ Falta 1 dia",
-      style: "bg-amber-500/20 text-amber-300 border-amber-400/50 shadow-[0_0_10px_rgba(245,158,11,0.2)]",
+      text: "Falta 1 dia",
+      dotClass: "bg-amber-500",
+      diffDays: 1,
     };
   }
 
   return {
-    text: `⏳ Faltam ${diffDays} dias`,
-    style: "bg-indigo-500/20 text-indigo-300 border-indigo-400/40 shadow-[0_0_10px_rgba(99,102,241,0.2)]",
+    text: `Faltam ${diffDays} dias`,
+    dotClass: "bg-blue-500",
+    diffDays,
   };
 }
 
@@ -218,8 +225,9 @@ export default function MetasPage() {
   const [formAporteWalletId, setFormAporteWalletId] = useState("");
   const [formMoveRealBalance, setFormMoveRealBalance] = useState<boolean>(true);
 
-  // Busca de Metas
+  // Busca e ordenação de Metas
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"deadline" | "progress" | "amount">("deadline");
 
   // --- CARREGAMENTO DO BANCO DE DADOS ---
   const loadAllData = async (active = true) => {
@@ -277,15 +285,26 @@ export default function MetasPage() {
   const completedMetas = metas.filter(m => m.status === "COMPLETED" || m.pct >= 100);
 
   const currentTabMetas = activeTab === "active" ? activeMetas : completedMetas;
-  const filteredMetas = currentTabMetas.filter(m => 
-    m.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredMetas = currentTabMetas
+    .filter(m => m.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    .sort((a, b) => {
+      if (sortBy === "progress") return b.pct - a.pct;
+      if (sortBy === "amount") return b.objetivo - a.objetivo;
+      // deadline (prazo mais próximo primeiro; sem prazo por último)
+      if (!a.dataFim && !b.dataFim) return 0;
+      if (!a.dataFim) return 1;
+      if (!b.dataFim) return -1;
+      return a.dataFim.localeCompare(b.dataFim);
+    });
 
-  // Valores Consolidados Dinâmicos calculados APENAS para as Metas Ativas
-  const totalAcumulado = activeMetas.reduce((sum, m) => sum + m.acumulado, 0);
-  const objetivoFinal  = activeMetas.reduce((sum, m) => sum + m.objetivo, 0);
+  // Valores Consolidados coerentes com a aba atual (Ativas vs Concluídas)
+  const summarySource = activeTab === "completed" ? completedMetas : activeMetas;
+  const totalAcumulado = summarySource.reduce((sum, m) => sum + m.acumulado, 0);
+  const objetivoFinal  = summarySource.reduce((sum, m) => sum + m.objetivo, 0);
   const faltaAportar   = Math.max(0, objetivoFinal - totalAcumulado);
-  const globalPct      = objetivoFinal > 0 ? Math.min(100, Math.round((totalAcumulado / objetivoFinal) * 100)) : 0;
+  const globalPct      = activeTab === "completed"
+    ? (completedMetas.length > 0 ? 100 : 0)
+    : (objetivoFinal > 0 ? Math.min(100, Math.round((totalAcumulado / objetivoFinal) * 100)) : 0);
   const activeMetasCount = activeMetas.length;
 
   // Círculo Radial Progresso Global
@@ -544,13 +563,17 @@ export default function MetasPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 max-w-6xl mx-auto flex flex-col gap-6 md:gap-8 relative select-none">
+    <div className="p-4 sm:p-6 md:p-10 max-w-6xl mx-auto flex flex-col gap-6 md:gap-8 relative">
       
-      {/* ── 1. HEADER GLOBAL ─────────────────────────────────────────────────── */}
-      <PeriodHeader 
-        title="Reservas e metas" 
-        tagline="Acompanhamento de reserva de emergência, metas de poupança e valores a receber." 
-      />
+      {/* ── 1. HEADER LIMPO DIRETO NO FUNDO ───────────────────────────────────── */}
+      <div>
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 dark:text-zinc-50">
+          Reservas e metas
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-0.5">
+          Acompanhamento de metas de poupança, reserva de emergência e valores a receber.
+        </p>
+      </div>
 
       {/* ── 2. SELETOR DE ABAS PRINCIPAIS ──────────────────────────────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -630,19 +653,33 @@ export default function MetasPage() {
         <ReceivablesManager initialWallets={wallets} onBalanceUpdate={loadAllData} />
       ) : (
         <>
-          {/* ── BUSCA LOCAL E BOTÃO NOVA META ─────────────────────────────────── */}
+          {/* ── BUSCA LOCAL, ORDENAÇÃO E BOTÃO NOVA META ──────────────────────── */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             
-            {/* Busca por Palavra-chave */}
-            <div className="relative flex items-center w-full sm:w-auto">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar metas..."
-                className="pl-8 pr-3 py-2 text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-800 dark:text-zinc-100 w-full sm:w-64 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors placeholder-slate-400"
-              />
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+              {/* Busca por Palavra-chave */}
+              <div className="relative flex items-center w-full sm:w-auto">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar metas..."
+                  className="pl-8 pr-3 py-2 text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-800 dark:text-zinc-100 w-full sm:w-60 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 transition-colors placeholder-slate-400"
+                />
+              </div>
+
+              {/* Ordenação rápida */}
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as "deadline" | "progress" | "amount")}
+                aria-label="Ordenar metas"
+                className="px-3 py-2 text-xs font-medium bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.1] rounded-md text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-slate-400 dark:focus:border-zinc-500 cursor-pointer"
+              >
+                <option value="deadline">Prazo mais próximo</option>
+                <option value="progress">Maior progresso</option>
+                <option value="amount">Maior objetivo</option>
+              </select>
             </div>
 
             <button 
@@ -659,11 +696,17 @@ export default function MetasPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-                  Horizonte de conquistas
+                  {activeTab === "completed" ? "Conquistas alcançadas" : "Horizonte de conquistas"}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                  {activeMetasCount} {activeMetasCount === 1 ? "meta ativa" : "metas ativas"}
-                  {completedMetas.length > 0 ? ` · ${completedMetas.length} ${completedMetas.length === 1 ? "concluída" : "concluídas"}` : ""}
+                  {activeTab === "completed"
+                    ? `${completedMetas.length} ${completedMetas.length === 1 ? "meta concluída" : "metas concluídas"}`
+                    : (
+                      <>
+                        {activeMetasCount} {activeMetasCount === 1 ? "meta ativa" : "metas ativas"}
+                        {completedMetas.length > 0 ? ` · ${completedMetas.length} ${completedMetas.length === 1 ? "concluída" : "concluídas"}` : ""}
+                      </>
+                    )}
                 </p>
               </div>
               <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
@@ -682,23 +725,33 @@ export default function MetasPage() {
             {/* 3 KPIs: Total acumulado, Objetivo final e Falta aportar */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
               <div className="flex flex-col">
-                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">Total acumulado</span>
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                  {activeTab === "completed" ? "Total conquistado" : "Total acumulado"}
+                </span>
                 <span className="text-xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-[-0.025em] tabular-nums mt-1 block">
                   <CurrencyValue value={totalAcumulado} />
                 </span>
               </div>
 
               <div className="flex flex-col sm:border-l sm:border-slate-100 dark:sm:border-white/[0.06] sm:pl-4">
-                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">Objetivo final</span>
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                  {activeTab === "completed" ? "Soma dos objetivos" : "Objetivo final"}
+                </span>
                 <span className="text-xl font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.025em] tabular-nums mt-1 block">
                   <CurrencyValue value={objetivoFinal} />
                 </span>
               </div>
 
               <div className="flex flex-col sm:border-l sm:border-slate-100 dark:sm:border-white/[0.06] sm:pl-4">
-                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">Falta aportar</span>
+                <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                  {activeTab === "completed" ? "Metas batidas" : "Falta aportar"}
+                </span>
                 <span className="text-xl font-semibold text-slate-900 dark:text-zinc-100 tracking-[-0.025em] tabular-nums mt-1 block">
-                  <CurrencyValue value={faltaAportar} />
+                  {activeTab === "completed" ? (
+                    `${completedMetas.length}`
+                  ) : (
+                    <CurrencyValue value={faltaAportar} />
+                  )}
                 </span>
               </div>
             </div>
@@ -723,6 +776,16 @@ export default function MetasPage() {
               const breakdown     = meta.walletBreakdown || [];
               const primaryTitle  = breakdown.length > 0 ? breakdown[0].walletTitle : meta.walletTitle;
               const extraCount    = breakdown.length > 1 ? breakdown.length - 1 : 0;
+              const GoalIcon      = ICON_MAP[meta.iconName] || Target;
+              const restanteMeta  = Math.max(0, meta.objetivo - meta.acumulado);
+              const mesesRestantes =
+                daysBadge.diffDays !== null && daysBadge.diffDays > 0
+                  ? Math.max(1, Math.ceil(daysBadge.diffDays / 30))
+                  : null;
+              const aporteMensalSugerido =
+                !isCompleted && restanteMeta > 0 && mesesRestantes
+                  ? restanteMeta / mesesRestantes
+                  : null;
               
               return (
                 <div 
@@ -733,16 +796,21 @@ export default function MetasPage() {
                   {/* Cabeçalho limpo do Card */}
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 
-                          className="text-sm font-semibold text-slate-900 dark:text-zinc-100 leading-snug break-words" 
-                          title={meta.title}
-                        >
-                          {meta.title}
-                        </h3>
-                        <p className="text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5">
-                          {meta.tipo === "COFRINHO" || meta.isRealSaving ? "Cofrinho" : "Planejamento"} · {formatDateDisplay(meta.dataInicio)} a {formatDateDisplay(meta.dataFim)}
-                        </p>
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <div className="w-7 h-7 rounded-md bg-slate-100 dark:bg-zinc-800/80 border border-slate-200/70 dark:border-white/[0.06] flex items-center justify-center text-slate-600 dark:text-zinc-300 shrink-0 mt-0.5">
+                          <GoalIcon className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 
+                            className="text-sm font-semibold text-slate-900 dark:text-zinc-100 leading-snug break-words" 
+                            title={meta.title}
+                          >
+                            {meta.title}
+                          </h3>
+                          <p className="text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5">
+                            {meta.tipo === "COFRINHO" || meta.isRealSaving ? "Cofrinho" : "Planejamento"} · {formatDateDisplay(meta.dataInicio)} a {formatDateDisplay(meta.dataFim)}
+                          </p>
+                        </div>
                       </div>
 
                       {/* Ações discretas */}
@@ -784,7 +852,7 @@ export default function MetasPage() {
                     {/* Status discreto + Conta vinculada */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-500 dark:text-zinc-400">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isCompleted ? "bg-emerald-500" : meta.paceStatus === "BEHIND" ? "bg-amber-500" : "bg-blue-500"}`} />
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isCompleted ? "bg-emerald-500" : daysBadge.dotClass}`} />
                         <span>
                           {isCompleted
                             ? `Concluída ${meta.completedAt ? `em ${meta.completedAt}` : ""}`
@@ -856,19 +924,34 @@ export default function MetasPage() {
                   </div>
 
                   {/* Acumulado / Objetivo */}
-                  <div className="border-t border-slate-100 dark:border-white/[0.06] pt-3 grid grid-cols-2 gap-3">
-                    <div>
-                      <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 block">Acumulado</span>
-                      <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums tracking-[-0.02em] mt-0.5 block">
-                        <CurrencyValue value={meta.acumulado} />
-                      </span>
+                  <div className="border-t border-slate-100 dark:border-white/[0.06] pt-3 space-y-2">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 block">Acumulado</span>
+                        <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums tracking-[-0.02em] mt-0.5 block">
+                          <CurrencyValue value={meta.acumulado} />
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 block">Objetivo</span>
+                        <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tabular-nums tracking-[-0.02em] mt-0.5 block">
+                          <CurrencyValue value={meta.objetivo} />
+                        </span>
+                      </div>
                     </div>
-                    <div>
-                      <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 block">Objetivo</span>
-                      <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 tabular-nums tracking-[-0.02em] mt-0.5 block">
-                        <CurrencyValue value={meta.objetivo} />
-                      </span>
-                    </div>
+
+                    {!isCompleted && restanteMeta > 0 && (
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums pt-0.5">
+                        <span>
+                          Falta <strong className="font-medium text-slate-700 dark:text-zinc-300"><CurrencyValue value={restanteMeta} subtleCents={false} /></strong>
+                        </span>
+                        {aporteMensalSugerido !== null && (
+                          <span className="text-slate-400 dark:text-zinc-500">
+                            ~<CurrencyValue value={aporteMensalSugerido} subtleCents={false} />/mês
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Rodapé: Botões de Ação */}
@@ -1196,9 +1279,64 @@ export default function MetasPage() {
                     />
                   </div>
                 </div>
-                <span className="text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums -mt-2">
-                  Restante para atingir o objetivo: {brl(Math.max(0, selectedGoal.objetivo - selectedGoal.acumulado))}
-                </span>
+                <div className="space-y-2 -mt-2">
+                  {/* Atalhos rápidos de valor */}
+                  {(() => {
+                    const restante = Math.max(0, selectedGoal.objetivo - selectedGoal.acumulado);
+                    const aporteAtual = parseCurrencyInput(formAporteVal);
+                    const novoPct =
+                      selectedGoal.objetivo > 0
+                        ? Math.min(100, Math.round(((selectedGoal.acumulado + aporteAtual) / selectedGoal.objetivo) * 100))
+                        : 0;
+                    return (
+                      <>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {[50, 100, 500].map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              onClick={() =>
+                                setFormAporteVal(
+                                  (aporteAtual + v).toLocaleString("pt-BR", {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })
+                                )
+                              }
+                              className="px-2 py-1 rounded-md border border-slate-200 dark:border-white/[0.1] bg-slate-50 hover:bg-slate-100 dark:bg-zinc-950 dark:hover:bg-zinc-800 text-[11px] font-medium text-slate-700 dark:text-zinc-300 tabular-nums cursor-pointer transition-colors"
+                            >
+                              +R$ {v}
+                            </button>
+                          ))}
+                          {restante > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFormAporteVal(
+                                  restante.toLocaleString("pt-BR", {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })
+                                )
+                              }
+                              className="px-2 py-1 rounded-md border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 hover:bg-emerald-100/70 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 cursor-pointer transition-colors"
+                            >
+                              Completar meta
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
+                          <span>Restante: {brl(restante)}</span>
+                          {aporteAtual > 0 && (
+                            <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                              Progresso: {selectedGoal.pct}% → {novoPct}%
+                            </span>
+                          )}
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
 
                 {/* Opção de Movimentação Financeira Real */}
                 <div className="p-3 rounded-lg bg-slate-50 dark:bg-zinc-950/70 border border-slate-200/80 dark:border-white/[0.08] flex items-start gap-2.5">

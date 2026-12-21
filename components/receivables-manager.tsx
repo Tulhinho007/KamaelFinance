@@ -27,6 +27,9 @@ import {
   getWalletsAction
 } from "@/lib/actions";
 import { useModal } from "@/components/ui/custom-dialog-provider";
+import { CurrencyValue } from "@/components/currency-value";
+import { usePrivacyMode } from "@/components/privacy-context";
+import { parseCurrencyInput } from "@/lib/constants";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -66,6 +69,9 @@ interface ReceivablesManagerProps {
 
 export function ReceivablesManager({ initialWallets, onBalanceUpdate }: ReceivablesManagerProps = {}) {
   const { showAlert, showConfirm } = useModal();
+  const { isPrivate } = usePrivacyMode();
+  const brl = (v: number) =>
+    isPrivate ? "R$ •••••" : (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const [receivables, setReceivables] = useState<ReceivableItem[]>([]);
   const [wallets, setWallets] = useState<any[]>(() => {
     if (initialWallets && initialWallets.length > 0) {
@@ -84,14 +90,14 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newDesc, setNewDesc] = useState("");
   const [newDebtor, setNewDebtor] = useState("");
-  const [newTotal, setNewTotal] = useState<number | "">("");
+  const [newTotal, setNewTotal] = useState<string>("");
   const [newStartDate, setNewStartDate] = useState(new Date().toISOString().split("T")[0]);
   const [newDueDate, setNewDueDate] = useState("");
   const [isSubmittingNew, setIsSubmittingNew] = useState(false);
 
   // Modal Abater / Receber Parcela
   const [selectedReceivable, setSelectedReceivable] = useState<ReceivableItem | null>(null);
-  const [paymentAmount, setPaymentAmount] = useState<number | "">("");
+  const [paymentAmount, setPaymentAmount] = useState<string>("");
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split("T")[0]);
   const [paymentWalletId, setPaymentWalletId] = useState("");
   const [paymentNotes, setPaymentNotes] = useState("");
@@ -135,7 +141,8 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
   // Criação de Nova Cobrança
   const handleCreateReceivable = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newDesc.trim() || !newTotal || Number(newTotal) <= 0) {
+    const totalNum = parseCurrencyInput(newTotal);
+    if (!newDesc.trim() || totalNum <= 0) {
       showAlert("Por favor, preencha a descrição e o valor acordado.", { variant: "warning" });
       return;
     }
@@ -145,7 +152,7 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
       await createReceivableAction({
         description: newDesc.trim(),
         debtor: newDebtor.trim() || undefined,
-        totalAmount: Number(newTotal),
+        totalAmount: totalNum,
         startDate: newStartDate,
         dueDate: newDueDate || undefined,
       });
@@ -168,7 +175,11 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
   // Abrir Modal de Pagamento
   const openPaymentModal = async (item: ReceivableItem) => {
     setSelectedReceivable(item);
-    setPaymentAmount(item.remainingAmount > 0 ? item.remainingAmount : "");
+    setPaymentAmount(
+      item.remainingAmount > 0
+        ? item.remainingAmount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        : ""
+    );
     setPaymentDate(new Date().toISOString().split("T")[0]);
     setPaymentNotes("");
     setPaymentWalletId("");
@@ -188,7 +199,7 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
     e.preventDefault();
     if (!selectedReceivable) return;
 
-    const val = Number(paymentAmount);
+    const val = parseCurrencyInput(paymentAmount);
     if (!val || val <= 0) {
       showAlert("Informe um valor válido para a parcela recebida.", { variant: "warning" });
       return;
@@ -321,58 +332,61 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
         </button>
       </div>
 
-      {/* ── 2. CARDS RESUMO DO MÓDULO (3 CARDS) ──────────────────────────────── */}
+      {/* ── 2. CARDS RESUMO DO MÓDULO (3 CARDS ALINHADOS PELA MESMA BASE) ───── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         
         {/* Card 1: Total Acordado */}
-        <div className="p-5 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] flex flex-col justify-between space-y-2 rounded-lg">
+        <div className="p-5 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg flex flex-col">
           <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
             Total acordado
           </span>
-          <div>
-            <p className="text-2xl font-semibold text-slate-900 dark:text-zinc-50 tracking-tight tabular-nums">
-              {brl(totalGeralAcordado)}
-            </p>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+          <p className="text-2xl font-semibold text-slate-900 dark:text-zinc-50 tracking-tight mt-2">
+            <CurrencyValue value={totalGeralAcordado} />
+          </p>
+          <div className="mt-auto pt-3">
+            <p className="text-xs text-slate-500 dark:text-zinc-400">
               {receivables.length} {receivables.length === 1 ? "cobrança registrada" : "cobranças registradas"}
             </p>
           </div>
         </div>
 
         {/* Card 2: Já Recebido com Barra Embutida */}
-        <div className="p-5 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] flex flex-col justify-between space-y-2 rounded-lg">
-          <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-            Total já recebido
-          </span>
-          <div className="space-y-2">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">
-                {brl(totalGeralRecebido)}
-              </p>
-              <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
-                {percentualGeral}% quitado
-              </span>
-            </div>
+        <div className="p-5 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg flex flex-col">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+              Total já recebido
+            </span>
+            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
+              {percentualGeral}% quitado
+            </span>
+          </div>
+          <p className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-tight mt-2">
+            <CurrencyValue value={totalGeralRecebido} />
+          </p>
+          <div className="mt-auto pt-3 space-y-1.5">
             <div className="w-full bg-slate-100 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-500 bg-emerald-500"
                 style={{ width: `${percentualGeral}%` }}
               />
             </div>
+            <p className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
+              {receivables.filter(r => r.status === "COMPLETED" || r.remainingAmount <= 0).length} de {receivables.length} {receivables.length === 1 ? "quitada" : "quitadas"}
+            </p>
           </div>
         </div>
 
         {/* Card 3: Saldo Restante Pendente */}
-        <div className="p-5 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] flex flex-col justify-between space-y-2 rounded-lg">
+        <div className="p-5 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg flex flex-col">
           <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
             Saldo restante a receber
           </span>
-          <div>
-            <p className="text-2xl font-semibold text-amber-600 dark:text-amber-400 tracking-tight tabular-nums">
-              {brl(totalGeralRestante)}
-            </p>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-              {receivables.filter(r => r.remainingAmount > 0).length} cobranças com saldo em aberto
+          <p className="text-2xl font-semibold text-amber-600 dark:text-amber-400 tracking-tight mt-2">
+            <CurrencyValue value={totalGeralRestante} />
+          </p>
+          <div className="mt-auto pt-3">
+            <p className="text-xs text-slate-500 dark:text-zinc-400">
+              {receivables.filter(r => r.remainingAmount > 0).length} {receivables.filter(r => r.remainingAmount > 0).length === 1 ? "cobrança com saldo em aberto" : "cobranças com saldo em aberto"}
             </p>
           </div>
         </div>
@@ -679,12 +693,11 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
                   Valor total acordado (R$)
                 </label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   required
-                  min="0.01"
-                  step="0.01"
                   value={newTotal}
-                  onChange={e => setNewTotal(e.target.value === "" ? "" : Number(e.target.value))}
+                  onChange={e => setNewTotal(e.target.value.replace(/[^0-9.,]/g, ""))}
                   placeholder="Ex: 1700,00"
                   className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold tabular-nums text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 transition-colors"
                 />
@@ -783,7 +796,14 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
                   {selectedReceivable.remainingAmount > 0 && (
                     <button
                       type="button"
-                      onClick={() => setPaymentAmount(selectedReceivable.remainingAmount)}
+                      onClick={() =>
+                        setPaymentAmount(
+                          selectedReceivable.remainingAmount.toLocaleString("pt-BR", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })
+                        )
+                      }
                       className="text-xs font-medium text-slate-700 dark:text-zinc-300 underline underline-offset-2 hover:text-slate-900 dark:hover:text-zinc-100 cursor-pointer tabular-nums"
                     >
                       Quitar tudo ({brl(selectedReceivable.remainingAmount)})
@@ -791,13 +811,12 @@ export function ReceivablesManager({ initialWallets, onBalanceUpdate }: Receivab
                   )}
                 </div>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   required
                   autoFocus
-                  min="0.01"
-                  step="0.01"
                   value={paymentAmount}
-                  onChange={e => setPaymentAmount(e.target.value === "" ? "" : Number(e.target.value))}
+                  onChange={e => setPaymentAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
                   placeholder="0,00"
                   className="w-full rounded-md bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300 transition-colors"
                 />
