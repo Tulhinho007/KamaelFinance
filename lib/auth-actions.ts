@@ -1431,6 +1431,7 @@ export async function deleteMyAccountAction(password: string): Promise<{
           OR: [
             { key: { startsWith: `challenge_grid:${user.id}:` } },
             { key: `challenge_custom_list:${user.id}` },
+            { key: `challenge_preset_copies:${user.id}` },
           ],
         },
       }).catch(() => {});

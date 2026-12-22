@@ -27,6 +27,8 @@ import {
   Pencil,
   Trash2,
   X,
+  CopyPlus,
+  Landmark,
 } from "lucide-react";
 import {
   PRESET_CHALLENGES,
@@ -41,6 +43,8 @@ import {
   type SavingsChallengeId,
   type SixMonthsMode,
   type PresetChallengeConfig,
+  type PresetChallengeCopy,
+  type ChallengeWalletOption,
   type CustomChallenge,
   type CustomChallengeFrequency,
   type CustomChallengeMode,
@@ -48,6 +52,7 @@ import {
 import {
   getAllChallengesBundleAction,
   saveSavingsChallengeProgressAction,
+  savePresetCopiesListAction,
   saveCustomChallengesListAction,
   type SavingsChallengeState,
 } from "@/lib/savings-challenge-actions";
@@ -59,11 +64,20 @@ import { useModal } from "@/components/ui/custom-dialog-provider";
 const WEEKS_IN_YEAR = 52;
 const PRESET_TARGETS_6M = [1000, 2000, 3000, 5000, 6000, 10000];
 const PRESET_DAYS_30D = [10, 15, 30, 60];
+const CUSTOM_WALLET_SENTINEL = "__custom__";
 
-type CatalogTab = "all" | "active" | ChallengeTier | "personalizados";
+type CatalogTab =
+  | "all"
+  | "active"
+  | ChallengeTier
+  | "personalizados"
+  | "concluidos";
+
 type GridFilter = "all" | "pending" | "done";
+
 type SelectedTarget =
   | { type: "preset"; id: SavingsChallengeId }
+  | { type: "copy"; id: string }
   | { type: "custom"; id: string }
   | null;
 
@@ -73,12 +87,17 @@ type PresetProgressEntry = {
   targetAmount: number | null;
   mode: SixMonthsMode | null;
   totalDays: number | null;
+  walletId: string | null;
+  walletLabel: string | null;
   updatedAt: string | null;
 };
 
 type PresetStore = Record<SavingsChallengeId, PresetProgressEntry>;
 
-const ICON_COMPONENTS: Record<PresetChallengeConfig["iconKey"], React.ElementType> = {
+const ICON_COMPONENTS: Record<
+  PresetChallengeConfig["iconKey"],
+  React.ElementType
+> = {
   coins: Coins,
   sparkles: Sparkles,
   wallet: Wallet,
@@ -108,6 +127,28 @@ function formatCompactMoney(val: number): string {
   });
 }
 
+function formatWalletOptionLabel(w: ChallengeWalletOption): string {
+  if (w.bankName && w.bankName.trim() && w.bankName.trim() !== w.title.trim()) {
+    return `${w.title} (${w.bankName})`;
+  }
+  return w.title;
+}
+
+function resolveWalletDisplay(
+  walletId: string | null | undefined,
+  walletLabel: string | null | undefined,
+  wallets: ChallengeWalletOption[]
+): string | null {
+  if (walletId && walletId !== CUSTOM_WALLET_SENTINEL) {
+    const found = wallets.find((w) => w.id === walletId);
+    if (found) return formatWalletOptionLabel(found);
+  }
+  if (walletLabel && walletLabel.trim()) {
+    return walletLabel.trim();
+  }
+  return null;
+}
+
 function buildInitialPresetStore(): PresetStore {
   const store = {} as PresetStore;
   for (const ch of PRESET_CHALLENGES) {
@@ -117,6 +158,8 @@ function buildInitialPresetStore(): PresetStore {
       targetAmount: ch.id === "desafio_6_meses" ? 0 : null,
       mode: ch.id === "desafio_6_meses" ? "progressive" : null,
       totalDays: ch.id === "desafio_30_dias" ? 30 : null,
+      walletId: null,
+      walletLabel: null,
       updatedAt: null,
     };
   }
@@ -125,7 +168,12 @@ function buildInitialPresetStore(): PresetStore {
 
 function computePresetSummary(
   cfg: PresetChallengeConfig,
-  entry: PresetProgressEntry
+  entry: {
+    marked: Set<number>;
+    targetAmount?: number | null;
+    mode?: SixMonthsMode | null;
+    totalDays?: number | null;
+  }
 ) {
   if (cfg.kind === "six_months") {
     const target = Math.max(0, Number(entry.targetAmount || 0));
@@ -189,7 +237,8 @@ function computeCustomSummary(ch: CustomChallenge) {
       }
     }
     saved = Number(saved.toFixed(2));
-    const pct = ch.targetAmount > 0 ? Math.min(100, (saved / ch.targetAmount) * 100) : 0;
+    const pct =
+      ch.targetAmount > 0 ? Math.min(100, (saved / ch.targetAmount) * 100) : 0;
     return {
       saved,
       goal: ch.targetAmount,
@@ -204,7 +253,8 @@ function computeCustomSummary(ch: CustomChallenge) {
   const saved = Number(
     ch.deposits.reduce((s, d) => s + Number(d.amount || 0), 0).toFixed(2)
   );
-  const pct = ch.targetAmount > 0 ? Math.min(100, (saved / ch.targetAmount) * 100) : 0;
+  const pct =
+    ch.targetAmount > 0 ? Math.min(100, (saved / ch.targetAmount) * 100) : 0;
   return {
     saved,
     goal: ch.targetAmount,
@@ -220,8 +270,14 @@ export default function DesafiosFinanceirosPage() {
   const { showConfirm, showAlert } = useModal();
   const { isPrivate } = usePrivacyMode();
 
-  const [presetStore, setPresetStore] = useState<PresetStore>(buildInitialPresetStore);
-  const [customChallenges, setCustomChallenges] = useState<CustomChallenge[]>([]);
+  const [presetStore, setPresetStore] = useState<PresetStore>(
+    buildInitialPresetStore
+  );
+  const [presetCopies, setPresetCopies] = useState<PresetChallengeCopy[]>([]);
+  const [customChallenges, setCustomChallenges] = useState<CustomChallenge[]>(
+    []
+  );
+  const [wallets, setWallets] = useState<ChallengeWalletOption[]>([]);
   const [catalogTab, setCatalogTab] = useState<CatalogTab>("all");
   const [selected, setSelected] = useState<SelectedTarget>(null);
 
@@ -232,6 +288,8 @@ export default function DesafiosFinanceirosPage() {
   const [invert52Order, setInvert52Order] = useState<boolean>(false);
   const [customTarget6mInput, setCustomTarget6mInput] = useState<string>("");
   const [customDays30Input, setCustomDays30Input] = useState<string>("30");
+  const [customWalletTextInput, setCustomWalletTextInput] =
+    useState<string>("");
 
   // Depósito livre (desafios personalizados no modo "free")
   const [freeDepositVal, setFreeDepositVal] = useState<string>("");
@@ -240,16 +298,31 @@ export default function DesafiosFinanceirosPage() {
   );
   const [freeDepositNote, setFreeDepositNote] = useState<string>("");
 
-  // Modal Criar / Editar Desafio Personalizado
-  const [customModalOpen, setCustomModalOpen] = useState<boolean>(false);
+  // Modal Criar / Editar (Personalizado ou Repetir Modelo Pronto)
+  const [modalOpen, setModalOpen] = useState<boolean>(false);
+  const [modalTab, setModalTab] = useState<"custom" | "duplicate">("custom");
   const [editingCustomId, setEditingCustomId] = useState<string | null>(null);
+  const [editingCopyId, setEditingCopyId] = useState<string | null>(null);
+
+  // Campos de desafio personalizado
   const [formTitle, setFormTitle] = useState<string>("");
   const [formTarget, setFormTarget] = useState<string>("");
   const [formMode, setFormMode] = useState<CustomChallengeMode>("free");
   const [formDepositAmt, setFormDepositAmt] = useState<string>("");
-  const [formFrequency, setFormFrequency] = useState<CustomChallengeFrequency>("livre");
+  const [formFrequency, setFormFrequency] =
+    useState<CustomChallengeFrequency>("livre");
   const [formStartDate, setFormStartDate] = useState<string>("");
   const [formEndDate, setFormEndDate] = useState<string>("");
+
+  // Campos de duplicação de modelo pronto
+  const [dupPresetId, setDupPresetId] =
+    useState<SavingsChallengeId>("desafio_moedinhas");
+  const [dupLabel, setDupLabel] = useState<string>("");
+
+  // Conta visual nos modais
+  const [formWalletSelect, setFormWalletSelect] = useState<string>("");
+  const [formWalletCustomLabel, setFormWalletCustomLabel] =
+    useState<string>("");
 
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
@@ -267,6 +340,8 @@ export default function DesafiosFinanceirosPage() {
           targetAmount?: number | null;
           mode?: SixMonthsMode | null;
           totalDays?: number | null;
+          walletId?: string | null;
+          walletLabel?: string | null;
         }
       >
     >
@@ -277,7 +352,7 @@ export default function DesafiosFinanceirosPage() {
     let active = true;
 
     getAllChallengesBundleAction()
-      .then(({ presets, custom }) => {
+      .then(({ presets, presetCopies: copies, custom, wallets: walletList }) => {
         if (!active) return;
         const nextStore = buildInitialPresetStore();
         for (const ch of PRESET_CHALLENGES) {
@@ -295,22 +370,15 @@ export default function DesafiosFinanceirosPage() {
                   : "progressive"
                 : null,
             totalDays: ch.id === "desafio_30_dias" ? item.totalDays || 30 : null,
+            walletId: item.walletId || null,
+            walletLabel: item.walletLabel || null,
             updatedAt: item.updatedAt || null,
           };
         }
         setPresetStore(nextStore);
+        setPresetCopies(copies || []);
         setCustomChallenges(custom || []);
-
-        const t6m = nextStore.desafio_6_meses.targetAmount || 0;
-        setCustomTarget6mInput(
-          t6m > 0
-            ? t6m.toLocaleString("pt-BR", {
-                minimumFractionDigits: Number.isInteger(t6m) ? 0 : 2,
-                maximumFractionDigits: 2,
-              })
-            : ""
-        );
-        setCustomDays30Input(String(nextStore.desafio_30_dias.totalDays || 30));
+        setWallets(walletList || []);
       })
       .catch((err) => {
         console.error("Erro ao carregar desafios:", err);
@@ -327,22 +395,88 @@ export default function DesafiosFinanceirosPage() {
     };
   }, []);
 
-  // Persistência debounced para desafios prontos
+  // Sincroniza inputs auxiliares quando troca o desafio aberto
+  useEffect(() => {
+    if (!selected) return;
+    if (selected.type === "preset") {
+      const entry = presetStore[selected.id];
+      if (selected.id === "desafio_6_meses") {
+        const t = entry.targetAmount || 0;
+        setCustomTarget6mInput(
+          t > 0
+            ? t.toLocaleString("pt-BR", {
+                minimumFractionDigits: Number.isInteger(t) ? 0 : 2,
+                maximumFractionDigits: 2,
+              })
+            : ""
+        );
+      }
+      if (selected.id === "desafio_30_dias") {
+        setCustomDays30Input(String(entry.totalDays || 30));
+      }
+      setCustomWalletTextInput(
+        !entry.walletId || entry.walletId === CUSTOM_WALLET_SENTINEL
+          ? entry.walletLabel || ""
+          : ""
+      );
+    } else if (selected.type === "copy") {
+      const copy = presetCopies.find((c) => c.id === selected.id);
+      if (copy) {
+        if (copy.presetId === "desafio_6_meses") {
+          const t = copy.targetAmount || 0;
+          setCustomTarget6mInput(
+            t > 0
+              ? t.toLocaleString("pt-BR", {
+                  minimumFractionDigits: Number.isInteger(t) ? 0 : 2,
+                  maximumFractionDigits: 2,
+                })
+              : ""
+          );
+        }
+        if (copy.presetId === "desafio_30_dias") {
+          setCustomDays30Input(String(copy.totalDays || 30));
+        }
+        setCustomWalletTextInput(
+          !copy.walletId || copy.walletId === CUSTOM_WALLET_SENTINEL
+            ? copy.walletLabel || ""
+            : ""
+        );
+      }
+    } else if (selected.type === "custom") {
+      const ch = customChallenges.find((c) => c.id === selected.id);
+      if (ch) {
+        setCustomWalletTextInput(
+          !ch.walletId || ch.walletId === CUSTOM_WALLET_SENTINEL
+            ? ch.walletLabel || ""
+            : ""
+        );
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.type, selected?.id]);
+
+  // Persistência debounced para desafios prontos base
   const persistPresetDebounced = useCallback(
     (
       challengeId: SavingsChallengeId,
       nextMarked: number[],
       nextDates: Record<string, string>,
-      nextTargetAmount?: number | null,
-      nextMode?: SixMonthsMode | null,
-      nextTotalDays?: number | null
+      opts?: {
+        targetAmount?: number | null;
+        mode?: SixMonthsMode | null;
+        totalDays?: number | null;
+        walletId?: string | null;
+        walletLabel?: string | null;
+      }
     ) => {
       latestPresetPayloadRef.current[challengeId] = {
         marked: nextMarked,
         markedDates: nextDates,
-        targetAmount: nextTargetAmount,
-        mode: nextMode,
-        totalDays: nextTotalDays,
+        targetAmount: opts?.targetAmount,
+        mode: opts?.mode,
+        totalDays: opts?.totalDays,
+        walletId: opts?.walletId,
+        walletLabel: opts?.walletLabel,
       };
       setSaving(true);
 
@@ -360,6 +494,8 @@ export default function DesafiosFinanceirosPage() {
             targetAmount: snapshot.targetAmount,
             mode: snapshot.mode,
             totalDays: snapshot.totalDays,
+            walletId: snapshot.walletId,
+            walletLabel: snapshot.walletLabel,
           });
           if (!res.success) {
             showAlert(res.error || "Não foi possível salvar seu progresso.", {
@@ -379,12 +515,33 @@ export default function DesafiosFinanceirosPage() {
         } finally {
           setSaving(false);
         }
-      }, 300);
+      }, 280);
     },
     [showAlert]
   );
 
-  // Persistência imediata para desafios personalizados
+  // Persistência para cópias de desafios prontos
+  const persistPresetCopiesList = useCallback(
+    async (nextCopies: PresetChallengeCopy[]) => {
+      setPresetCopies(nextCopies);
+      setSaving(true);
+      try {
+        const res = await savePresetCopiesListAction(nextCopies);
+        if (!res.success) {
+          showAlert(res.error || "Erro ao salvar cópia do desafio.", {
+            variant: "error",
+          });
+        }
+      } catch {
+        showAlert("Erro ao sincronizar cópia do desafio.", { variant: "error" });
+      } finally {
+        setSaving(false);
+      }
+    },
+    [showAlert]
+  );
+
+  // Persistência para desafios personalizados
   const persistCustomList = useCallback(
     async (nextList: CustomChallenge[]) => {
       setCustomChallenges(nextList);
@@ -417,9 +574,19 @@ export default function DesafiosFinanceirosPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // ── Handlers do Modal Personalizado ──
-  const openCreateCustomModal = () => {
+  const suggestNextCopyLabel = (presetId: SavingsChallengeId): string => {
+    const baseTitle = PRESET_CHALLENGES_MAP[presetId].title;
+    const existingCount = presetCopies.filter(
+      (c) => c.presetId === presetId
+    ).length;
+    return `${baseTitle} #${existingCount + 2}`;
+  };
+
+  // ── Abertura dos modais ──
+  const openCreateModal = (initialTab: "custom" | "duplicate" = "custom") => {
     setEditingCustomId(null);
+    setEditingCopyId(null);
+    setModalTab(initialTab);
     setFormTitle("");
     setFormTarget("");
     setFormMode("free");
@@ -427,11 +594,47 @@ export default function DesafiosFinanceirosPage() {
     setFormFrequency("livre");
     setFormStartDate(new Date().toISOString().split("T")[0]);
     setFormEndDate("");
-    setCustomModalOpen(true);
+    setDupPresetId("desafio_moedinhas");
+    setDupLabel(suggestNextCopyLabel("desafio_moedinhas"));
+    setFormWalletSelect("");
+    setFormWalletCustomLabel("");
+    setModalOpen(true);
+  };
+
+  const openDuplicatePresetModal = (presetId: SavingsChallengeId) => {
+    setEditingCustomId(null);
+    setEditingCopyId(null);
+    setModalTab("duplicate");
+    setDupPresetId(presetId);
+    setDupLabel(suggestNextCopyLabel(presetId));
+    setFormWalletSelect("");
+    setFormWalletCustomLabel("");
+    setModalOpen(true);
+  };
+
+  const openEditCopyModal = (copy: PresetChallengeCopy) => {
+    setEditingCustomId(null);
+    setEditingCopyId(copy.id);
+    setModalTab("duplicate");
+    setDupPresetId(copy.presetId);
+    setDupLabel(copy.label);
+    if (copy.walletId && copy.walletId !== CUSTOM_WALLET_SENTINEL) {
+      setFormWalletSelect(copy.walletId);
+      setFormWalletCustomLabel("");
+    } else if (copy.walletLabel) {
+      setFormWalletSelect(CUSTOM_WALLET_SENTINEL);
+      setFormWalletCustomLabel(copy.walletLabel);
+    } else {
+      setFormWalletSelect("");
+      setFormWalletCustomLabel("");
+    }
+    setModalOpen(true);
   };
 
   const openEditCustomModal = (ch: CustomChallenge) => {
+    setEditingCopyId(null);
     setEditingCustomId(ch.id);
+    setModalTab("custom");
     setFormTitle(ch.title);
     setFormTarget(
       ch.targetAmount.toLocaleString("pt-BR", {
@@ -451,11 +654,77 @@ export default function DesafiosFinanceirosPage() {
     setFormFrequency(ch.frequency);
     setFormStartDate(ch.startDate || "");
     setFormEndDate(ch.endDate || "");
-    setCustomModalOpen(true);
+    if (ch.walletId && ch.walletId !== CUSTOM_WALLET_SENTINEL) {
+      setFormWalletSelect(ch.walletId);
+      setFormWalletCustomLabel("");
+    } else if (ch.walletLabel) {
+      setFormWalletSelect(CUSTOM_WALLET_SENTINEL);
+      setFormWalletCustomLabel(ch.walletLabel);
+    } else {
+      setFormWalletSelect("");
+      setFormWalletCustomLabel("");
+    }
+    setModalOpen(true);
   };
 
-  const handleSubmitCustomModal = async (e: React.FormEvent) => {
+  const extractModalWalletFields = (): {
+    walletId: string | null;
+    walletLabel: string | null;
+  } => {
+    if (!formWalletSelect) return { walletId: null, walletLabel: null };
+    if (formWalletSelect === CUSTOM_WALLET_SENTINEL) {
+      const lbl = formWalletCustomLabel.trim().slice(0, 60);
+      return lbl
+        ? { walletId: CUSTOM_WALLET_SENTINEL, walletLabel: lbl }
+        : { walletId: null, walletLabel: null };
+    }
+    const found = wallets.find((w) => w.id === formWalletSelect);
+    return {
+      walletId: formWalletSelect,
+      walletLabel: found ? formatWalletOptionLabel(found) : null,
+    };
+  };
+
+  const handleSubmitModal = async (e: React.FormEvent) => {
     e.preventDefault();
+    const { walletId, walletLabel } = extractModalWalletFields();
+    const nowIso = new Date().toISOString();
+
+    if (modalTab === "duplicate") {
+      const label = dupLabel.trim() || suggestNextCopyLabel(dupPresetId);
+      if (editingCopyId) {
+        const nextCopies = presetCopies.map((c) =>
+          c.id === editingCopyId
+            ? { ...c, label, walletId, walletLabel, updatedAt: nowIso }
+            : c
+        );
+        setModalOpen(false);
+        await persistPresetCopiesList(nextCopies);
+        return;
+      }
+
+      const newCopyId = `copy-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const createdCopy: PresetChallengeCopy = {
+        id: newCopyId,
+        presetId: dupPresetId,
+        label,
+        marked: [],
+        markedDates: {},
+        targetAmount: dupPresetId === "desafio_6_meses" ? 0 : null,
+        mode: dupPresetId === "desafio_6_meses" ? "progressive" : null,
+        totalDays: dupPresetId === "desafio_30_dias" ? 30 : null,
+        walletId,
+        walletLabel,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      setModalOpen(false);
+      await persistPresetCopiesList([createdCopy, ...presetCopies]);
+      openChallenge({ type: "copy", id: newCopyId });
+      return;
+    }
+
+    // Modo Personalizado
     const title = formTitle.trim();
     const targetAmount = parseCurrencyInput(formTarget);
     if (!title) {
@@ -471,15 +740,14 @@ export default function DesafiosFinanceirosPage() {
     if (formMode === "fixed_grid") {
       const parsedDep = parseCurrencyInput(formDepositAmt);
       if (!parsedDep || parsedDep <= 0) {
-        showAlert("Informe o valor de cada depósito para gerar os quadradinhos.", {
-          variant: "warning",
-        });
+        showAlert(
+          "Informe o valor de cada depósito para gerar os quadradinhos.",
+          { variant: "warning" }
+        );
         return;
       }
       depositAmount = Math.min(targetAmount, parsedDep);
     }
-
-    const nowIso = new Date().toISOString();
 
     if (editingCustomId) {
       const nextList = customChallenges.map((c) =>
@@ -493,11 +761,13 @@ export default function DesafiosFinanceirosPage() {
               frequency: formFrequency,
               startDate: formStartDate || null,
               endDate: formEndDate || null,
+              walletId,
+              walletLabel,
               updatedAt: nowIso,
             }
           : c
       );
-      setCustomModalOpen(false);
+      setModalOpen(false);
       await persistCustomList(nextList);
     } else {
       const newId = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -510,16 +780,34 @@ export default function DesafiosFinanceirosPage() {
         frequency: formFrequency,
         startDate: formStartDate || null,
         endDate: formEndDate || null,
+        walletId,
+        walletLabel,
         marked: [],
         markedDates: {},
         deposits: [],
         createdAt: nowIso,
         updatedAt: nowIso,
       };
-      setCustomModalOpen(false);
+      setModalOpen(false);
       await persistCustomList([created, ...customChallenges]);
       openChallenge({ type: "custom", id: newId });
     }
+  };
+
+  const handleDeleteCopyChallenge = async (copy: PresetChallengeCopy) => {
+    const confirmed = await showConfirm(
+      `Deseja excluir permanentemente o desafio "${copy.label}"?`,
+      {
+        title: "Excluir cópia do desafio",
+        variant: "danger",
+        confirmText: "Excluir",
+      }
+    );
+    if (!confirmed) return;
+
+    const nextCopies = presetCopies.filter((c) => c.id !== copy.id);
+    setSelected(null);
+    await persistPresetCopiesList(nextCopies);
   };
 
   const handleDeleteCustomChallenge = async (ch: CustomChallenge) => {
@@ -538,40 +826,208 @@ export default function DesafiosFinanceirosPage() {
     await persistCustomList(nextList);
   };
 
-  // ── Contagens para os filtros do catálogo ──
-  const activeCount = useMemo(() => {
-    let count = 0;
-    for (const ch of PRESET_CHALLENGES) {
-      if (computePresetSummary(ch, presetStore[ch.id]).started) count += 1;
-    }
-    for (const c of customChallenges) {
-      if (computeCustomSummary(c).started) count += 1;
-    }
-    return count;
-  }, [presetStore, customChallenges]);
+  // ── Classificação de itens (Ativos / Não concluídos / Concluídos) ──
+  const catalogStats = useMemo(() => {
+    let activeCount = 0;
+    let completedCount = 0;
+    let nonCompletedTotal = 0;
+    let totalGuardadoGeral = 0;
+    let totalGuardadoConcluidos = 0;
+    const tierCounts: Record<ChallengeTier, number> = {
+      iniciante: 0,
+      intermediario: 0,
+      avancado: 0,
+    };
+    let customActiveTabCount = 0;
 
-  const totalGuardadoGeral = useMemo(() => {
-    let sum = 0;
     for (const ch of PRESET_CHALLENGES) {
-      sum += computePresetSummary(ch, presetStore[ch.id]).saved;
+      const s = computePresetSummary(ch, presetStore[ch.id]);
+      totalGuardadoGeral += s.saved;
+      if (s.completed) {
+        completedCount += 1;
+        totalGuardadoConcluidos += s.saved;
+      } else {
+        nonCompletedTotal += 1;
+        tierCounts[ch.tier] += 1;
+        if (s.started) activeCount += 1;
+      }
     }
-    for (const c of customChallenges) {
-      sum += computeCustomSummary(c).saved;
-    }
-    return Number(sum.toFixed(2));
-  }, [presetStore, customChallenges]);
 
-  // ── Renderização de card do catálogo ──
-  const renderPresetCard = (cfg: PresetChallengeConfig) => {
-    const Icon = ICON_COMPONENTS[cfg.iconKey] || Trophy;
-    const summary = computePresetSummary(cfg, presetStore[cfg.id]);
-    const isSixMonthsUnset = cfg.kind === "six_months" && summary.goal === 0;
+    for (const copy of presetCopies) {
+      const cfg = PRESET_CHALLENGES_MAP[copy.presetId];
+      if (!cfg) continue;
+      const s = computePresetSummary(cfg, {
+        marked: new Set(copy.marked),
+        targetAmount: copy.targetAmount,
+        mode: copy.mode,
+        totalDays: copy.totalDays,
+      });
+      totalGuardadoGeral += s.saved;
+      if (s.completed) {
+        completedCount += 1;
+        totalGuardadoConcluidos += s.saved;
+      } else {
+        nonCompletedTotal += 1;
+        tierCounts[cfg.tier] += 1;
+        if (s.started) activeCount += 1;
+      }
+    }
+
+    for (const c of customChallenges) {
+      const s = computeCustomSummary(c);
+      totalGuardadoGeral += s.saved;
+      if (s.completed) {
+        completedCount += 1;
+        totalGuardadoConcluidos += s.saved;
+      } else {
+        nonCompletedTotal += 1;
+        customActiveTabCount += 1;
+        if (s.started) activeCount += 1;
+      }
+    }
+
+    return {
+      activeCount,
+      completedCount,
+      nonCompletedTotal,
+      tierCounts,
+      customActiveTabCount,
+      totalGuardadoGeral: Number(totalGuardadoGeral.toFixed(2)),
+      totalGuardadoConcluidos: Number(totalGuardadoConcluidos.toFixed(2)),
+    };
+  }, [presetStore, presetCopies, customChallenges]);
+
+  // ── Componente reutilizável: Seletor de Conta Visual dentro do Desafio ──
+  const renderWalletVisualBar = (
+    walletId: string | null | undefined,
+    walletLabel: string | null | undefined,
+    onChangeWallet: (nextId: string | null, nextLabel: string | null) => void
+  ) => {
+    const selectValue =
+      walletId && walletId !== CUSTOM_WALLET_SENTINEL
+        ? walletId
+        : walletId === CUSTOM_WALLET_SENTINEL || walletLabel
+        ? CUSTOM_WALLET_SENTINEL
+        : "";
+
+    const isCustomMode = selectValue === CUSTOM_WALLET_SENTINEL;
 
     return (
-      <button
-        key={cfg.id}
-        type="button"
-        onClick={() => openChallenge({ type: "preset", id: cfg.id })}
+      <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-7 h-7 rounded-md bg-slate-100 dark:bg-zinc-800/80 border border-slate-200/70 dark:border-white/[0.06] flex items-center justify-center text-slate-600 dark:text-zinc-300 shrink-0">
+            <Landmark className="w-3.5 h-3.5" />
+          </div>
+          <div className="min-w-0">
+            <span className="text-xs font-semibold text-slate-800 dark:text-zinc-100 block">
+              Onde estou guardando esse dinheiro
+            </span>
+            <span className="text-[11px] text-slate-400 dark:text-zinc-500 block">
+              Apenas referência visual · não altera o saldo das suas contas
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <select
+            aria-label="Conta onde está guardando o dinheiro"
+            value={selectValue}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (!val) {
+                setCustomWalletTextInput("");
+                onChangeWallet(null, null);
+              } else if (val === CUSTOM_WALLET_SENTINEL) {
+                onChangeWallet(
+                  CUSTOM_WALLET_SENTINEL,
+                  customWalletTextInput.trim() || null
+                );
+              } else {
+                const found = wallets.find((w) => w.id === val);
+                setCustomWalletTextInput("");
+                onChangeWallet(val, found ? formatWalletOptionLabel(found) : null);
+              }
+            }}
+            className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-slate-50/70 dark:bg-zinc-950 text-xs text-slate-800 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 cursor-pointer max-w-[230px] truncate"
+          >
+            <option value="">Não definida (opcional)</option>
+            {wallets.map((w) => (
+              <option key={w.id} value={w.id}>
+                {formatWalletOptionLabel(w)}
+              </option>
+            ))}
+            <option value={CUSTOM_WALLET_SENTINEL}>
+              Outro local (digitar)...
+            </option>
+          </select>
+
+          {isCustomMode && (
+            <input
+              type="text"
+              value={customWalletTextInput}
+              onChange={(e) => {
+                const txt = e.target.value.slice(0, 60);
+                setCustomWalletTextInput(txt);
+                onChangeWallet(CUSTOM_WALLET_SENTINEL, txt.trim() || null);
+              }}
+              placeholder="Ex: Caixinha Nubank, Cofrinho..."
+              className="h-8 w-48 px-2.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+            />
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // ── Renderização de cards do catálogo ──
+  const renderPresetOrCopyCard = (
+    cfg: PresetChallengeConfig,
+    opts: {
+      copy?: PresetChallengeCopy;
+      inCompletedTab?: boolean;
+    } = {}
+  ) => {
+    const copy = opts.copy;
+    const Icon = ICON_COMPONENTS[cfg.iconKey] || Trophy;
+    const entry = copy
+      ? {
+          marked: new Set(copy.marked),
+          targetAmount: copy.targetAmount,
+          mode: copy.mode,
+          totalDays: copy.totalDays,
+          walletId: copy.walletId,
+          walletLabel: copy.walletLabel,
+        }
+      : presetStore[cfg.id];
+
+    const summary = computePresetSummary(cfg, entry);
+    const isSixMonthsUnset = cfg.kind === "six_months" && summary.goal === 0;
+    const title = copy ? copy.label : cfg.title;
+    const walletName = resolveWalletDisplay(
+      entry.walletId,
+      entry.walletLabel,
+      wallets
+    );
+
+    const handleOpen = () =>
+      openChallenge(
+        copy
+          ? { type: "copy", id: copy.id }
+          : { type: "preset", id: cfg.id }
+      );
+
+    return (
+      <div
+        key={copy ? copy.id : cfg.id}
+        role="button"
+        tabIndex={0}
+        onClick={handleOpen}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleOpen();
+          }
+        }}
         className="group text-left bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.2] rounded-xl p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer"
       >
         <div className="space-y-1.5">
@@ -581,7 +1037,7 @@ export default function DesafiosFinanceirosPage() {
                 <Icon className="w-3.5 h-3.5" />
               </div>
               <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 truncate">
-                {cfg.title}
+                {title}
               </h3>
             </div>
             <span className="text-xs font-semibold tabular-nums text-slate-900 dark:text-zinc-100 shrink-0">
@@ -598,6 +1054,13 @@ export default function DesafiosFinanceirosPage() {
           <p className="text-xs text-slate-500 dark:text-zinc-400 line-clamp-1">
             {cfg.shortDesc}
           </p>
+
+          {walletName && (
+            <div className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-zinc-400 pt-0.5 max-w-full">
+              <Landmark className="w-3 h-3 text-slate-400 dark:text-zinc-500 shrink-0" />
+              <span className="truncate">{walletName}</span>
+            </div>
+          )}
         </div>
 
         <div className="space-y-1.5 pt-1">
@@ -614,20 +1077,22 @@ export default function DesafiosFinanceirosPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
-            <span className="inline-flex items-center gap-1.5">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
+            <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
               {summary.completed ? (
                 <>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                    Concluído
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span className="text-emerald-600 dark:text-emerald-400 font-medium truncate">
+                    Concluído ·{" "}
+                    <CurrencyValue value={summary.saved} subtleCents={false} />
                   </span>
                 </>
               ) : summary.markedCount > 0 ? (
                 <>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span>
-                    <CurrencyValue value={summary.saved} subtleCents={false} /> guardados
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span className="truncate">
+                    <CurrencyValue value={summary.saved} subtleCents={false} />{" "}
+                    guardados
                   </span>
                 </>
               ) : (
@@ -637,23 +1102,58 @@ export default function DesafiosFinanceirosPage() {
               )}
             </span>
 
-            <span className="inline-flex items-center gap-0.5 text-slate-400 group-hover:text-slate-900 dark:group-hover:text-zinc-100 transition-colors">
-              <span>{summary.markedCount > 0 ? `${Math.round(summary.pct)}%` : "Abrir"}</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openDuplicatePresetModal(cfg.id);
+                }}
+                title={
+                  opts.inCompletedTab
+                    ? "Iniciar nova rodada deste desafio"
+                    : "Fazer outro desafio igual a este"
+                }
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:text-zinc-500 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              >
+                <CopyPlus className="w-3 h-3" />
+                <span>{opts.inCompletedTab ? "Repetir" : "+ Outro"}</span>
+              </button>
+
+              <span className="inline-flex items-center gap-0.5 text-slate-400 group-hover:text-slate-900 dark:group-hover:text-zinc-100 transition-colors">
+                <span>
+                  {summary.markedCount > 0 && !summary.completed
+                    ? `${Math.round(summary.pct)}%`
+                    : "Abrir"}
+                </span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </span>
+            </div>
           </div>
         </div>
-      </button>
+      </div>
     );
   };
 
   const renderCustomCard = (ch: CustomChallenge) => {
     const summary = computeCustomSummary(ch);
+    const walletName = resolveWalletDisplay(
+      ch.walletId,
+      ch.walletLabel,
+      wallets
+    );
     return (
-      <button
+      <div
         key={ch.id}
-        type="button"
+        role="button"
+        tabIndex={0}
         onClick={() => openChallenge({ type: "custom", id: ch.id })}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openChallenge({ type: "custom", id: ch.id });
+          }
+        }}
         className="group text-left bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.2] rounded-xl p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer"
       >
         <div className="space-y-1.5">
@@ -676,6 +1176,13 @@ export default function DesafiosFinanceirosPage() {
               ? `Grade de ${summary.totalCount}× ${formatCompactMoney(ch.depositAmount)} · ${FREQUENCY_LABELS[ch.frequency]}`
               : `Depósitos livres · ${FREQUENCY_LABELS[ch.frequency]}`}
           </p>
+
+          {walletName && (
+            <div className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-zinc-400 pt-0.5 max-w-full">
+              <Landmark className="w-3 h-3 text-slate-400 dark:text-zinc-500 shrink-0" />
+              <span className="truncate">{walletName}</span>
+            </div>
+          )}
         </div>
 
         <div className="space-y-1.5 pt-1">
@@ -687,19 +1194,21 @@ export default function DesafiosFinanceirosPage() {
           </div>
 
           <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
               {summary.completed ? (
                 <>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                    Concluído
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span className="text-emerald-600 dark:text-emerald-400 font-medium truncate">
+                    Concluído ·{" "}
+                    <CurrencyValue value={summary.saved} subtleCents={false} />
                   </span>
                 </>
               ) : summary.saved > 0 ? (
                 <>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span>
-                    <CurrencyValue value={summary.saved} subtleCents={false} /> guardados
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span className="truncate">
+                    <CurrencyValue value={summary.saved} subtleCents={false} />{" "}
+                    guardados
                   </span>
                 </>
               ) : (
@@ -711,25 +1220,53 @@ export default function DesafiosFinanceirosPage() {
               )}
             </span>
 
-            <span className="inline-flex items-center gap-0.5 text-slate-400 group-hover:text-slate-900 dark:group-hover:text-zinc-100 transition-colors">
-              <span>{summary.saved > 0 ? `${Math.round(summary.pct)}%` : "Abrir"}</span>
+            <span className="inline-flex items-center gap-0.5 text-slate-400 group-hover:text-slate-900 dark:group-hover:text-zinc-100 transition-colors shrink-0">
+              <span>
+                {summary.saved > 0 && !summary.completed
+                  ? `${Math.round(summary.pct)}%`
+                  : "Abrir"}
+              </span>
               <ChevronRight className="w-3.5 h-3.5" />
             </span>
           </div>
         </div>
-      </button>
+      </div>
     );
   };
 
-  // ── VISÃO 2A: DESAFIO PRONTO ABERTO ──
-  const renderPresetDetail = (cfg: PresetChallengeConfig) => {
-    const entry = presetStore[cfg.id];
+  // ── VISÃO 2A: DESAFIO PRONTO (BASE OU CÓPIA) ABERTO ──
+  const renderPresetOrCopyDetail = (
+    cfg: PresetChallengeConfig,
+    copy: PresetChallengeCopy | null
+  ) => {
+    const isCopy = Boolean(copy);
+    const entry: PresetProgressEntry = copy
+      ? {
+          marked: new Set(copy.marked),
+          markedDates: copy.markedDates || {},
+          targetAmount:
+            cfg.id === "desafio_6_meses" ? Number(copy.targetAmount || 0) : null,
+          mode:
+            cfg.id === "desafio_6_meses"
+              ? copy.mode === "fixed"
+                ? "fixed"
+                : "progressive"
+              : null,
+          totalDays: cfg.id === "desafio_30_dias" ? copy.totalDays || 30 : null,
+          walletId: copy.walletId || null,
+          walletLabel: copy.walletLabel || null,
+          updatedAt: copy.updatedAt || null,
+        }
+      : presetStore[cfg.id];
+
+    const displayTitle = copy ? copy.label : cfg.title;
     const markedSet = entry.marked;
     const markedDates = entry.markedDates;
     const tierInfo = TIER_META[cfg.tier];
 
     const target6m = Math.max(0, Number(entry.targetAmount || 0));
-    const mode6m: SixMonthsMode = entry.mode === "fixed" ? "fixed" : "progressive";
+    const mode6m: SixMonthsMode =
+      entry.mode === "fixed" ? "fixed" : "progressive";
     const plan6m =
       cfg.kind === "six_months" ? gerarDesafio6Meses(target6m, mode6m) : [];
 
@@ -743,7 +1280,9 @@ export default function DesafiosFinanceirosPage() {
           });
 
     const summary = computePresetSummary(cfg, entry);
-    const faltaGuardar = Number(Math.max(0, summary.goal - summary.saved).toFixed(2));
+    const faltaGuardar = Number(
+      Math.max(0, summary.goal - summary.saved).toFixed(2)
+    );
     const faltamCount = Math.max(0, summary.totalCount - summary.markedCount);
 
     const annualCycles30d =
@@ -760,7 +1299,9 @@ export default function DesafiosFinanceirosPage() {
           ? Math.round(faltaGuardar / faltamCount)
           : 0
         : Math.round(faltaGuardar / WEEKS_IN_YEAR);
-    const quadsPorSemana = (faltamCount / WEEKS_IN_YEAR).toFixed(1).replace(".", ",");
+    const quadsPorSemana = (faltamCount / WEEKS_IN_YEAR)
+      .toFixed(1)
+      .replace(".", ",");
 
     const visibleSquares = allSquares.filter((sq) => {
       const checked = markedSet.has(sq.id);
@@ -768,6 +1309,82 @@ export default function DesafiosFinanceirosPage() {
       if (filter === "done") return checked;
       return true;
     });
+
+    const savePatch = (patch: {
+      marked?: number[];
+      markedDates?: Record<string, string>;
+      targetAmount?: number | null;
+      mode?: SixMonthsMode | null;
+      totalDays?: number | null;
+      walletId?: string | null;
+      walletLabel?: string | null;
+    }) => {
+      const nextMarked =
+        patch.marked ?? Array.from(markedSet).sort((a, b) => a - b);
+      const nextDates = patch.markedDates ?? markedDates;
+      const nextTarget =
+        patch.targetAmount !== undefined
+          ? patch.targetAmount
+          : cfg.id === "desafio_6_meses"
+          ? target6m
+          : null;
+      const nextMode =
+        patch.mode !== undefined
+          ? patch.mode
+          : cfg.id === "desafio_6_meses"
+          ? mode6m
+          : null;
+      const nextDays =
+        patch.totalDays !== undefined
+          ? patch.totalDays
+          : cfg.id === "desafio_30_dias"
+          ? days30
+          : null;
+      const nextWalletId =
+        patch.walletId !== undefined ? patch.walletId : entry.walletId;
+      const nextWalletLabel =
+        patch.walletLabel !== undefined ? patch.walletLabel : entry.walletLabel;
+
+      if (copy) {
+        const nextCopies = presetCopies.map((c) =>
+          c.id === copy.id
+            ? {
+                ...c,
+                marked: nextMarked,
+                markedDates: nextDates,
+                targetAmount: nextTarget,
+                mode: nextMode,
+                totalDays: nextDays,
+                walletId: nextWalletId,
+                walletLabel: nextWalletLabel,
+                updatedAt: new Date().toISOString(),
+              }
+            : c
+        );
+        persistPresetCopiesList(nextCopies);
+      } else {
+        setPresetStore((prev) => ({
+          ...prev,
+          [cfg.id]: {
+            ...prev[cfg.id],
+            marked: new Set(nextMarked),
+            markedDates: nextDates,
+            targetAmount: nextTarget,
+            mode: nextMode,
+            totalDays: nextDays,
+            walletId: nextWalletId,
+            walletLabel: nextWalletLabel,
+          },
+        }));
+        persistPresetDebounced(cfg.id, nextMarked, nextDates, {
+          targetAmount: nextTarget,
+          mode: nextMode,
+          totalDays: nextDays,
+          walletId: nextWalletId,
+          walletLabel: nextWalletLabel,
+        });
+      }
+    };
 
     const handleTogglePresetSquare = (sqId: number) => {
       const todayStr = new Date().toISOString().split("T")[0];
@@ -782,27 +1399,12 @@ export default function DesafiosFinanceirosPage() {
         if (suggestedNum === sqId) setSuggestedNum(null);
       }
       const nextMarked = Array.from(nextSet).sort((a, b) => a - b);
-      setPresetStore((prev) => ({
-        ...prev,
-        [cfg.id]: { ...prev[cfg.id], marked: nextSet, markedDates: nextDates },
-      }));
-      persistPresetDebounced(
-        cfg.id,
-        nextMarked,
-        nextDates,
-        cfg.id === "desafio_6_meses" ? target6m : null,
-        cfg.id === "desafio_6_meses" ? mode6m : null,
-        cfg.id === "desafio_30_dias" ? days30 : null
-      );
+      savePatch({ marked: nextMarked, markedDates: nextDates });
     };
 
     const handleChange6mTarget = (newVal: number, rawStr?: string) => {
       const safeVal =
         newVal <= 0 ? 0 : Math.min(1000000, Math.round(newVal * 100) / 100);
-      setPresetStore((prev) => ({
-        ...prev,
-        desafio_6_meses: { ...prev.desafio_6_meses, targetAmount: safeVal },
-      }));
       if (rawStr !== undefined) {
         setCustomTarget6mInput(rawStr);
       } else {
@@ -815,55 +1417,17 @@ export default function DesafiosFinanceirosPage() {
             : ""
         );
       }
-      const curMarked = Array.from(presetStore.desafio_6_meses.marked).sort(
-        (a, b) => a - b
-      );
-      persistPresetDebounced(
-        "desafio_6_meses",
-        curMarked,
-        presetStore.desafio_6_meses.markedDates,
-        safeVal,
-        mode6m,
-        null
-      );
+      savePatch({ targetAmount: safeVal });
     };
 
     const handleChange6mMode = (nextMode: SixMonthsMode) => {
-      setPresetStore((prev) => ({
-        ...prev,
-        desafio_6_meses: { ...prev.desafio_6_meses, mode: nextMode },
-      }));
-      const curMarked = Array.from(presetStore.desafio_6_meses.marked).sort(
-        (a, b) => a - b
-      );
-      persistPresetDebounced(
-        "desafio_6_meses",
-        curMarked,
-        presetStore.desafio_6_meses.markedDates,
-        target6m,
-        nextMode,
-        null
-      );
+      savePatch({ mode: nextMode });
     };
 
     const handleChange30dCount = (nextDays: number, rawStr?: string) => {
       const safeDays = Math.max(5, Math.min(120, Math.round(nextDays)));
-      setPresetStore((prev) => ({
-        ...prev,
-        desafio_30_dias: { ...prev.desafio_30_dias, totalDays: safeDays },
-      }));
       setCustomDays30Input(rawStr !== undefined ? rawStr : String(safeDays));
-      const curMarked = Array.from(presetStore.desafio_30_dias.marked).sort(
-        (a, b) => a - b
-      );
-      persistPresetDebounced(
-        "desafio_30_dias",
-        curMarked,
-        presetStore.desafio_30_dias.markedDates,
-        null,
-        null,
-        safeDays
-      );
+      savePatch({ totalDays: safeDays });
     };
 
     const handleSuggest = () => {
@@ -874,7 +1438,7 @@ export default function DesafiosFinanceirosPage() {
       if (filter === "done") setFilter("all");
       setTimeout(() => {
         document
-          .getElementById(`challenge-cell-${cfg.id}-${pick.id}`)
+          .getElementById(`challenge-cell-${copy ? copy.id : cfg.id}-${pick.id}`)
           ?.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 40);
     };
@@ -882,7 +1446,7 @@ export default function DesafiosFinanceirosPage() {
     const handleReset = async () => {
       if (markedSet.size === 0) return;
       const confirmed = await showConfirm(
-        `Deseja desmarcar tudo e reiniciar o ${cfg.title} do zero?`,
+        `Deseja desmarcar tudo e reiniciar "${displayTitle}" do zero?`,
         {
           title: "Reiniciar desafio",
           variant: "danger",
@@ -890,19 +1454,8 @@ export default function DesafiosFinanceirosPage() {
         }
       );
       if (!confirmed) return;
-      setPresetStore((prev) => ({
-        ...prev,
-        [cfg.id]: { ...prev[cfg.id], marked: new Set(), markedDates: {} },
-      }));
       setSuggestedNum(null);
-      persistPresetDebounced(
-        cfg.id,
-        [],
-        {},
-        cfg.id === "desafio_6_meses" ? target6m : null,
-        cfg.id === "desafio_6_meses" ? mode6m : null,
-        cfg.id === "desafio_30_dias" ? days30 : null
-      );
+      savePatch({ marked: [], markedDates: {} });
     };
 
     const suggestedSquareObj =
@@ -925,27 +1478,63 @@ export default function DesafiosFinanceirosPage() {
             </button>
             <div className="flex items-center gap-2.5 flex-wrap">
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 dark:text-zinc-50">
-                {cfg.title}
+                {displayTitle}
               </h1>
               <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400">
                 <span className={`w-1.5 h-1.5 rounded-full ${tierInfo.dotClass}`} />
                 <span>{tierInfo.label}</span>
               </span>
+              {summary.completed && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Concluído</span>
+                </span>
+              )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             {saving ? (
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400 mr-1">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 <span>Salvando...</span>
               </span>
             ) : entry.updatedAt ? (
-              <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+              <span className="inline-flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 mr-1">
                 <CloudCheck className="w-3.5 h-3.5" />
-                <span>Progresso salvo</span>
+                <span className="hidden md:inline">Progresso salvo</span>
               </span>
             ) : null}
+
+            <button
+              type="button"
+              onClick={() => openDuplicatePresetModal(cfg.id)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-xs font-medium text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer"
+            >
+              <CopyPlus className="w-3.5 h-3.5" />
+              <span>Fazer outro igual</span>
+            </button>
+
+            {isCopy && copy && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openEditCopyModal(copy)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-xs font-medium text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Renomear</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCopyChallenge(copy)}
+                  title="Excluir esta cópia"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 dark:bg-zinc-900 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 text-xs font-medium text-slate-500 dark:text-zinc-400 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -956,22 +1545,45 @@ export default function DesafiosFinanceirosPage() {
               <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <div>
                 <h2 className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
-                  Parabéns! {cfg.title} concluído!
+                  Parabéns! {displayTitle} concluído!
                 </h2>
                 <p className="text-xs text-emerald-700 dark:text-emerald-300/80 mt-0.5">
-                  Você completou todos os {summary.totalCount} depósitos e acumulou{" "}
+                  Você completou todos os {summary.totalCount} depósitos e
+                  acumulou{" "}
                   <CurrencyValue value={summary.goal} subtleCents={false} />.
+                  Este desafio já foi movido para a aba{" "}
+                  <strong>Concluídos</strong>.
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="px-3 py-1.5 rounded-md border border-emerald-300 dark:border-emerald-500/40 text-xs font-medium text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40 transition-colors cursor-pointer self-start sm:self-auto"
-            >
-              Começar novo ciclo
-            </button>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => openDuplicatePresetModal(cfg.id)}
+                className="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition-colors cursor-pointer"
+              >
+                Iniciar nova rodada
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCatalogTab("concluidos");
+                  openChallenge(null);
+                }}
+                className="px-3 py-1.5 rounded-md border border-emerald-300 dark:border-emerald-500/40 text-xs font-medium text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40 transition-colors cursor-pointer"
+              >
+                Ver Concluídos
+              </button>
+            </div>
           </div>
+        )}
+
+        {/* Conta onde o dinheiro está guardado (100% visual) */}
+        {renderWalletVisualBar(
+          entry.walletId,
+          entry.walletLabel,
+          (nextId, nextLabel) =>
+            savePatch({ walletId: nextId, walletLabel: nextLabel })
         )}
 
         {/* Seletor de valor (Desafio dos 6 meses — começa em 0!) */}
@@ -1065,7 +1677,9 @@ export default function DesafiosFinanceirosPage() {
                       return;
                     }
                     const parsed = parseCurrencyInput(customTarget6mInput);
-                    handleChange6mTarget(parsed > 0 ? Math.min(1000000, parsed) : 0);
+                    handleChange6mTarget(
+                      parsed > 0 ? Math.min(1000000, parsed) : 0
+                    );
                   }}
                   placeholder="Digite um valor"
                   className="w-full h-8 pl-8 pr-7 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-xs font-semibold tabular-nums text-slate-900 dark:text-zinc-100 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
@@ -1093,7 +1707,8 @@ export default function DesafiosFinanceirosPage() {
                 Escolha a duração do desafio diário
               </span>
               <p className="text-xs text-slate-500 dark:text-zinc-400">
-                Sugerimos começar por <strong>30 dias (R$ 465)</strong>, ou ajuste para 10, 15, 60 ou qualquer número de dias (5 a 120).
+                Sugerimos começar por <strong>30 dias (R$ 465)</strong>, ou
+                ajuste para 10, 15, 60 ou qualquer número de dias (5 a 120).
               </p>
             </div>
 
@@ -1113,7 +1728,13 @@ export default function DesafiosFinanceirosPage() {
                     }`}
                   >
                     <span>{d} dias</span>
-                    <span className={isSelected ? "opacity-75" : "text-slate-400 dark:text-zinc-500"}>
+                    <span
+                      className={
+                        isSelected
+                          ? "opacity-75"
+                          : "text-slate-400 dark:text-zinc-500"
+                      }
+                    >
                       · R$ {sumVal.toLocaleString("pt-BR")}
                     </span>
                   </button>
@@ -1184,7 +1805,9 @@ export default function DesafiosFinanceirosPage() {
                   : faltamCount === 0
                   ? "Meta totalmente alcançada"
                   : `${faltamCount} ${
-                      faltamCount === 1 ? "depósito restante" : "depósitos restantes"
+                      faltamCount === 1
+                        ? "depósito restante"
+                        : "depósitos restantes"
                     }`}
               </p>
             </div>
@@ -1231,7 +1854,10 @@ export default function DesafiosFinanceirosPage() {
                     "Repetindo em 1 ano: R$ •••••"
                   ) : (
                     <>
-                      {days30 <= 31 ? "Repetindo/mês" : `${annualCycles30d}x no ano`}:{" "}
+                      {days30 <= 31
+                        ? "Repetindo/mês"
+                        : `${annualCycles30d}x no ano`}
+                      :{" "}
                       <strong className="font-medium text-emerald-600 dark:text-emerald-400">
                         R$ {projecaoAnual30d.toLocaleString("pt-BR")}/ano
                       </strong>
@@ -1247,7 +1873,8 @@ export default function DesafiosFinanceirosPage() {
                   ) : (
                     `Média restante: R$ ${valorPorSemana.toLocaleString("pt-BR")}/sem`
                   )
-                ) : cfg.id === "desafio_10k" || cfg.id === "desafio_100_depositos" ? (
+                ) : cfg.id === "desafio_10k" ||
+                  cfg.id === "desafio_100_depositos" ? (
                   faltamCount === 0 ? (
                     "100% concluído"
                   ) : isPrivate ? (
@@ -1293,7 +1920,8 @@ export default function DesafiosFinanceirosPage() {
                 ))}
               </ul>
               <div className="p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-500/25 text-emerald-900 dark:text-emerald-200 leading-relaxed">
-                <strong className="font-semibold">Dica extra:</strong> {cfg.extraTip}
+                <strong className="font-semibold">Dica extra:</strong>{" "}
+                {cfg.extraTip}
               </div>
             </div>
           )}
@@ -1310,7 +1938,7 @@ export default function DesafiosFinanceirosPage() {
                     : "Cronograma progressivo — 6 meses"
                   : cfg.id === "desafio_30_dias"
                   ? `Grade de ${days30} dias — R$ 1 a R$ ${days30} (${formatCompactMoney(summary.goal)})`
-                  : `${cfg.title} — ${formatCompactMoney(summary.goal)}`}
+                  : `${displayTitle} — ${formatCompactMoney(summary.goal)}`}
               </h2>
               <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
                 {cfg.gridSubtitle}
@@ -1352,7 +1980,11 @@ export default function DesafiosFinanceirosPage() {
                   }`}
                 >
                   <ArrowDownUp className="w-3.5 h-3.5" />
-                  <span>{invert52Order ? "Invertida (R$ 52 → R$ 1)" : "Inverter (R$ 52 → R$ 1)"}</span>
+                  <span>
+                    {invert52Order
+                      ? "Invertida (R$ 52 → R$ 1)"
+                      : "Inverter (R$ 52 → R$ 1)"}
+                  </span>
                 </button>
               )}
 
@@ -1415,7 +2047,9 @@ export default function DesafiosFinanceirosPage() {
                   Escolha o valor da sua meta acima
                 </p>
                 <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-md mx-auto">
-                  Clique em um dos valores sugeridos (como R$ 2.000) ou digite qualquer valor que quiser juntar em 6 meses para gerar as 24 semanas automaticamente.
+                  Clique em um dos valores sugeridos (como R$ 2.000) ou digite
+                  qualquer valor que quiser juntar em 6 meses para gerar as 24
+                  semanas automaticamente.
                 </p>
               </div>
             ) : (
@@ -1457,7 +2091,9 @@ export default function DesafiosFinanceirosPage() {
                           </span>
                         </div>
                         <span className="text-xs font-semibold tabular-nums text-slate-700 dark:text-zinc-200">
-                          {isPrivate ? "R$ •••••" : formatCompactMoney(mesObj.totalMes)}
+                          {isPrivate
+                            ? "R$ •••••"
+                            : formatCompactMoney(mesObj.totalMes)}
                         </span>
                       </div>
 
@@ -1495,9 +2131,13 @@ export default function DesafiosFinanceirosPage() {
                                         : "bg-white dark:bg-zinc-950 border-slate-300 dark:border-zinc-600"
                                     }`}
                                   >
-                                    {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
+                                    {isChecked && (
+                                      <Check className="w-3 h-3 stroke-[3]" />
+                                    )}
                                   </span>
-                                  <span className="font-medium">Semana {sem.semana}</span>
+                                  <span className="font-medium">
+                                    Semana {sem.semana}
+                                  </span>
                                   {isChecked && dateLabel && (
                                     <span className="text-[10px] opacity-65 tabular-nums hidden sm:inline">
                                       · {dateLabel}
@@ -1505,7 +2145,9 @@ export default function DesafiosFinanceirosPage() {
                                   )}
                                 </div>
                                 <span className="font-semibold tabular-nums">
-                                  {isPrivate ? "R$ •••" : formatCompactMoney(sem.valor)}
+                                  {isPrivate
+                                    ? "R$ •••"
+                                    : formatCompactMoney(sem.valor)}
                                 </span>
                               </button>
                             );
@@ -1539,7 +2181,7 @@ export default function DesafiosFinanceirosPage() {
                 return (
                   <button
                     key={sq.id}
-                    id={`challenge-cell-${cfg.id}-${sq.id}`}
+                    id={`challenge-cell-${copy ? copy.id : cfg.id}-${sq.id}`}
                     type="button"
                     role="checkbox"
                     aria-checked={isChecked}
@@ -1587,7 +2229,9 @@ export default function DesafiosFinanceirosPage() {
   // ── VISÃO 2B: DESAFIO PERSONALIZADO ABERTO ──
   const renderCustomDetail = (ch: CustomChallenge) => {
     const summary = computeCustomSummary(ch);
-    const faltaGuardar = Number(Math.max(0, ch.targetAmount - summary.saved).toFixed(2));
+    const faltaGuardar = Number(
+      Math.max(0, ch.targetAmount - summary.saved).toFixed(2)
+    );
     const gridSquares =
       ch.mode === "fixed_grid" && ch.depositAmount
         ? gerarGradePersonalizada(ch.targetAmount, ch.depositAmount)
@@ -1600,6 +2244,23 @@ export default function DesafiosFinanceirosPage() {
       if (filter === "done") return checked;
       return true;
     });
+
+    const handleChangeCustomWallet = async (
+      nextId: string | null,
+      nextLabel: string | null
+    ) => {
+      const nextList = customChallenges.map((item) =>
+        item.id === ch.id
+          ? {
+              ...item,
+              walletId: nextId,
+              walletLabel: nextLabel,
+              updatedAt: new Date().toISOString(),
+            }
+          : item
+      );
+      await persistCustomList(nextList);
+    };
 
     const handleToggleCustomSquare = async (sqId: number) => {
       const todayStr = new Date().toISOString().split("T")[0];
@@ -1615,7 +2276,12 @@ export default function DesafiosFinanceirosPage() {
       const nextMarked = Array.from(nextSet).sort((a, b) => a - b);
       const nextList = customChallenges.map((item) =>
         item.id === ch.id
-          ? { ...item, marked: nextMarked, markedDates: nextDates, updatedAt: new Date().toISOString() }
+          ? {
+              ...item,
+              marked: nextMarked,
+              markedDates: nextDates,
+              updatedAt: new Date().toISOString(),
+            }
           : item
       );
       await persistCustomList(nextList);
@@ -1625,7 +2291,9 @@ export default function DesafiosFinanceirosPage() {
       e.preventDefault();
       const amount = parseCurrencyInput(freeDepositVal);
       if (!amount || amount <= 0) {
-        showAlert("Informe um valor válido para o depósito.", { variant: "warning" });
+        showAlert("Informe um valor válido para o depósito.", {
+          variant: "warning",
+        });
         return;
       }
       const newDep = {
@@ -1638,7 +2306,11 @@ export default function DesafiosFinanceirosPage() {
       setFreeDepositNote("");
       const nextList = customChallenges.map((item) =>
         item.id === ch.id
-          ? { ...item, deposits: [newDep, ...item.deposits], updatedAt: new Date().toISOString() }
+          ? {
+              ...item,
+              deposits: [newDep, ...item.deposits],
+              updatedAt: new Date().toISOString(),
+            }
           : item
       );
       await persistCustomList(nextList);
@@ -1669,7 +2341,13 @@ export default function DesafiosFinanceirosPage() {
       if (!confirmed) return;
       const nextList = customChallenges.map((item) =>
         item.id === ch.id
-          ? { ...item, marked: [], markedDates: {}, deposits: [], updatedAt: new Date().toISOString() }
+          ? {
+              ...item,
+              marked: [],
+              markedDates: {},
+              deposits: [],
+              updatedAt: new Date().toISOString(),
+            }
           : item
       );
       await persistCustomList(nextList);
@@ -1695,6 +2373,12 @@ export default function DesafiosFinanceirosPage() {
                 <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
                 <span>Personalizado · {FREQUENCY_LABELS[ch.frequency]}</span>
               </span>
+              {summary.completed && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Concluído</span>
+                </span>
+              )}
             </div>
             {(ch.startDate || ch.endDate) && (
               <p className="text-xs text-slate-400 dark:text-zinc-500 tabular-nums">
@@ -1726,18 +2410,40 @@ export default function DesafiosFinanceirosPage() {
         </div>
 
         {summary.completed && (
-          <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 sm:p-5 flex items-center gap-3">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <div>
-              <h2 className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
-                Meta batida! Parabéns por concluir &quot;{ch.title}&quot;!
-              </h2>
-              <p className="text-xs text-emerald-700 dark:text-emerald-300/80 mt-0.5">
-                Você já acumulou <CurrencyValue value={summary.saved} subtleCents={false} /> da meta de{" "}
-                <CurrencyValue value={ch.targetAmount} subtleCents={false} />.
-              </p>
+          <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <h2 className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+                  Meta batida! Parabéns por concluir &quot;{ch.title}&quot;!
+                </h2>
+                <p className="text-xs text-emerald-700 dark:text-emerald-300/80 mt-0.5">
+                  Você acumulou{" "}
+                  <CurrencyValue value={summary.saved} subtleCents={false} /> da
+                  meta de{" "}
+                  <CurrencyValue value={ch.targetAmount} subtleCents={false} />.
+                  Este desafio já está na aba <strong>Concluídos</strong>.
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setCatalogTab("concluidos");
+                openChallenge(null);
+              }}
+              className="px-3 py-1.5 rounded-md border border-emerald-300 dark:border-emerald-500/40 text-xs font-medium text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40 transition-colors cursor-pointer self-start sm:self-auto shrink-0"
+            >
+              Ver Concluídos
+            </button>
           </div>
+        )}
+
+        {/* Conta onde está guardando (apenas visual) */}
+        {renderWalletVisualBar(
+          ch.walletId,
+          ch.walletLabel,
+          handleChangeCustomWallet
         )}
 
         {/* 4 KPIs */}
@@ -1751,7 +2457,8 @@ export default function DesafiosFinanceirosPage() {
             </p>
             <div className="mt-auto pt-3">
               <p className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
-                Meta: <CurrencyValue value={ch.targetAmount} subtleCents={false} />
+                Meta:{" "}
+                <CurrencyValue value={ch.targetAmount} subtleCents={false} />
               </p>
             </div>
           </div>
@@ -1765,7 +2472,9 @@ export default function DesafiosFinanceirosPage() {
             </p>
             <div className="mt-auto pt-3">
               <p className="text-xs text-slate-500 dark:text-zinc-400">
-                {faltaGuardar <= 0 ? "Objetivo alcançado!" : "Guarde no seu ritmo"}
+                {faltaGuardar <= 0
+                  ? "Objetivo alcançado!"
+                  : "Guarde no seu ritmo"}
               </p>
             </div>
           </div>
@@ -1798,7 +2507,8 @@ export default function DesafiosFinanceirosPage() {
               {summary.markedCount}
               {ch.mode === "fixed_grid" && (
                 <span className="text-base font-medium text-slate-400 dark:text-zinc-500">
-                  {" "}/ {summary.totalCount}
+                  {" "}
+                  / {summary.totalCount}
                 </span>
               )}
             </p>
@@ -1829,8 +2539,14 @@ export default function DesafiosFinanceirosPage() {
                   {(
                     [
                       { id: "all", label: `Todos (${gridSquares.length})` },
-                      { id: "pending", label: `Faltam (${gridSquares.length - summary.markedCount})` },
-                      { id: "done", label: `Guardados (${summary.markedCount})` },
+                      {
+                        id: "pending",
+                        label: `Faltam (${gridSquares.length - summary.markedCount})`,
+                      },
+                      {
+                        id: "done",
+                        label: `Guardados (${summary.markedCount})`,
+                      },
                     ] as const
                   ).map((tab) => (
                     <button
@@ -1869,7 +2585,9 @@ export default function DesafiosFinanceirosPage() {
             >
               {visibleSquares.map((sq) => {
                 const isChecked = markedSet.has(sq.id);
-                const dateLabel = formatShortBRDate(ch.markedDates[String(sq.id)]);
+                const dateLabel = formatShortBRDate(
+                  ch.markedDates[String(sq.id)]
+                );
                 return (
                   <button
                     key={sq.id}
@@ -1916,7 +2634,8 @@ export default function DesafiosFinanceirosPage() {
                   Depósitos livres
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                  Guarde qualquer valor quando puder e registre aqui para acompanhar sua evolução.
+                  Guarde qualquer valor quando puder e registre aqui para
+                  acompanhar sua evolução.
                 </p>
               </div>
               {ch.deposits.length > 0 && (
@@ -1992,7 +2711,8 @@ export default function DesafiosFinanceirosPage() {
             {/* Histórico de depósitos */}
             {ch.deposits.length === 0 ? (
               <div className="py-10 text-center text-xs text-slate-400 dark:text-zinc-500 border border-dashed border-slate-200 dark:border-white/[0.08] rounded-lg">
-                Nenhum depósito registrado ainda. Comece guardando qualquer quantia acima!
+                Nenhum depósito registrado ainda. Comece guardando qualquer
+                quantia acima!
               </div>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-white/[0.06] border border-slate-200/80 dark:border-white/[0.06] rounded-lg overflow-hidden">
@@ -2043,10 +2763,40 @@ export default function DesafiosFinanceirosPage() {
 
   const activePresetCfg =
     selected?.type === "preset" ? PRESET_CHALLENGES_MAP[selected.id] : null;
+  const activeCopyObj =
+    selected?.type === "copy"
+      ? presetCopies.find((c) => c.id === selected.id) || null
+      : null;
+  const activeCopyCfg = activeCopyObj
+    ? PRESET_CHALLENGES_MAP[activeCopyObj.presetId]
+    : null;
   const activeCustomObj =
     selected?.type === "custom"
       ? customChallenges.find((c) => c.id === selected.id) || null
       : null;
+
+  // Listas filtradas de concluídos
+  const completedPresets = PRESET_CHALLENGES.filter(
+    (c) => computePresetSummary(c, presetStore[c.id]).completed
+  );
+  const completedCopies = presetCopies.filter((copy) => {
+    const cfg = PRESET_CHALLENGES_MAP[copy.presetId];
+    if (!cfg) return false;
+    return computePresetSummary(cfg, {
+      marked: new Set(copy.marked),
+      targetAmount: copy.targetAmount,
+      mode: copy.mode,
+      totalDays: copy.totalDays,
+    }).completed;
+  });
+  const completedCustom = customChallenges.filter(
+    (c) => computeCustomSummary(c).completed
+  );
+
+  // Listas não concluídas
+  const openCustom = customChallenges.filter(
+    (c) => !computeCustomSummary(c).completed
+  );
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#09090b] px-4 py-6 sm:px-6 lg:px-8">
@@ -2057,7 +2807,9 @@ export default function DesafiosFinanceirosPage() {
             <span>Carregando desafios financeiros...</span>
           </div>
         ) : activePresetCfg ? (
-          renderPresetDetail(activePresetCfg)
+          renderPresetOrCopyDetail(activePresetCfg, null)
+        ) : activeCopyObj && activeCopyCfg ? (
+          renderPresetOrCopyDetail(activeCopyCfg, activeCopyObj)
         ) : activeCustomObj ? (
           renderCustomDetail(activeCustomObj)
         ) : (
@@ -2070,24 +2822,28 @@ export default function DesafiosFinanceirosPage() {
                   Desafios financeiros
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-0.5">
-                  Escolha um desafio pelo seu nível ou crie o seu próprio — sem obrigação diária, no seu ritmo.
+                  Escolha um desafio pelo seu nível, repita quantas vezes quiser
+                  ou crie o seu próprio — sem obrigação diária.
                 </p>
               </div>
 
               <div className="flex items-center gap-3 self-start sm:self-auto">
-                {totalGuardadoGeral > 0 && (
+                {catalogStats.totalGuardadoGeral > 0 && (
                   <div className="text-right hidden sm:block">
                     <span className="text-[11px] text-slate-400 dark:text-zinc-500 block">
                       Total nos desafios
                     </span>
                     <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                      <CurrencyValue value={totalGuardadoGeral} subtleCents={false} />
+                      <CurrencyValue
+                        value={catalogStats.totalGuardadoGeral}
+                        subtleCents={false}
+                      />
                     </span>
                   </div>
                 )}
                 <button
                   type="button"
-                  onClick={openCreateCustomModal}
+                  onClick={() => openCreateModal("custom")}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-medium transition-colors cursor-pointer shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -2096,21 +2852,53 @@ export default function DesafiosFinanceirosPage() {
               </div>
             </div>
 
-            {/* Filtros por categoria (limpos e sem barra de rolagem feia) */}
+            {/* Filtros por categoria + aba Concluídos */}
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
-                  { id: "all", label: "Todos", count: PRESET_CHALLENGES.length + customChallenges.length },
-                  ...(activeCount > 0
-                    ? [{ id: "active" as const, label: "Em andamento", count: activeCount }]
+                  {
+                    id: "all" as const,
+                    label: "Todos",
+                    count: catalogStats.nonCompletedTotal,
+                  },
+                  ...(catalogStats.activeCount > 0
+                    ? [
+                        {
+                          id: "active" as const,
+                          label: "Em andamento",
+                          count: catalogStats.activeCount,
+                        },
+                      ]
                     : []),
-                  { id: "iniciante", label: "Iniciante", count: PRESET_CHALLENGES.filter((c) => c.tier === "iniciante").length },
-                  { id: "intermediario", label: "Intermediário", count: PRESET_CHALLENGES.filter((c) => c.tier === "intermediario").length },
-                  { id: "avancado", label: "Avançado", count: PRESET_CHALLENGES.filter((c) => c.tier === "avancado").length },
-                  { id: "personalizados", label: "Personalizados", count: customChallenges.length },
+                  {
+                    id: "iniciante" as const,
+                    label: "Iniciante",
+                    count: catalogStats.tierCounts.iniciante,
+                  },
+                  {
+                    id: "intermediario" as const,
+                    label: "Intermediário",
+                    count: catalogStats.tierCounts.intermediario,
+                  },
+                  {
+                    id: "avancado" as const,
+                    label: "Avançado",
+                    count: catalogStats.tierCounts.avancado,
+                  },
+                  {
+                    id: "personalizados" as const,
+                    label: "Personalizados",
+                    count: catalogStats.customActiveTabCount,
+                  },
+                  {
+                    id: "concluidos" as const,
+                    label: "Concluídos",
+                    count: catalogStats.completedCount,
+                  },
                 ] as const
               ).map((tab) => {
                 const active = catalogTab === tab.id;
+                const isCompletedTab = tab.id === "concluidos";
                 return (
                   <button
                     key={tab.id}
@@ -2122,8 +2910,17 @@ export default function DesafiosFinanceirosPage() {
                         : "bg-white dark:bg-zinc-900/70 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-white/[0.08] hover:bg-slate-50 dark:hover:bg-zinc-800/70"
                     }`}
                   >
+                    {isCompletedTab && tab.count > 0 && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    )}
                     <span>{tab.label}</span>
-                    <span className={`tabular-nums ${active ? "opacity-75" : "text-slate-400 dark:text-zinc-500"}`}>
+                    <span
+                      className={`tabular-nums ${
+                        active
+                          ? "opacity-75"
+                          : "text-slate-400 dark:text-zinc-500"
+                      }`}
+                    >
                       {tab.count}
                     </span>
                   </button>
@@ -2132,20 +2929,102 @@ export default function DesafiosFinanceirosPage() {
             </div>
 
             {/* Conteúdo filtrado */}
-            {catalogTab === "active" ? (
+            {catalogTab === "concluidos" ? (
+              <div className="space-y-4">
+                {catalogStats.completedCount === 0 ? (
+                  <div className="bg-white dark:bg-zinc-900/70 border border-dashed border-slate-200 dark:border-white/[0.1] rounded-xl p-10 text-center space-y-2">
+                    <Trophy className="w-7 h-7 text-slate-400 dark:text-zinc-500 mx-auto" />
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                      Nenhum desafio concluído ainda
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-md mx-auto">
+                      Assim que você completar 100% de qualquer desafio, ele
+                      vem automaticamente para esta aba como conquista — e você
+                      pode iniciar novas rodadas quando quiser.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-500/25 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs text-emerald-900 dark:text-emerald-200">
+                        <Trophy className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <span>
+                          <strong>
+                            {catalogStats.completedCount}{" "}
+                            {catalogStats.completedCount === 1
+                              ? "desafio concluído"
+                              : "desafios concluídos"}
+                          </strong>{" "}
+                          · Total acumulado:{" "}
+                          <strong className="tabular-nums">
+                            <CurrencyValue
+                              value={catalogStats.totalGuardadoConcluidos}
+                              subtleCents={false}
+                            />
+                          </strong>
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openCreateModal("duplicate")}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer self-start sm:self-auto"
+                      >
+                        <CopyPlus className="w-3.5 h-3.5" />
+                        <span>Iniciar nova rodada</span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                      {completedCustom.map(renderCustomCard)}
+                      {completedCopies.map((copy) => {
+                        const cfg = PRESET_CHALLENGES_MAP[copy.presetId];
+                        return cfg
+                          ? renderPresetOrCopyCard(cfg, {
+                              copy,
+                              inCompletedTab: true,
+                            })
+                          : null;
+                      })}
+                      {completedPresets.map((cfg) =>
+                        renderPresetOrCopyCard(cfg, { inCompletedTab: true })
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : catalogTab === "active" ? (
               <div className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                  {customChallenges
+                  {openCustom
                     .filter((c) => computeCustomSummary(c).started)
                     .map(renderCustomCard)}
-                  {PRESET_CHALLENGES.filter(
-                    (c) => computePresetSummary(c, presetStore[c.id]).started
-                  ).map(renderPresetCard)}
+                  {presetCopies
+                    .filter((copy) => {
+                      const cfg = PRESET_CHALLENGES_MAP[copy.presetId];
+                      if (!cfg) return false;
+                      const s = computePresetSummary(cfg, {
+                        marked: new Set(copy.marked),
+                        targetAmount: copy.targetAmount,
+                        mode: copy.mode,
+                        totalDays: copy.totalDays,
+                      });
+                      return s.started && !s.completed;
+                    })
+                    .map((copy) =>
+                      renderPresetOrCopyCard(
+                        PRESET_CHALLENGES_MAP[copy.presetId],
+                        { copy }
+                      )
+                    )}
+                  {PRESET_CHALLENGES.filter((c) => {
+                    const s = computePresetSummary(c, presetStore[c.id]);
+                    return s.started && !s.completed;
+                  }).map((cfg) => renderPresetOrCopyCard(cfg))}
                 </div>
               </div>
             ) : catalogTab === "personalizados" ? (
               <div className="space-y-3">
-                {customChallenges.length === 0 ? (
+                {openCustom.length === 0 ? (
                   <div className="bg-white dark:bg-zinc-900/70 border border-dashed border-slate-200 dark:border-white/[0.1] rounded-xl p-10 text-center space-y-3">
                     <Sparkles className="w-7 h-7 text-slate-400 dark:text-zinc-500 mx-auto" />
                     <div>
@@ -2153,28 +3032,30 @@ export default function DesafiosFinanceirosPage() {
                         Crie seu próprio desafio financeiro
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 max-w-md mx-auto">
-                        Defina o nome, valor da meta e escolha se prefere fazer depósitos livres ou uma grade de checkboxes com valor fixo.
+                        Defina o nome, valor da meta e escolha se prefere fazer
+                        depósitos livres ou uma grade de checkboxes com valor
+                        fixo.
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={openCreateCustomModal}
+                      onClick={() => openCreateModal("custom")}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-medium cursor-pointer transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Criar primeiro desafio</span>
+                      <span>Criar desafio personalizado</span>
                     </button>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {customChallenges.map(renderCustomCard)}
+                    {openCustom.map(renderCustomCard)}
                   </div>
                 )}
               </div>
             ) : (
               <div className="space-y-7">
-                {/* Personalizados no topo quando "Todos" e existir algum */}
-                {catalogTab === "all" && customChallenges.length > 0 && (
+                {/* Personalizados no topo quando "Todos" e existir algum ativo */}
+                {catalogTab === "all" && openCustom.length > 0 && (
                   <section className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -2188,21 +3069,69 @@ export default function DesafiosFinanceirosPage() {
                       </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                      {customChallenges.map(renderCustomCard)}
+                      {openCustom.map(renderCustomCard)}
                     </div>
                   </section>
                 )}
 
-                {(["iniciante", "intermediario", "avancado"] as ChallengeTier[])
+                {(
+                  ["iniciante", "intermediario", "avancado"] as ChallengeTier[]
+                )
                   .filter((tier) => catalogTab === "all" || catalogTab === tier)
                   .map((tier) => {
                     const meta = TIER_META[tier];
-                    const items = PRESET_CHALLENGES.filter((c) => c.tier === tier);
+                    const baseItems = PRESET_CHALLENGES.filter(
+                      (c) =>
+                        c.tier === tier &&
+                        !computePresetSummary(c, presetStore[c.id]).completed
+                    );
+                    const copyItems = presetCopies.filter((copy) => {
+                      const cfg = PRESET_CHALLENGES_MAP[copy.presetId];
+                      if (!cfg || cfg.tier !== tier) return false;
+                      return !computePresetSummary(cfg, {
+                        marked: new Set(copy.marked),
+                        targetAmount: copy.targetAmount,
+                        mode: copy.mode,
+                        totalDays: copy.totalDays,
+                      }).completed;
+                    });
+
+                    if (baseItems.length === 0 && copyItems.length === 0) {
+                      return (
+                        <section key={tier} className="space-y-3">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`w-2 h-2 rounded-full ${meta.dotClass}`}
+                            />
+                            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                              {meta.label}
+                            </h2>
+                          </div>
+                          <div className="bg-white dark:bg-zinc-900/70 border border-dashed border-slate-200 dark:border-white/[0.1] rounded-xl p-6 text-center space-y-2">
+                            <p className="text-xs text-slate-600 dark:text-zinc-300">
+                              Todos os desafios deste nível já estão na aba{" "}
+                              <strong>Concluídos</strong>!
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => openCreateModal("duplicate")}
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                            >
+                              <CopyPlus className="w-3.5 h-3.5" />
+                              <span>Iniciar nova rodada de um modelo pronto</span>
+                            </button>
+                          </div>
+                        </section>
+                      );
+                    }
+
                     return (
                       <section key={tier} className="space-y-3">
                         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
                           <div className="flex items-center gap-2">
-                            <span className={`w-2 h-2 rounded-full ${meta.dotClass}`} />
+                            <span
+                              className={`w-2 h-2 rounded-full ${meta.dotClass}`}
+                            />
                             <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
                               {meta.label}
                             </h2>
@@ -2216,7 +3145,13 @@ export default function DesafiosFinanceirosPage() {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                          {items.map(renderPresetCard)}
+                          {copyItems.map((copy) =>
+                            renderPresetOrCopyCard(
+                              PRESET_CHALLENGES_MAP[copy.presetId],
+                              { copy }
+                            )
+                          )}
+                          {baseItems.map((cfg) => renderPresetOrCopyCard(cfg))}
                         </div>
                       </section>
                     );
@@ -2227,10 +3162,10 @@ export default function DesafiosFinanceirosPage() {
         )}
       </div>
 
-      {/* ── MODAL CRIAR / EDITAR DESAFIO PERSONALIZADO ──────────────────── */}
-      {customModalOpen && (
+      {/* ── MODAL CRIAR / EDITAR (PERSONALIZADO OU DUPLICAR MODELO PRONTO) ── */}
+      {modalOpen && (
         <div
-          onClick={() => setCustomModalOpen(false)}
+          onClick={() => setModalOpen(false)}
           className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
         >
           <div
@@ -2241,177 +3176,320 @@ export default function DesafiosFinanceirosPage() {
 
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.08]">
               <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-50">
-                {editingCustomId ? "Editar desafio" : "Criar desafio personalizado"}
+                {editingCustomId
+                  ? "Editar desafio personalizado"
+                  : editingCopyId
+                  ? "Renomear desafio"
+                  : modalTab === "duplicate"
+                  ? "Fazer outro desafio igual"
+                  : "Novo desafio"}
               </h3>
               <button
                 type="button"
-                onClick={() => setCustomModalOpen(false)}
+                onClick={() => setModalOpen(false)}
                 className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitCustomModal} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
-                  Nome do desafio
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoFocus
-                  value={formTitle}
-                  onChange={(e) => setFormTitle(e.target.value)}
-                  placeholder="Ex: Juntar R$ 800 para celular, Viagem..."
-                  className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
-                    Valor da meta (R$)
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    required
-                    value={formTarget}
-                    onChange={(e) =>
-                      setFormTarget(e.target.value.replace(/[^0-9.,]/g, ""))
-                    }
-                    placeholder="Ex: 800,00"
-                    className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
-                    Frequência sugerida
-                  </label>
-                  <select
-                    value={formFrequency}
-                    onChange={(e) =>
-                      setFormFrequency(e.target.value as CustomChallengeFrequency)
-                    }
-                    className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-2.5 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 cursor-pointer"
-                  >
-                    {(Object.keys(FREQUENCY_LABELS) as CustomChallengeFrequency[]).map(
-                      (k) => (
-                        <option key={k} value={k}>
-                          {FREQUENCY_LABELS[k]}
-                        </option>
-                      )
-                    )}
-                  </select>
-                </div>
-              </div>
-
-              {/* Modo: Depósitos livres vs Grade de checkboxes */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
-                  Como prefere acompanhar?
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFormMode("free")}
-                    className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
-                      formMode === "free"
-                        ? "border-zinc-900 dark:border-zinc-200 bg-slate-50 dark:bg-zinc-800/80"
-                        : "border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-950"
-                    }`}
-                  >
-                    <span className="text-xs font-semibold block text-slate-900 dark:text-zinc-100">
-                      Depósitos livres
-                    </span>
-                    <span className="text-[11px] text-slate-500 dark:text-zinc-400">
-                      Guarde qualquer valor quando puder
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormMode("fixed_grid")}
-                    className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
-                      formMode === "fixed_grid"
-                        ? "border-zinc-900 dark:border-zinc-200 bg-slate-50 dark:bg-zinc-800/80"
-                        : "border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-950"
-                    }`}
-                  >
-                    <span className="text-xs font-semibold block text-slate-900 dark:text-zinc-100">
-                      Grade de checkboxes
-                    </span>
-                    <span className="text-[11px] text-slate-500 dark:text-zinc-400">
-                      Quadradinhos de valor fixo
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {formMode === "fixed_grid" && (
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
-                    Valor de cada depósito (R$)
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    required
-                    value={formDepositAmt}
-                    onChange={(e) =>
-                      setFormDepositAmt(e.target.value.replace(/[^0-9.,]/g, ""))
-                    }
-                    placeholder="Ex: 50,00"
-                    className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
-                  />
-                  {modalPreviewCount !== null && (
-                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
-                      Serão gerados {modalPreviewCount}{" "}
-                      {modalPreviewCount === 1 ? "quadradinho" : "quadradinhos"} para marcar.
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
-                    Início (opcional)
-                  </label>
-                  <input
-                    type="date"
-                    value={formStartDate}
-                    onChange={(e) => setFormStartDate(e.target.value)}
-                    className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 [color-scheme:light] dark:[color-scheme:dark]"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
-                    Término (opcional)
-                  </label>
-                  <input
-                    type="date"
-                    value={formEndDate}
-                    onChange={(e) => setFormEndDate(e.target.value)}
-                    className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 [color-scheme:light] dark:[color-scheme:dark]"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.08]">
+            {/* Alternância Personalizado vs Repetir Modelo Pronto (somente ao criar) */}
+            {!editingCustomId && !editingCopyId && (
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.08] text-xs">
                 <button
                   type="button"
-                  onClick={() => setCustomModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-lg border border-slate-200 dark:border-white/[0.1] text-xs font-medium text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 cursor-pointer"
+                  onClick={() => setModalTab("custom")}
+                  className={`py-1.5 rounded-md font-medium transition-colors cursor-pointer ${
+                    modalTab === "custom"
+                      ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-50 shadow-2xs"
+                      : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200"
+                  }`}
+                >
+                  Criar do zero
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalTab("duplicate")}
+                  className={`py-1.5 rounded-md font-medium transition-colors cursor-pointer ${
+                    modalTab === "duplicate"
+                      ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-50 shadow-2xs"
+                      : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200"
+                  }`}
+                >
+                  Repetir modelo pronto
+                </button>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmitModal} className="space-y-4">
+              {modalTab === "duplicate" ? (
+                <>
+                  {!editingCopyId && (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
+                        Qual desafio deseja fazer novamente?
+                      </label>
+                      <select
+                        value={dupPresetId}
+                        onChange={(e) => {
+                          const nextId = e.target.value as SavingsChallengeId;
+                          setDupPresetId(nextId);
+                          setDupLabel(suggestNextCopyLabel(nextId));
+                        }}
+                        className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-2.5 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 cursor-pointer"
+                      >
+                        {(
+                          [
+                            "iniciante",
+                            "intermediario",
+                            "avancado",
+                          ] as ChallengeTier[]
+                        ).map((tier) => (
+                          <optgroup key={tier} label={TIER_META[tier].label}>
+                            {PRESET_CHALLENGES.filter(
+                              (c) => c.tier === tier
+                            ).map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.title}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                        {PRESET_CHALLENGES_MAP[dupPresetId].shortDesc}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
+                      Nome para identificar este desafio
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      autoFocus
+                      value={dupLabel}
+                      onChange={(e) => setDupLabel(e.target.value)}
+                      placeholder="Ex: Desafio das Moedinhas #2, Moedinhas (Viagem)..."
+                      className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
+                      Nome do desafio
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      autoFocus
+                      value={formTitle}
+                      onChange={(e) => setFormTitle(e.target.value)}
+                      placeholder="Ex: Juntar R$ 800 para celular, Viagem..."
+                      className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
+                        Valor da meta (R$)
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        required
+                        value={formTarget}
+                        onChange={(e) =>
+                          setFormTarget(e.target.value.replace(/[^0-9.,]/g, ""))
+                        }
+                        placeholder="Ex: 800,00"
+                        className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
+                        Frequência sugerida
+                      </label>
+                      <select
+                        value={formFrequency}
+                        onChange={(e) =>
+                          setFormFrequency(
+                            e.target.value as CustomChallengeFrequency
+                          )
+                        }
+                        className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-2.5 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 cursor-pointer"
+                      >
+                        {(
+                          Object.keys(
+                            FREQUENCY_LABELS
+                          ) as CustomChallengeFrequency[]
+                        ).map((k) => (
+                          <option key={k} value={k}>
+                            {FREQUENCY_LABELS[k]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Modo: Depósitos livres vs Grade de checkboxes */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
+                      Como prefere acompanhar?
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setFormMode("free")}
+                        className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                          formMode === "free"
+                            ? "border-zinc-900 dark:border-zinc-200 bg-slate-50 dark:bg-zinc-800/80"
+                            : "border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-950"
+                        }`}
+                      >
+                        <span className="text-xs font-semibold block text-slate-900 dark:text-zinc-100">
+                          Depósitos livres
+                        </span>
+                        <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                          Guarde qualquer valor quando puder
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormMode("fixed_grid")}
+                        className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                          formMode === "fixed_grid"
+                            ? "border-zinc-900 dark:border-zinc-200 bg-slate-50 dark:bg-zinc-800/80"
+                            : "border-slate-200 dark:border-white/[0.08] bg-white dark:bg-zinc-950"
+                        }`}
+                      >
+                        <span className="text-xs font-semibold block text-slate-900 dark:text-zinc-100">
+                          Grade de checkboxes
+                        </span>
+                        <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                          Quadradinhos de valor fixo
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {formMode === "fixed_grid" && (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
+                        Valor de cada depósito (R$)
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        required
+                        value={formDepositAmt}
+                        onChange={(e) =>
+                          setFormDepositAmt(
+                            e.target.value.replace(/[^0-9.,]/g, "")
+                          )
+                        }
+                        placeholder="Ex: 50,00"
+                        className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs font-semibold tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                      />
+                      {modalPreviewCount !== null && (
+                        <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                          Serão gerados {modalPreviewCount}{" "}
+                          {modalPreviewCount === 1
+                            ? "quadradinho"
+                            : "quadradinhos"}{" "}
+                          para marcar.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
+                        Início (opcional)
+                      </label>
+                      <input
+                        type="date"
+                        value={formStartDate}
+                        onChange={(e) => setFormStartDate(e.target.value)}
+                        className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 [color-scheme:light] dark:[color-scheme:dark]"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
+                        Término (opcional)
+                      </label>
+                      <input
+                        type="date"
+                        value={formEndDate}
+                        onChange={(e) => setFormEndDate(e.target.value)}
+                        className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 [color-scheme:light] dark:[color-scheme:dark]"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Conta onde está guardando (comum a ambos os modos — apenas visual) */}
+              <div className="space-y-1.5 pt-1 border-t border-slate-100 dark:border-white/[0.06]">
+                <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 block">
+                  Onde vai guardar esse dinheiro? (opcional)
+                </label>
+                <select
+                  value={formWalletSelect}
+                  onChange={(e) => setFormWalletSelect(e.target.value)}
+                  className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-2.5 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400 cursor-pointer"
+                >
+                  <option value="">Não definida</option>
+                  {wallets.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {formatWalletOptionLabel(w)}
+                    </option>
+                  ))}
+                  <option value={CUSTOM_WALLET_SENTINEL}>
+                    Outro local (digitar)...
+                  </option>
+                </select>
+                {formWalletSelect === CUSTOM_WALLET_SENTINEL && (
+                  <input
+                    type="text"
+                    value={formWalletCustomLabel}
+                    onChange={(e) =>
+                      setFormWalletCustomLabel(e.target.value.slice(0, 60))
+                    }
+                    placeholder="Ex: Caixinha Nubank, Cofrinho em casa..."
+                    className="w-full rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.1] px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  />
+                )}
+                <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                  Apenas referência visual — não movimenta nem altera o saldo
+                  das suas contas.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-white/[0.08]">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-white/[0.1] text-xs font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-medium cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-medium cursor-pointer transition-colors"
                 >
-                  {editingCustomId ? "Salvar alterações" : "Criar desafio"}
+                  {editingCustomId || editingCopyId
+                    ? "Salvar alterações"
+                    : modalTab === "duplicate"
+                    ? "Criar desafio"
+                    : "Criar desafio"}
                 </button>
               </div>
             </form>

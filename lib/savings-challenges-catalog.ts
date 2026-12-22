@@ -36,6 +36,28 @@ export interface CustomFreeDeposit {
   note?: string;
 }
 
+export interface ChallengeWalletOption {
+  id: string;
+  title: string;
+  bankName?: string | null;
+  walletType: string;
+}
+
+export interface PresetChallengeCopy {
+  id: string;
+  presetId: SavingsChallengeId;
+  label: string;
+  marked: number[];
+  markedDates: Record<string, string>;
+  targetAmount?: number | null;
+  mode?: SixMonthsMode | null;
+  totalDays?: number | null;
+  walletId?: string | null;
+  walletLabel?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface CustomChallenge {
   id: string;
   title: string;
@@ -45,6 +67,8 @@ export interface CustomChallenge {
   frequency: CustomChallengeFrequency;
   startDate?: string | null;
   endDate?: string | null;
+  walletId?: string | null;
+  walletLabel?: string | null;
   marked: number[];
   markedDates: Record<string, string>;
   deposits: CustomFreeDeposit[];

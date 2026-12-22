@@ -8,6 +8,8 @@ import {
   PRESET_CHALLENGES_MAP,
   type SavingsChallengeId,
   type SixMonthsMode,
+  type PresetChallengeCopy,
+  type ChallengeWalletOption,
   type CustomChallenge,
   type CustomChallengeFrequency,
   type CustomChallengeMode,
@@ -17,6 +19,8 @@ import {
 export type {
   SavingsChallengeId,
   SixMonthsMode,
+  PresetChallengeCopy,
+  ChallengeWalletOption,
   CustomChallenge,
   CustomChallengeFrequency,
   CustomChallengeMode,
@@ -30,6 +34,8 @@ export type SavingsChallengeState = {
   targetAmount?: number | null;
   mode?: SixMonthsMode | null;
   totalDays?: number | null;
+  walletId?: string | null;
+  walletLabel?: string | null;
   updatedAt: string | null;
 };
 
@@ -43,6 +49,10 @@ function getSettingKey(userId: string, challengeId: SavingsChallengeId): string 
 
 function getCustomListKey(userId: string): string {
   return `challenge_custom_list:${userId}`;
+}
+
+function getPresetCopiesKey(userId: string): string {
+  return `challenge_preset_copies:${userId}`;
 }
 
 function sanitizeMarked(
@@ -100,6 +110,18 @@ function sanitizeTotalDays(raw: unknown, isDailyCustom: boolean): number | null 
   return Math.min(120, n);
 }
 
+function sanitizeWalletId(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim().slice(0, 64);
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function sanitizeWalletLabel(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim().slice(0, 60);
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 function buildEmptyPresetState(id: SavingsChallengeId): SavingsChallengeState {
   return {
     challengeId: id,
@@ -108,32 +130,104 @@ function buildEmptyPresetState(id: SavingsChallengeId): SavingsChallengeState {
     targetAmount: id === "desafio_6_meses" ? 0 : null,
     mode: id === "desafio_6_meses" ? "progressive" : null,
     totalDays: id === "desafio_30_dias" ? 30 : null,
+    walletId: null,
+    walletLabel: null,
     updatedAt: null,
   };
 }
 
+function sanitizePresetCopiesList(raw: unknown): PresetChallengeCopy[] {
+  if (!Array.isArray(raw)) return [];
+  const sanitized: PresetChallengeCopy[] = [];
+
+  for (const item of raw.slice(0, 50)) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as any;
+    const presetId = String(obj.presetId || "");
+    if (!isValidChallengeId(presetId)) continue;
+    const cfg = PRESET_CHALLENGES_MAP[presetId];
+    const label = String(obj.label || cfg.title).trim().slice(0, 80);
+    if (!label) continue;
+
+    const marked = sanitizeMarked(obj.marked, 1, cfg.maxSquaresAllowed);
+    const markedDates = sanitizeDates(obj.markedDates, new Set(marked));
+    const targetAmount = sanitizeTargetAmount(
+      obj.targetAmount,
+      presetId === "desafio_6_meses"
+    );
+    const mode = sanitizeMode(obj.mode, presetId === "desafio_6_meses");
+    const totalDays = sanitizeTotalDays(
+      obj.totalDays,
+      presetId === "desafio_30_dias"
+    );
+
+    sanitized.push({
+      id: String(obj.id || crypto.randomUUID()),
+      presetId,
+      label,
+      marked,
+      markedDates,
+      targetAmount,
+      mode,
+      totalDays,
+      walletId: sanitizeWalletId(obj.walletId),
+      walletLabel: sanitizeWalletLabel(obj.walletLabel),
+      createdAt:
+        typeof obj.createdAt === "string"
+          ? obj.createdAt
+          : new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  return sanitized;
+}
+
 export async function getAllChallengesBundleAction(): Promise<{
   presets: Record<SavingsChallengeId, SavingsChallengeState>;
+  presetCopies: PresetChallengeCopy[];
   custom: CustomChallenge[];
+  wallets: ChallengeWalletOption[];
 }> {
   const userId = await requireActiveUserId();
   const ids = PRESET_CHALLENGES.map((c) => c.id);
   const presetKeys = ids.map((id) => getSettingKey(userId, id));
   const customKey = getCustomListKey(userId);
+  const copiesKey = getPresetCopiesKey(userId);
 
   const presets = {} as Record<SavingsChallengeId, SavingsChallengeState>;
   for (const id of ids) {
     presets[id] = buildEmptyPresetState(id);
   }
+  let presetCopies: PresetChallengeCopy[] = [];
   let custom: CustomChallenge[] = [];
+  let wallets: ChallengeWalletOption[] = [];
 
   try {
-    const rows: { key: string; value: string; updatedAt: Date }[] = await (
-      prisma as any
-    ).systemSetting.findMany({
-      where: { key: { in: [...presetKeys, customKey] } },
-      select: { key: true, value: true, updatedAt: true },
-    });
+    const [rows, rawWallets] = await Promise.all([
+      (prisma as any).systemSetting.findMany({
+        where: { key: { in: [...presetKeys, customKey, copiesKey] } },
+        select: { key: true, value: true, updatedAt: true },
+      }) as Promise<{ key: string; value: string; updatedAt: Date }[]>,
+      prisma.wallet.findMany({
+        where: { userId },
+        select: { id: true, title: true, bankName: true, walletType: true },
+        orderBy: { title: "asc" },
+      }),
+    ]);
+
+    wallets = rawWallets
+      .filter(
+        (w) =>
+          w.walletType !== "CREDIT_CARD" &&
+          w.walletType !== "credit_card"
+      )
+      .map((w) => ({
+        id: w.id,
+        title: w.title,
+        bankName: w.bankName,
+        walletType: w.walletType,
+      }));
 
     for (const id of ids) {
       const key = getSettingKey(userId, id);
@@ -160,10 +254,22 @@ export async function getAllChallengesBundleAction(): Promise<{
           targetAmount,
           mode,
           totalDays,
+          walletId: sanitizeWalletId(parsed?.walletId),
+          walletLabel: sanitizeWalletLabel(parsed?.walletLabel),
           updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : null,
         };
       } catch {
         // ignora JSON inválido
+      }
+    }
+
+    const copiesRow = rows.find((r) => r.key === copiesKey);
+    if (copiesRow?.value) {
+      try {
+        const parsed = JSON.parse(copiesRow.value);
+        presetCopies = sanitizePresetCopiesList(parsed);
+      } catch {
+        presetCopies = [];
       }
     }
 
@@ -182,7 +288,7 @@ export async function getAllChallengesBundleAction(): Promise<{
     console.error("Erro ao carregar desafios financeiros:", error);
   }
 
-  return { presets, custom };
+  return { presets, presetCopies, custom, wallets };
 }
 
 export async function saveSavingsChallengeProgressAction(input: {
@@ -192,6 +298,8 @@ export async function saveSavingsChallengeProgressAction(input: {
   targetAmount?: number | null;
   mode?: SixMonthsMode | null;
   totalDays?: number | null;
+  walletId?: string | null;
+  walletLabel?: string | null;
 }): Promise<{ success: boolean; marked: number[]; error?: string }> {
   if (!isValidChallengeId(input.challengeId)) {
     return { success: false, marked: [], error: "Desafio inválido." };
@@ -212,6 +320,8 @@ export async function saveSavingsChallengeProgressAction(input: {
       input.totalDays,
       challengeId === "desafio_30_dias"
     );
+    const walletId = sanitizeWalletId(input.walletId);
+    const walletLabel = sanitizeWalletLabel(input.walletLabel);
     const key = getSettingKey(userId, challengeId);
 
     const payload = JSON.stringify({
@@ -220,6 +330,8 @@ export async function saveSavingsChallengeProgressAction(input: {
       ...(targetAmount !== null ? { targetAmount } : {}),
       ...(mode !== null ? { mode } : {}),
       ...(totalDays !== null ? { totalDays } : {}),
+      walletId,
+      walletLabel,
       updatedAt: new Date().toISOString(),
     });
 
@@ -241,6 +353,33 @@ export async function saveSavingsChallengeProgressAction(input: {
   }
 }
 
+export async function savePresetCopiesListAction(
+  copies: PresetChallengeCopy[]
+): Promise<{ success: boolean; presetCopies: PresetChallengeCopy[]; error?: string }> {
+  try {
+    const userId = await requireActiveUserId();
+    const cleaned = sanitizePresetCopiesList(copies);
+    const key = getPresetCopiesKey(userId);
+    const payload = JSON.stringify(cleaned);
+
+    await (prisma as any).systemSetting.upsert({
+      where: { key },
+      create: { key, value: payload },
+      update: { value: payload },
+    });
+
+    revalidatePath("/desafios");
+    return { success: true, presetCopies: cleaned };
+  } catch (error) {
+    console.error("Erro ao salvar cópias de desafios:", error);
+    return {
+      success: false,
+      presetCopies: [],
+      error: "Não foi possível salvar as cópias dos desafios agora.",
+    };
+  }
+}
+
 function sanitizeCustomList(raw: unknown): CustomChallenge[] {
   if (!Array.isArray(raw)) return [];
   const validFreqs = new Set<CustomChallengeFrequency>([
@@ -256,13 +395,20 @@ function sanitizeCustomList(raw: unknown): CustomChallenge[] {
     if (!item || typeof item !== "object") continue;
     const obj = item as any;
     const title = String(obj.title || "").trim().slice(0, 80);
-    const targetAmount = Math.min(10000000, Math.max(1, Math.round(Number(obj.targetAmount || 0) * 100) / 100));
+    const targetAmount = Math.min(
+      10000000,
+      Math.max(1, Math.round(Number(obj.targetAmount || 0) * 100) / 100)
+    );
     if (!title || !Number.isFinite(targetAmount) || targetAmount <= 0) continue;
 
-    const mode: CustomChallengeMode = obj.mode === "fixed_grid" ? "fixed_grid" : "free";
+    const mode: CustomChallengeMode =
+      obj.mode === "fixed_grid" ? "fixed_grid" : "free";
     const depositAmount =
       mode === "fixed_grid" && Number(obj.depositAmount) > 0
-        ? Math.min(targetAmount, Math.max(1, Math.round(Number(obj.depositAmount) * 100) / 100))
+        ? Math.min(
+            targetAmount,
+            Math.max(1, Math.round(Number(obj.depositAmount) * 100) / 100)
+          )
         : null;
 
     const frequency: CustomChallengeFrequency = validFreqs.has(obj.frequency)
@@ -305,10 +451,15 @@ function sanitizeCustomList(raw: unknown): CustomChallenge[] {
       frequency,
       startDate,
       endDate,
+      walletId: sanitizeWalletId(obj.walletId),
+      walletLabel: sanitizeWalletLabel(obj.walletLabel),
       marked,
       markedDates,
       deposits,
-      createdAt: typeof obj.createdAt === "string" ? obj.createdAt : new Date().toISOString(),
+      createdAt:
+        typeof obj.createdAt === "string"
+          ? obj.createdAt
+          : new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
   }
