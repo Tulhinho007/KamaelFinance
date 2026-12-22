@@ -292,6 +292,18 @@ export default function DesafiosFinanceirosPage() {
   const [wallets, setWallets] = useState<ChallengeWalletOption[]>([]);
   const [catalogTab, setCatalogTab] = useState<CatalogTab>("all");
   const [selected, setSelected] = useState<SelectedTarget>(null);
+  const [expandedGroups, setExpandedGroups] = useState<Set<SavingsChallengeId>>(
+    () => new Set()
+  );
+
+  const toggleGroupExpanded = (presetId: SavingsChallengeId) => {
+    setExpandedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(presetId)) next.delete(presetId);
+      else next.add(presetId);
+      return next;
+    });
+  };
 
   // Controles internos da tela do desafio aberto
   const [filter, setFilter] = useState<GridFilter>("all");
@@ -856,7 +868,13 @@ export default function DesafiosFinanceirosPage() {
       };
       setModalOpen(false);
       persistPresetCopiesList([createdCopy, ...presetCopies]);
-      // Se estava na aba Concluídos, muda para Todos ou categoria do desafio para ver a nova cópia
+      // Expande automaticamente o grupo pai para mostrar a nova cópia alinhada abaixo dele
+      setExpandedGroups((prev) => {
+        const next = new Set(prev);
+        next.add(dupPresetId);
+        return next;
+      });
+      // Se estava na aba Concluídos, muda para Todos para ver a nova cópia
       if (catalogTab === "concluidos") {
         setCatalogTab("all");
       }
@@ -1259,6 +1277,368 @@ export default function DesafiosFinanceirosPage() {
 
           <ChevronRight className="w-4 h-4 text-slate-300 dark:text-zinc-600 group-hover:text-slate-700 dark:group-hover:text-zinc-200 transition-colors" />
         </div>
+      </div>
+    );
+  };
+
+  // ── GRUPO EXPANSÍVEL POR MODELO (mantém a lista sempre limpa mesmo com várias cópias) ──
+  const renderPresetGroup = (cfg: PresetChallengeConfig) => {
+    const Icon = ICON_COMPONENTS[cfg.iconKey] || Trophy;
+    const baseEntry = presetStore[cfg.id];
+    const baseSummary = computePresetSummary(cfg, baseEntry);
+    const baseOpen = !baseSummary.completed;
+
+    const openCopies = presetCopies.filter((copy) => {
+      if (copy.presetId !== cfg.id) return false;
+      return !computePresetSummary(cfg, {
+        marked: new Set(copy.marked),
+        targetAmount: copy.targetAmount,
+        mode: copy.mode,
+        totalDays: copy.totalDays,
+      }).completed;
+    });
+
+    const totalOpen = (baseOpen ? 1 : 0) + openCopies.length;
+    if (totalOpen === 0) return null;
+
+    // Caso 1: apenas 1 desafio aberto neste modelo -> 1 clique abre direto, mostrando badge 0 ou 1
+    if (totalOpen === 1) {
+      const singleCopy = baseOpen ? null : openCopies[0];
+      const entry = singleCopy
+        ? {
+            marked: new Set(singleCopy.marked),
+            targetAmount: singleCopy.targetAmount,
+            mode: singleCopy.mode,
+            totalDays: singleCopy.totalDays,
+            walletId: singleCopy.walletId,
+            walletLabel: singleCopy.walletLabel,
+          }
+        : baseEntry;
+      const summary = singleCopy
+        ? computePresetSummary(cfg, entry)
+        : baseSummary;
+      const isSixMonthsUnset = cfg.kind === "six_months" && summary.goal === 0;
+      const title = singleCopy
+        ? singleCopy.label
+        : baseEntry.customTitle || cfg.title;
+      const walletName = resolveWalletDisplay(
+        entry.walletId,
+        entry.walletLabel,
+        wallets
+      );
+      const activeBadgeCount = summary.started ? 1 : 0;
+
+      const handleOpen = () =>
+        openChallenge(
+          singleCopy
+            ? { type: "copy", id: singleCopy.id }
+            : { type: "preset", id: cfg.id }
+        );
+
+      return (
+        <div
+          key={cfg.id}
+          role="button"
+          tabIndex={0}
+          onClick={handleOpen}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleOpen();
+            }
+          }}
+          className="group px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/90 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Icon className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:text-slate-700 dark:group-hover:text-zinc-200 transition-colors shrink-0" />
+            <span className="text-sm font-medium text-slate-900 dark:text-zinc-100 truncate">
+              {title}
+            </span>
+            <span
+              title={
+                activeBadgeCount === 1
+                  ? "1 desafio em andamento neste modelo"
+                  : "0 desafios iniciados neste modelo"
+              }
+              className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-medium tabular-nums shrink-0 ${
+                activeBadgeCount > 0
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30"
+                  : "bg-slate-100 text-slate-400 dark:bg-zinc-800/80 dark:text-zinc-500"
+              }`}
+            >
+              {activeBadgeCount}
+            </span>
+
+            {summary.markedCount > 0 && (
+              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">
+                <span>{Math.round(summary.pct)}%</span>
+              </span>
+            )}
+
+            {walletName && (
+              <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-slate-400 dark:text-zinc-500 truncate max-w-[160px] shrink-0">
+                <Landmark className="w-3 h-3 shrink-0" />
+                <span className="truncate">{walletName}</span>
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <span className="text-xs font-medium tabular-nums text-slate-500 dark:text-zinc-400 mr-1">
+              {isSixMonthsUnset ? (
+                <span className="text-slate-400 dark:text-zinc-500">
+                  Você define
+                </span>
+              ) : (
+                <CurrencyValue value={summary.goal} subtleCents={false} />
+              )}
+            </span>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (singleCopy) {
+                  openEditCopyModal(singleCopy);
+                } else {
+                  openEditBasePresetModal(cfg.id);
+                }
+              }}
+              title="Editar título"
+              className="p-1.5 rounded-md text-slate-400 hover:text-slate-900 hover:bg-slate-200/70 dark:text-zinc-500 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openDuplicatePresetModal(cfg.id);
+              }}
+              title="Duplicar este desafio"
+              className="p-1.5 rounded-md text-slate-400 hover:text-slate-900 hover:bg-slate-200/70 dark:text-zinc-500 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            >
+              <CopyPlus className="w-3.5 h-3.5" />
+            </button>
+
+            <ChevronRight className="w-4 h-4 text-slate-300 dark:text-zinc-600 group-hover:text-slate-700 dark:group-hover:text-zinc-200 transition-colors" />
+          </div>
+        </div>
+      );
+    }
+
+    // Caso 2: 2 ou mais desafios deste mesmo modelo -> Título pai expansível com setinha + contador + sub-itens alinhados
+    const isExpanded = expandedGroups.has(cfg.id);
+    const defaultGoal =
+      cfg.kind === "six_months" ? 0 : getPresetTotalGoal(cfg);
+
+    const subItems: Array<{
+      key: string;
+      title: string;
+      summary: ReturnType<typeof computePresetSummary>;
+      walletName: string | null;
+      copy: PresetChallengeCopy | null;
+      onOpen: () => void;
+    }> = [];
+
+    if (baseOpen) {
+      subItems.push({
+        key: `base-${cfg.id}`,
+        title: baseEntry.customTitle || `${cfg.title} - 1ª vez`,
+        summary: baseSummary,
+        walletName: resolveWalletDisplay(
+          baseEntry.walletId,
+          baseEntry.walletLabel,
+          wallets
+        ),
+        copy: null,
+        onOpen: () => openChallenge({ type: "preset", id: cfg.id }),
+      });
+    }
+
+    // Mostra cópias na ordem cronológica de criação (2ª vez, 3ª vez...)
+    const orderedCopies = [...openCopies].reverse();
+    for (const copy of orderedCopies) {
+      subItems.push({
+        key: copy.id,
+        title: copy.label,
+        summary: computePresetSummary(cfg, {
+          marked: new Set(copy.marked),
+          targetAmount: copy.targetAmount,
+          mode: copy.mode,
+          totalDays: copy.totalDays,
+        }),
+        walletName: resolveWalletDisplay(
+          copy.walletId,
+          copy.walletLabel,
+          wallets
+        ),
+        copy,
+        onOpen: () => openChallenge({ type: "copy", id: copy.id }),
+      });
+    }
+
+    const anyStarted = subItems.some((it) => it.summary.started);
+
+    return (
+      <div key={cfg.id}>
+        {/* Linha título pai (colapsável/expansível) */}
+        <div
+          role="button"
+          tabIndex={0}
+          aria-expanded={isExpanded}
+          onClick={() => toggleGroupExpanded(cfg.id)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggleGroupExpanded(cfg.id);
+            }
+          }}
+          className="group px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/90 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <ChevronDown
+              className={`w-4 h-4 text-slate-400 dark:text-zinc-500 transition-transform duration-150 shrink-0 ${
+                isExpanded ? "rotate-0" : "-rotate-90"
+              }`}
+            />
+            <Icon className="w-4 h-4 text-slate-500 dark:text-zinc-400 shrink-0" />
+            <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 truncate">
+              {cfg.title}
+            </span>
+            <span
+              title={`Este desafio possui ${totalOpen} rodadas/cópias abertas`}
+              className={`inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-semibold tabular-nums shrink-0 ${
+                anyStarted
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30"
+                  : "bg-slate-100 text-slate-700 border border-slate-200/80 dark:bg-zinc-800 dark:text-zinc-200 dark:border-white/[0.08]"
+              }`}
+            >
+              {totalOpen}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {defaultGoal > 0 && (
+              <span className="text-xs font-medium tabular-nums text-slate-400 dark:text-zinc-500 mr-1">
+                <CurrencyValue value={defaultGoal} subtleCents={false} />
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openDuplicatePresetModal(cfg.id);
+              }}
+              title="Duplicar este desafio"
+              className="p-1.5 rounded-md text-slate-400 hover:text-slate-900 hover:bg-slate-200/70 dark:text-zinc-500 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            >
+              <CopyPlus className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Sub-desafios alinhados abaixo do título pai */}
+        {isExpanded && (
+          <div className="bg-slate-50/60 dark:bg-zinc-950/40 border-t border-slate-100 dark:border-white/[0.05] pl-6 sm:pl-9">
+            <div className="border-l-2 border-slate-200 dark:border-zinc-700/80 divide-y divide-slate-100 dark:divide-white/[0.05]">
+              {subItems.map((sub) => {
+                const isSubSixMonthsUnset =
+                  cfg.kind === "six_months" && sub.summary.goal === 0;
+                return (
+                  <div
+                    key={sub.key}
+                    role="button"
+                    tabIndex={0}
+                    onClick={sub.onOpen}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        sub.onOpen();
+                      }
+                    }}
+                    className="group/sub px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-white/90 dark:hover:bg-zinc-900/70 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          sub.summary.started
+                            ? "bg-emerald-500"
+                            : "bg-slate-300 dark:bg-zinc-600"
+                        }`}
+                      />
+                      <span className="text-xs sm:text-sm font-medium text-slate-800 dark:text-zinc-200 truncate">
+                        {sub.title}
+                      </span>
+
+                      {sub.summary.markedCount > 0 && (
+                        <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">
+                          {Math.round(sub.summary.pct)}%
+                        </span>
+                      )}
+
+                      {sub.walletName && (
+                        <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-slate-400 dark:text-zinc-500 truncate max-w-[150px] shrink-0">
+                          <Landmark className="w-3 h-3 shrink-0" />
+                          <span className="truncate">{sub.walletName}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                      <span className="text-xs font-medium tabular-nums text-slate-500 dark:text-zinc-400 mr-1">
+                        {isSubSixMonthsUnset ? (
+                          <span className="text-slate-400 dark:text-zinc-500">
+                            Você define
+                          </span>
+                        ) : (
+                          <CurrencyValue
+                            value={sub.summary.goal}
+                            subtleCents={false}
+                          />
+                        )}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (sub.copy) {
+                            openEditCopyModal(sub.copy);
+                          } else {
+                            openEditBasePresetModal(cfg.id);
+                          }
+                        }}
+                        title="Editar título"
+                        className="p-1.5 rounded-md text-slate-400 hover:text-slate-900 hover:bg-slate-200/70 dark:text-zinc-500 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+
+                      {sub.copy && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteCopyChallenge(sub.copy!);
+                          }}
+                          title="Excluir esta cópia"
+                          className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:text-zinc-500 dark:hover:text-rose-400 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+
+                      <ChevronRight className="w-4 h-4 text-slate-300 dark:text-zinc-600 group-hover/sub:text-slate-700 dark:group-hover/sub:text-zinc-200 transition-colors" />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     );
   };
@@ -3186,20 +3566,25 @@ export default function DesafiosFinanceirosPage() {
                   .filter((tier) => catalogTab === "all" || catalogTab === tier)
                   .map((tier) => {
                     const meta = TIER_META[tier];
-                    const baseItems = PRESET_CHALLENGES.filter(
-                      (c) =>
-                        c.tier === tier &&
-                        !computePresetSummary(c, presetStore[c.id]).completed
+                    const tierPresets = PRESET_CHALLENGES.filter(
+                      (c) => c.tier === tier
                     );
-                    const copyItems = presetCopies.filter((copy) => {
-                      const cfg = PRESET_CHALLENGES_MAP[copy.presetId];
-                      if (!cfg || cfg.tier !== tier) return false;
-                      return !computePresetSummary(cfg, {
-                        marked: new Set(copy.marked),
-                        targetAmount: copy.targetAmount,
-                        mode: copy.mode,
-                        totalDays: copy.totalDays,
-                      }).completed;
+                    const hasAnyOpenInTier = tierPresets.some((c) => {
+                      const baseOpen = !computePresetSummary(
+                        c,
+                        presetStore[c.id]
+                      ).completed;
+                      if (baseOpen) return true;
+                      return presetCopies.some(
+                        (copy) =>
+                          copy.presetId === c.id &&
+                          !computePresetSummary(c, {
+                            marked: new Set(copy.marked),
+                            targetAmount: copy.targetAmount,
+                            mode: copy.mode,
+                            totalDays: copy.totalDays,
+                          }).completed
+                      );
                     });
 
                     return (
@@ -3218,7 +3603,7 @@ export default function DesafiosFinanceirosPage() {
                           </div>
                         </div>
 
-                        {baseItems.length === 0 && copyItems.length === 0 ? (
+                        {!hasAnyOpenInTier ? (
                           <div className="bg-white dark:bg-zinc-900/70 border border-dashed border-slate-200 dark:border-white/[0.1] rounded-xl p-5 text-center space-y-1.5">
                             <p className="text-xs text-slate-500 dark:text-zinc-400">
                               Todos os desafios deste nível já estão em{" "}
@@ -3235,13 +3620,7 @@ export default function DesafiosFinanceirosPage() {
                           </div>
                         ) : (
                           <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl divide-y divide-slate-100 dark:divide-white/[0.06] overflow-hidden">
-                            {copyItems.map((copy) =>
-                              renderPresetOrCopyRow(
-                                PRESET_CHALLENGES_MAP[copy.presetId],
-                                { copy }
-                              )
-                            )}
-                            {baseItems.map((cfg) => renderPresetOrCopyRow(cfg))}
+                            {tierPresets.map((cfg) => renderPresetGroup(cfg))}
                           </div>
                         )}
                       </section>
