@@ -154,8 +154,8 @@ export function CommandPalette() {
       {
         id: "nav-desafios",
         label: "Desafios Financeiros",
-        subtitle: "Desafio 10 Mil, 100 Depósitos e Desafio dos 6 meses",
-        keywords: "desafios 10 mil 100 depositos 5050 6 meses 2000 progressivo grade poupanca guardar dinheiro 141",
+        subtitle: "10 Mil, 100 Depósitos, 6 meses e 52 semanas",
+        keywords: "desafios 10 mil 100 depositos 5050 6 meses 2000 52 semanas 1378 progressivo grade poupanca guardar dinheiro",
         group: "Navegação",
         icon: Trophy,
         action: () => go("/desafios"),

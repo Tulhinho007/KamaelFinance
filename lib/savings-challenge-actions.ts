@@ -7,7 +7,8 @@ import { revalidatePath } from "next/cache";
 export type SavingsChallengeId =
   | "desafio_10k"
   | "desafio_100_depositos"
-  | "desafio_6_meses";
+  | "desafio_6_meses"
+  | "desafio_52_semanas";
 
 export type SixMonthsMode = "progressive" | "fixed";
 
@@ -27,6 +28,7 @@ const VALID_CHALLENGES: Record<
   desafio_10k: { min: 1, max: 141 },
   desafio_100_depositos: { min: 1, max: 100 },
   desafio_6_meses: { min: 1, max: 24, defaultTarget: 2000 },
+  desafio_52_semanas: { min: 1, max: 52 },
 };
 
 function isValidChallengeId(id: string): id is SavingsChallengeId {
@@ -170,6 +172,14 @@ export async function getAllSavingsChallengesProgressAction(): Promise<
       markedDates: {},
       targetAmount: 2000,
       mode: "progressive",
+      updatedAt: null,
+    },
+    desafio_52_semanas: {
+      challengeId: "desafio_52_semanas",
+      marked: [],
+      markedDates: {},
+      targetAmount: null,
+      mode: null,
       updatedAt: null,
     },
   };

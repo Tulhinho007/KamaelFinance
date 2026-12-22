@@ -13,6 +13,8 @@ import {
   Lightbulb,
   PiggyBank,
   CalendarRange,
+  Calendar,
+  ArrowDownUp,
   ChevronDown,
 } from "lucide-react";
 import {
@@ -195,6 +197,26 @@ const CHALLENGES: ChallengeConfig[] = [
       "Deixando os depósitos em uma caixinha ou CDB de liquidez diária, os juros compostos dos 6 meses garantem um bônus acima da meta escolhida.",
     icon: CalendarRange,
   },
+  {
+    id: "desafio_52_semanas",
+    title: "Desafio das 52 semanas",
+    shortLabel: "52 semanas",
+    kind: "grid",
+    totalSquares: 52,
+    fixedGoalAmount: (52 * 53) / 2, // R$ 1.378
+    gridTitle: "Grade das 52 semanas — R$ 1 a R$ 52 (Total: R$ 1.378)",
+    gridSubtitle:
+      "Guarde R$ 1 na 1ª semana, R$ 2 na 2ª e assim por diante até R$ 52 na 52ª semana. Você também pode inverter a ordem para começar pelos valores maiores.",
+    paceSubtitle: "1 ano completo (1 depósito por semana)",
+    howItWorks: [
+      "Na 1ª semana você guarda R$ 1, na 2ª semana guarda R$ 2, na 3ª guarda R$ 3 e assim por diante até R$ 52 na última semana, acumulando R$ 1.378,00 em 1 ano.",
+      "Dica de ouro: use o botão 'Ordem invertida (R$ 52 → R$ 1)' para começar pelos valores mais altos no início do ano e chegar em dezembro guardando apenas trocados, sem sofrer no fim do ano.",
+      "Sempre que depositar o valor da semana, clique no quadradinho correspondente para pintar de verde.",
+    ],
+    extraTip:
+      "Guardando esses depósitos semanais em uma caixinha ou CDB de liquidez diária, os rendimentos ao longo das 52 semanas fazem você encerrar o ano com ainda mais que R$ 1.378,00.",
+    icon: Calendar,
+  },
 ];
 
 type ProgressEntry = {
@@ -245,8 +267,16 @@ export default function DesafiosFinanceirosPage() {
       mode: "progressive",
       updatedAt: null,
     },
+    desafio_52_semanas: {
+      marked: new Set(),
+      markedDates: {},
+      targetAmount: null,
+      mode: null,
+      updatedAt: null,
+    },
   });
   const [customTargetInput, setCustomTargetInput] = useState<string>("2.000");
+  const [invert52Order, setInvert52Order] = useState<boolean>(false);
   const [filter, setFilter] = useState<GridFilter>("all");
   const [suggestedNum, setSuggestedNum] = useState<number | null>(null);
   const [showTips, setShowTips] = useState<boolean>(false);
@@ -270,6 +300,7 @@ export default function DesafiosFinanceirosPage() {
     desafio_10k: { marked: [], markedDates: {}, targetAmount: null, mode: null },
     desafio_100_depositos: { marked: [], markedDates: {}, targetAmount: null, mode: null },
     desafio_6_meses: { marked: [], markedDates: {}, targetAmount: 2000, mode: "progressive" },
+    desafio_52_semanas: { marked: [], markedDates: {}, targetAmount: null, mode: null },
   });
 
   useEffect(() => {
@@ -304,6 +335,13 @@ export default function DesafiosFinanceirosPage() {
             mode: mode6m,
             updatedAt: all.desafio_6_meses?.updatedAt || null,
           },
+          desafio_52_semanas: {
+            marked: new Set(all.desafio_52_semanas?.marked || []),
+            markedDates: all.desafio_52_semanas?.markedDates || {},
+            targetAmount: null,
+            mode: null,
+            updatedAt: all.desafio_52_semanas?.updatedAt || null,
+          },
         };
         setStore(nextStore);
         setCustomTargetInput(
@@ -330,6 +368,12 @@ export default function DesafiosFinanceirosPage() {
             markedDates: all.desafio_6_meses?.markedDates || {},
             targetAmount: target6m,
             mode: mode6m,
+          },
+          desafio_52_semanas: {
+            marked: all.desafio_52_semanas?.marked || [],
+            markedDates: all.desafio_52_semanas?.markedDates || {},
+            targetAmount: null,
+            mode: null,
           },
         };
       })
@@ -613,10 +657,14 @@ export default function DesafiosFinanceirosPage() {
   }, [markedSet, activeChallenge, activeTotalGoal, weekAmountById]);
 
   const visibleNumbers = useMemo(() => {
-    if (filter === "pending") return allNumbers.filter((n) => !markedSet.has(n));
-    if (filter === "done") return allNumbers.filter((n) => markedSet.has(n));
-    return allNumbers;
-  }, [filter, allNumbers, markedSet]);
+    const ordered =
+      activeChallenge.id === "desafio_52_semanas" && invert52Order
+        ? [...allNumbers].reverse()
+        : allNumbers;
+    if (filter === "pending") return ordered.filter((n) => !markedSet.has(n));
+    if (filter === "done") return ordered.filter((n) => markedSet.has(n));
+    return ordered;
+  }, [filter, allNumbers, markedSet, activeChallenge.id, invert52Order]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#09090b] px-4 py-6 sm:px-6 lg:px-8">
@@ -977,6 +1025,22 @@ export default function DesafiosFinanceirosPage() {
                 ))}
               </div>
 
+              {activeChallenge.id === "desafio_52_semanas" && (
+                <button
+                  type="button"
+                  onClick={() => setInvert52Order((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                    invert52Order
+                      ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+                      : "border-slate-200 dark:border-white/[0.1] bg-white hover:bg-slate-50 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200"
+                  }`}
+                  title="Inverter ordem: comece pelos R$ 52 para não sofrer no fim do ano"
+                >
+                  <ArrowDownUp className="w-3.5 h-3.5" />
+                  <span>{invert52Order ? "Invertida (R$ 52 → R$ 1)" : "Inverter (R$ 52 → R$ 1)"}</span>
+                </button>
+              )}
+
               {activeChallenge.kind === "grid" && stats.faltamCount > 0 && (
                 <button
                   type="button"
@@ -1191,6 +1255,11 @@ export default function DesafiosFinanceirosPage() {
                     <span className="text-xs font-semibold tabular-nums leading-none">
                       R$ {num}
                     </span>
+                    {activeChallenge.id === "desafio_52_semanas" && (
+                      <span className="text-[10px] opacity-60 tabular-nums leading-none">
+                        Sem. {invert52Order ? 53 - num : num}
+                      </span>
+                    )}
 
                     <span
                       className={`w-4 h-4 rounded-[4px] flex items-center justify-center border transition-colors ${
