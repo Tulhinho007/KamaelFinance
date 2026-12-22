@@ -2,7 +2,6 @@
 
 import { prisma } from "@/lib/prisma";
 import { requireActiveUserId } from "@/lib/actions";
-import { revalidatePath } from "next/cache";
 import {
   PRESET_CHALLENGES,
   PRESET_CHALLENGES_MAP,
@@ -29,6 +28,7 @@ export type {
 
 export type SavingsChallengeState = {
   challengeId: SavingsChallengeId;
+  customTitle?: string | null;
   marked: number[];
   markedDates: Record<string, string>;
   targetAmount?: number | null;
@@ -110,21 +110,16 @@ function sanitizeTotalDays(raw: unknown, isDailyCustom: boolean): number | null 
   return Math.min(120, n);
 }
 
-function sanitizeWalletId(raw: unknown): string | null {
+function sanitizeOptionalText(raw: unknown, maxLen: number): string | null {
   if (typeof raw !== "string") return null;
-  const trimmed = raw.trim().slice(0, 64);
-  return trimmed.length > 0 ? trimmed : null;
-}
-
-function sanitizeWalletLabel(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim().slice(0, 60);
+  const trimmed = raw.trim().slice(0, maxLen);
   return trimmed.length > 0 ? trimmed : null;
 }
 
 function buildEmptyPresetState(id: SavingsChallengeId): SavingsChallengeState {
   return {
     challengeId: id,
+    customTitle: null,
     marked: [],
     markedDates: {},
     targetAmount: id === "desafio_6_meses" ? 0 : null,
@@ -170,8 +165,8 @@ function sanitizePresetCopiesList(raw: unknown): PresetChallengeCopy[] {
       targetAmount,
       mode,
       totalDays,
-      walletId: sanitizeWalletId(obj.walletId),
-      walletLabel: sanitizeWalletLabel(obj.walletLabel),
+      walletId: sanitizeOptionalText(obj.walletId, 64),
+      walletLabel: sanitizeOptionalText(obj.walletLabel, 60),
       createdAt:
         typeof obj.createdAt === "string"
           ? obj.createdAt
@@ -249,13 +244,14 @@ export async function getAllChallengesBundleAction(): Promise<{
         );
         presets[id] = {
           challengeId: id,
+          customTitle: sanitizeOptionalText(parsed?.customTitle, 80),
           marked,
           markedDates,
           targetAmount,
           mode,
           totalDays,
-          walletId: sanitizeWalletId(parsed?.walletId),
-          walletLabel: sanitizeWalletLabel(parsed?.walletLabel),
+          walletId: sanitizeOptionalText(parsed?.walletId, 64),
+          walletLabel: sanitizeOptionalText(parsed?.walletLabel, 60),
           updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : null,
         };
       } catch {
@@ -293,6 +289,7 @@ export async function getAllChallengesBundleAction(): Promise<{
 
 export async function saveSavingsChallengeProgressAction(input: {
   challengeId: string;
+  customTitle?: string | null;
   marked: number[];
   markedDates?: Record<string, string>;
   targetAmount?: number | null;
@@ -309,6 +306,7 @@ export async function saveSavingsChallengeProgressAction(input: {
 
   try {
     const userId = await requireActiveUserId();
+    const customTitle = sanitizeOptionalText(input.customTitle, 80);
     const marked = sanitizeMarked(input.marked, 1, cfg.maxSquaresAllowed);
     const markedDates = sanitizeDates(input.markedDates, new Set(marked));
     const targetAmount = sanitizeTargetAmount(
@@ -320,11 +318,12 @@ export async function saveSavingsChallengeProgressAction(input: {
       input.totalDays,
       challengeId === "desafio_30_dias"
     );
-    const walletId = sanitizeWalletId(input.walletId);
-    const walletLabel = sanitizeWalletLabel(input.walletLabel);
+    const walletId = sanitizeOptionalText(input.walletId, 64);
+    const walletLabel = sanitizeOptionalText(input.walletLabel, 60);
     const key = getSettingKey(userId, challengeId);
 
     const payload = JSON.stringify({
+      customTitle,
       marked,
       markedDates,
       ...(targetAmount !== null ? { targetAmount } : {}),
@@ -341,7 +340,6 @@ export async function saveSavingsChallengeProgressAction(input: {
       update: { value: payload },
     });
 
-    revalidatePath("/desafios");
     return { success: true, marked };
   } catch (error) {
     console.error("Erro ao salvar progresso do desafio:", error);
@@ -368,7 +366,6 @@ export async function savePresetCopiesListAction(
       update: { value: payload },
     });
 
-    revalidatePath("/desafios");
     return { success: true, presetCopies: cleaned };
   } catch (error) {
     console.error("Erro ao salvar cópias de desafios:", error);
@@ -451,8 +448,8 @@ function sanitizeCustomList(raw: unknown): CustomChallenge[] {
       frequency,
       startDate,
       endDate,
-      walletId: sanitizeWalletId(obj.walletId),
-      walletLabel: sanitizeWalletLabel(obj.walletLabel),
+      walletId: sanitizeOptionalText(obj.walletId, 64),
+      walletLabel: sanitizeOptionalText(obj.walletLabel, 60),
       marked,
       markedDates,
       deposits,
@@ -482,7 +479,6 @@ export async function saveCustomChallengesListAction(
       update: { value: payload },
     });
 
-    revalidatePath("/desafios");
     return { success: true, custom: cleaned };
   } catch (error) {
     console.error("Erro ao salvar desafios personalizados:", error);
