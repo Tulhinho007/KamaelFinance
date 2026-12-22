@@ -295,12 +295,24 @@ export default function DesafiosFinanceirosPage() {
   const [expandedGroups, setExpandedGroups] = useState<Set<SavingsChallengeId>>(
     () => new Set()
   );
+  const [expandedTiers, setExpandedTiers] = useState<
+    Set<ChallengeTier | "personalizados">
+  >(() => new Set());
 
   const toggleGroupExpanded = (presetId: SavingsChallengeId) => {
     setExpandedGroups((prev) => {
       const next = new Set(prev);
       if (next.has(presetId)) next.delete(presetId);
       else next.add(presetId);
+      return next;
+    });
+  };
+
+  const toggleTierExpanded = (tierKey: ChallengeTier | "personalizados") => {
+    setExpandedTiers((prev) => {
+      const next = new Set(prev);
+      if (next.has(tierKey)) next.delete(tierKey);
+      else next.add(tierKey);
       return next;
     });
   };
@@ -868,7 +880,13 @@ export default function DesafiosFinanceirosPage() {
       };
       setModalOpen(false);
       persistPresetCopiesList([createdCopy, ...presetCopies]);
-      // Expande automaticamente o grupo pai para mostrar a nova cópia alinhada abaixo dele
+      // Expande automaticamente a categoria e o grupo pai para mostrar a nova cópia alinhada abaixo dele
+      const parentTier = PRESET_CHALLENGES_MAP[dupPresetId].tier;
+      setExpandedTiers((prev) => {
+        const next = new Set(prev);
+        next.add(parentTier);
+        return next;
+      });
       setExpandedGroups((prev) => {
         const next = new Set(prev);
         next.add(dupPresetId);
@@ -989,13 +1007,20 @@ export default function DesafiosFinanceirosPage() {
     let completedCount = 0;
     let nonCompletedTotal = 0;
     let totalGuardadoGeral = 0;
+    let totalGuardadoAtivos = 0;
     let totalGuardadoConcluidos = 0;
     const tierCounts: Record<ChallengeTier, number> = {
       iniciante: 0,
       intermediario: 0,
       avancado: 0,
     };
+    const tierActiveCounts: Record<ChallengeTier, number> = {
+      iniciante: 0,
+      intermediario: 0,
+      avancado: 0,
+    };
     let customActiveTabCount = 0;
+    let customStartedCount = 0;
 
     for (const ch of PRESET_CHALLENGES) {
       const s = computePresetSummary(ch, presetStore[ch.id]);
@@ -1006,7 +1031,11 @@ export default function DesafiosFinanceirosPage() {
       } else {
         nonCompletedTotal += 1;
         tierCounts[ch.tier] += 1;
-        if (s.started) activeCount += 1;
+        totalGuardadoAtivos += s.saved;
+        if (s.started) {
+          activeCount += 1;
+          tierActiveCounts[ch.tier] += 1;
+        }
       }
     }
 
@@ -1026,7 +1055,11 @@ export default function DesafiosFinanceirosPage() {
       } else {
         nonCompletedTotal += 1;
         tierCounts[cfg.tier] += 1;
-        if (s.started) activeCount += 1;
+        totalGuardadoAtivos += s.saved;
+        if (s.started) {
+          activeCount += 1;
+          tierActiveCounts[cfg.tier] += 1;
+        }
       }
     }
 
@@ -1039,7 +1072,11 @@ export default function DesafiosFinanceirosPage() {
       } else {
         nonCompletedTotal += 1;
         customActiveTabCount += 1;
-        if (s.started) activeCount += 1;
+        totalGuardadoAtivos += s.saved;
+        if (s.started) {
+          activeCount += 1;
+          customStartedCount += 1;
+        }
       }
     }
 
@@ -1048,8 +1085,11 @@ export default function DesafiosFinanceirosPage() {
       completedCount,
       nonCompletedTotal,
       tierCounts,
+      tierActiveCounts,
       customActiveTabCount,
+      customStartedCount,
       totalGuardadoGeral: Number(totalGuardadoGeral.toFixed(2)),
+      totalGuardadoAtivos: Number(totalGuardadoAtivos.toFixed(2)),
       totalGuardadoConcluidos: Number(totalGuardadoConcluidos.toFixed(2)),
     };
   }, [presetStore, presetCopies, customChallenges]);
@@ -3329,20 +3369,6 @@ export default function DesafiosFinanceirosPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                {catalogStats.totalGuardadoGeral > 0 && (
-                  <div className="text-right hidden md:block mr-2">
-                    <span className="text-[11px] text-slate-400 dark:text-zinc-500 block">
-                      Total guardado
-                    </span>
-                    <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                      <CurrencyValue
-                        value={catalogStats.totalGuardadoGeral}
-                        subtleCents={false}
-                      />
-                    </span>
-                  </div>
-                )}
-
                 <button
                   type="button"
                   onClick={() => openCreateModal("duplicate")}
@@ -3363,13 +3389,139 @@ export default function DesafiosFinanceirosPage() {
               </div>
             </div>
 
-            {/* Filtros por categoria + aba Concluídos */}
+            {/* 2 Cards de Resumo Global no topo: Total Juntando (ativos) + Desafios Concluídos */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Card 1: Total R$ juntando em todos os desafios ativos */}
+              <div
+                role={catalogStats.activeCount > 0 ? "button" : undefined}
+                tabIndex={catalogStats.activeCount > 0 ? 0 : undefined}
+                onClick={() => {
+                  if (catalogStats.activeCount > 0) {
+                    setCatalogTab((prev) => (prev === "active" ? "all" : "active"));
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (
+                    catalogStats.activeCount > 0 &&
+                    (e.key === "Enter" || e.key === " ")
+                  ) {
+                    e.preventDefault();
+                    setCatalogTab((prev) => (prev === "active" ? "all" : "active"));
+                  }
+                }}
+                className={`bg-white dark:bg-zinc-900/70 border rounded-xl p-5 flex flex-col transition-all ${
+                  catalogTab === "active"
+                    ? "border-emerald-500/70 ring-1 ring-emerald-500/20"
+                    : "border-slate-200 dark:border-white/[0.08]"
+                } ${
+                  catalogStats.activeCount > 0
+                    ? "hover:border-slate-300 dark:hover:border-white/[0.2] cursor-pointer"
+                    : ""
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                    Total juntando (desafios ativos)
+                  </span>
+                  <PiggyBank className="w-4 h-4 text-emerald-500 shrink-0" />
+                </div>
+                <p className="text-2xl sm:text-3xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-tight mt-2">
+                  <CurrencyValue value={catalogStats.totalGuardadoAtivos} />
+                </p>
+                <div className="mt-auto pt-3 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
+                  <span>
+                    {catalogStats.activeCount === 0
+                      ? "Nenhum desafio em andamento ainda"
+                      : `Somando ${catalogStats.activeCount} ${
+                          catalogStats.activeCount === 1
+                            ? "desafio ativo"
+                            : "desafios ativos"
+                        }`}
+                  </span>
+                  {catalogStats.activeCount > 0 && (
+                    <span className="inline-flex items-center gap-0.5 text-slate-400 dark:text-zinc-500 shrink-0">
+                      <span>
+                        {catalogTab === "active" ? "Ver todos" : "Ver ativos"}
+                      </span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Card 2: Desafios concluídos (clicável para abrir a aba/lista de concluídos) */}
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() =>
+                  setCatalogTab((prev) =>
+                    prev === "concluidos" ? "all" : "concluidos"
+                  )
+                }
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setCatalogTab((prev) =>
+                      prev === "concluidos" ? "all" : "concluidos"
+                    );
+                  }
+                }}
+                className={`bg-white dark:bg-zinc-900/70 border rounded-xl p-5 flex flex-col transition-all cursor-pointer ${
+                  catalogTab === "concluidos"
+                    ? "border-zinc-900 dark:border-zinc-200 ring-1 ring-zinc-900/15 dark:ring-white/20"
+                    : "border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.2]"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                    Desafios concluídos
+                  </span>
+                  <Trophy
+                    className={`w-4 h-4 shrink-0 ${
+                      catalogStats.completedCount > 0
+                        ? "text-amber-500"
+                        : "text-slate-400 dark:text-zinc-500"
+                    }`}
+                  />
+                </div>
+                <p className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-zinc-50 tracking-tight tabular-nums mt-2">
+                  {catalogStats.completedCount}
+                </p>
+                <div className="mt-auto pt-3 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
+                  <span className="truncate">
+                    {catalogStats.completedCount > 0 ? (
+                      <>
+                        Total concluído:{" "}
+                        <strong className="font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          <CurrencyValue
+                            value={catalogStats.totalGuardadoConcluidos}
+                            subtleCents={false}
+                          />
+                        </strong>
+                      </>
+                    ) : (
+                      "Complete 100% de um desafio para registrar"
+                    )}
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 text-slate-400 dark:text-zinc-500 shrink-0">
+                    <span>
+                      {catalogTab === "concluidos"
+                        ? "Voltar"
+                        : "Ver concluídos"}
+                    </span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Filtros por categoria (Concluídos agora é o card grande acima) */}
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
                   {
                     id: "all" as const,
-                    label: "Todos",
+                    label: "Todas categorias",
                     count: catalogStats.nonCompletedTotal,
                   },
                   ...(catalogStats.activeCount > 0
@@ -3401,29 +3553,34 @@ export default function DesafiosFinanceirosPage() {
                     label: "Personalizados",
                     count: catalogStats.customActiveTabCount,
                   },
-                  {
-                    id: "concluidos" as const,
-                    label: "Concluídos",
-                    count: catalogStats.completedCount,
-                  },
                 ] as const
               ).map((tab) => {
                 const active = catalogTab === tab.id;
-                const isCompletedTab = tab.id === "concluidos";
                 return (
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setCatalogTab(tab.id)}
+                    onClick={() => {
+                      setCatalogTab(tab.id);
+                      if (
+                        tab.id === "iniciante" ||
+                        tab.id === "intermediario" ||
+                        tab.id === "avancado" ||
+                        tab.id === "personalizados"
+                      ) {
+                        setExpandedTiers((prev) => {
+                          const next = new Set(prev);
+                          next.add(tab.id);
+                          return next;
+                        });
+                      }
+                    }}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                       active
                         ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
                         : "bg-white dark:bg-zinc-900/70 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-white/[0.08] hover:bg-slate-50 dark:hover:bg-zinc-800/70"
                     }`}
                   >
-                    {isCompletedTab && tab.count > 0 && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    )}
                     <span>{tab.label}</span>
                     <span
                       className={`tabular-nums ${
@@ -3550,21 +3707,58 @@ export default function DesafiosFinanceirosPage() {
                 </div>
               )
             ) : (
-              <div className="space-y-6">
+              <div className="space-y-3">
+                {/* Dropdown: Personalizados (quando na aba Todas categorias e existir algum) */}
                 {catalogTab === "all" && openCustom.length > 0 && (
-                  <section className="space-y-2">
-                    <div className="flex items-center gap-2 px-0.5">
-                      <span className="w-2 h-2 rounded-full bg-violet-500" />
-                      <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                        Personalizados
-                      </h2>
-                    </div>
-                    <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl divide-y divide-slate-100 dark:divide-white/[0.06] overflow-hidden">
-                      {openCustom.map(renderCustomRow)}
-                    </div>
+                  <section className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
+                    <button
+                      type="button"
+                      aria-expanded={expandedTiers.has("personalizados")}
+                      onClick={() => toggleTierExpanded("personalizados")}
+                      className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-violet-500 shrink-0" />
+                        <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                          Personalizados
+                        </span>
+                        <span className="text-xs text-slate-400 dark:text-zinc-500 hidden sm:inline">
+                          · Criados por você
+                        </span>
+                        {catalogStats.customStartedCount > 0 && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 tabular-nums shrink-0">
+                            {catalogStats.customStartedCount}{" "}
+                            {catalogStats.customStartedCount === 1
+                              ? "ativo"
+                              : "ativos"}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs text-slate-400 dark:text-zinc-500 tabular-nums">
+                          {openCustom.length}{" "}
+                          {openCustom.length === 1 ? "desafio" : "desafios"}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-400 dark:text-zinc-500 transition-transform duration-150 ${
+                            expandedTiers.has("personalizados")
+                              ? "rotate-180"
+                              : "rotate-0"
+                          }`}
+                        />
+                      </div>
+                    </button>
+
+                    {expandedTiers.has("personalizados") && (
+                      <div className="border-t border-slate-100 dark:border-white/[0.06] divide-y divide-slate-100 dark:divide-white/[0.06]">
+                        {openCustom.map(renderCustomRow)}
+                      </div>
+                    )}
                   </section>
                 )}
 
+                {/* Dropdowns das categorias: Iniciante, Intermediário e Avançado */}
                 {(
                   ["iniciante", "intermediario", "avancado"] as ChallengeTier[]
                 )
@@ -3592,40 +3786,78 @@ export default function DesafiosFinanceirosPage() {
                       );
                     });
 
+                    const isTierOpen = expandedTiers.has(tier);
+                    const tierOpenCount = catalogStats.tierCounts[tier];
+                    const tierActiveCount = catalogStats.tierActiveCounts[tier];
+
                     return (
-                      <section key={tier} className="space-y-2">
-                        <div className="flex items-center justify-between gap-2 px-0.5">
-                          <div className="flex items-center gap-2">
+                      <section
+                        key={tier}
+                        className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl overflow-hidden"
+                      >
+                        <button
+                          type="button"
+                          aria-expanded={isTierOpen}
+                          onClick={() => toggleTierExpanded(tier)}
+                          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
                             <span
-                              className={`w-2 h-2 rounded-full ${meta.dotClass}`}
+                              className={`w-2 h-2 rounded-full shrink-0 ${meta.dotClass}`}
                             />
-                            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                            <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
                               {meta.label}
-                            </h2>
+                            </span>
                             <span className="text-xs text-slate-400 dark:text-zinc-500 tabular-nums">
                               · {meta.range}
                             </span>
+                            {tierActiveCount > 0 && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 tabular-nums shrink-0">
+                                {tierActiveCount}{" "}
+                                {tierActiveCount === 1 ? "ativo" : "ativos"}
+                              </span>
+                            )}
                           </div>
-                        </div>
 
-                        {!hasAnyOpenInTier ? (
-                          <div className="bg-white dark:bg-zinc-900/70 border border-dashed border-slate-200 dark:border-white/[0.1] rounded-xl p-5 text-center space-y-1.5">
-                            <p className="text-xs text-slate-500 dark:text-zinc-400">
-                              Todos os desafios deste nível já estão em{" "}
-                              <strong>Concluídos</strong>.
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => openCreateModal("duplicate")}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                            >
-                              <CopyPlus className="w-3.5 h-3.5" />
-                              <span>Duplicar um modelo para nova rodada</span>
-                            </button>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-xs text-slate-400 dark:text-zinc-500 tabular-nums">
+                              {tierOpenCount}{" "}
+                              {tierOpenCount === 1 ? "desafio" : "desafios"}
+                            </span>
+                            <ChevronDown
+                              className={`w-4 h-4 text-slate-400 dark:text-zinc-500 transition-transform duration-150 ${
+                                isTierOpen ? "rotate-180" : "rotate-0"
+                              }`}
+                            />
                           </div>
-                        ) : (
-                          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl divide-y divide-slate-100 dark:divide-white/[0.06] overflow-hidden">
-                            {tierPresets.map((cfg) => renderPresetGroup(cfg))}
+                        </button>
+
+                        {isTierOpen && (
+                          <div className="border-t border-slate-100 dark:border-white/[0.06]">
+                            {!hasAnyOpenInTier ? (
+                              <div className="p-5 text-center space-y-1.5">
+                                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                                  Todos os desafios deste nível já estão em{" "}
+                                  <strong>Concluídos</strong>.
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => openCreateModal("duplicate")}
+                                  className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                                >
+                                  <CopyPlus className="w-3.5 h-3.5" />
+                                  <span>
+                                    Duplicar um modelo para nova rodada
+                                  </span>
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                                {tierPresets.map((cfg) =>
+                                  renderPresetGroup(cfg)
+                                )}
+                              </div>
+                            )}
                           </div>
                         )}
                       </section>
