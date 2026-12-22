@@ -10,22 +10,85 @@ import {
   Sparkles,
   CheckCircle2,
   CloudCheck,
+  Lightbulb,
+  PiggyBank,
+  ChevronDown,
 } from "lucide-react";
 import {
-  getSavingsChallengeProgressAction,
+  getAllSavingsChallengesProgressAction,
   saveSavingsChallengeProgressAction,
+  type SavingsChallengeId,
 } from "@/lib/savings-challenge-actions";
 import { CurrencyValue } from "@/components/currency-value";
 import { usePrivacyMode } from "@/components/privacy-context";
 import { useModal } from "@/components/ui/custom-dialog-provider";
 
-const CHALLENGE_ID = "desafio_10k";
-const TOTAL_SQUARES = 141;
-const ALL_NUMBERS = Array.from({ length: TOTAL_SQUARES }, (_, i) => i + 1);
-const TOTAL_GOAL_AMOUNT = (TOTAL_SQUARES * (TOTAL_SQUARES + 1)) / 2; // R$ 10.011
 const WEEKS_IN_YEAR = 52;
 
 type GridFilter = "all" | "pending" | "done";
+
+interface ChallengeConfig {
+  id: SavingsChallengeId;
+  title: string;
+  shortLabel: string;
+  totalSquares: number;
+  totalGoalAmount: number;
+  gridTitle: string;
+  gridSubtitle: string;
+  paceSubtitle: string;
+  howItWorks: string[];
+  extraTip: string;
+  icon: React.ElementType;
+}
+
+const CHALLENGES: ChallengeConfig[] = [
+  {
+    id: "desafio_10k",
+    title: "Desafio 10 Mil",
+    shortLabel: "Desafio 10 Mil",
+    totalSquares: 141,
+    totalGoalAmount: (141 * 142) / 2, // R$ 10.011
+    gridTitle: "Grade do Desafio 10 Mil — R$ 1 a R$ 141",
+    gridSubtitle:
+      "Clique em qualquer quadradinho ao guardar o valor correspondente para pintar de verde.",
+    paceSubtitle: "Prazo sugerido: 1 ano (52 semanas)",
+    howItWorks: [
+      "Escolha um valor disponível de R$ 1 a R$ 141 sempre que separar dinheiro e marque o quadradinho.",
+      "Não precisa seguir a ordem: nos dias apertados marque valores menores e, quando entrar dinheiro extra, elimine os maiores.",
+    ],
+    extraTip:
+      "Guarde os depósitos em uma caixinha ou CDB de liquidez diária — com os juros, você fecha o desafio com ainda mais que R$ 10.011,00.",
+    icon: Trophy,
+  },
+  {
+    id: "desafio_100_depositos",
+    title: "Desafio dos 100 Depósitos",
+    shortLabel: "Desafio dos 100 Depósitos",
+    totalSquares: 100,
+    totalGoalAmount: (100 * 101) / 2, // R$ 5.050
+    gridTitle: "Grade dos 100 Depósitos — R$ 1 a R$ 100",
+    gridSubtitle:
+      "Junte R$ 5.050,00 sem sentir tanto no bolso: escolha qualquer número, transfira o valor em reais e marque.",
+    paceSubtitle: "No seu ritmo (diário, semanal ou quando sobrar)",
+    howItWorks: [
+      "Você escolhe a frequência que fizer sentido: todo dia, toda semana ou sempre que sobrar um dinheiro.",
+      "A cada depósito, escolha um número da tabela, transfira esse valor em reais (ex: escolheu o 37, guarda R$ 37) e marque.",
+      "Não precisa ir na ordem de 1 a 100: nos dias de aperto risque os menores (1 a 10); quando cair salário ou dinheiro extra, aproveite para eliminar os maiores (80, 90, 100).",
+    ],
+    extraTip:
+      "Guarde esse dinheiro em uma conta que renda diariamente (como uma caixinha ou CDB de liquidez diária) — no final do desafio, você ainda vai ter um pouco mais que os R$ 5.050,00 por causa dos juros.",
+    icon: PiggyBank,
+  },
+];
+
+type ProgressStore = Record<
+  SavingsChallengeId,
+  {
+    marked: Set<number>;
+    markedDates: Record<string, string>;
+    updatedAt: string | null;
+  }
+>;
 
 function formatShortBRDate(isoDate?: string): string {
   if (!isoDate) return "";
@@ -38,38 +101,60 @@ export default function DesafiosFinanceirosPage() {
   const { showConfirm, showAlert } = useModal();
   const { isPrivate } = usePrivacyMode();
 
-  const [markedSet, setMarkedSet] = useState<Set<number>>(new Set());
-  const [markedDates, setMarkedDates] = useState<Record<string, string>>({});
+  const [activeId, setActiveId] = useState<SavingsChallengeId>("desafio_10k");
+  const [store, setStore] = useState<ProgressStore>({
+    desafio_10k: { marked: new Set(), markedDates: {}, updatedAt: null },
+    desafio_100_depositos: { marked: new Set(), markedDates: {}, updatedAt: null },
+  });
   const [filter, setFilter] = useState<GridFilter>("all");
   const [suggestedNum, setSuggestedNum] = useState<number | null>(null);
+  const [showTips, setShowTips] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
-  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
 
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latestStateRef = useRef<{ marked: number[]; markedDates: Record<string, string> }>({
-    marked: [],
-    markedDates: {},
+  const saveTimersRef = useRef<
+    Partial<Record<SavingsChallengeId, ReturnType<typeof setTimeout>>>
+  >({});
+  const latestPayloadRef = useRef<
+    Record<SavingsChallengeId, { marked: number[]; markedDates: Record<string, string> }>
+  >({
+    desafio_10k: { marked: [], markedDates: {} },
+    desafio_100_depositos: { marked: [], markedDates: {} },
   });
 
   useEffect(() => {
     document.title = "Desafios Financeiros | Kamael Finance";
     let active = true;
 
-    getSavingsChallengeProgressAction(CHALLENGE_ID)
-      .then((res) => {
+    getAllSavingsChallengesProgressAction()
+      .then((all) => {
         if (!active) return;
-        const set = new Set<number>(res.marked || []);
-        setMarkedSet(set);
-        setMarkedDates(res.markedDates || {});
-        latestStateRef.current = {
-          marked: res.marked || [],
-          markedDates: res.markedDates || {},
+        const nextStore: ProgressStore = {
+          desafio_10k: {
+            marked: new Set(all.desafio_10k?.marked || []),
+            markedDates: all.desafio_10k?.markedDates || {},
+            updatedAt: all.desafio_10k?.updatedAt || null,
+          },
+          desafio_100_depositos: {
+            marked: new Set(all.desafio_100_depositos?.marked || []),
+            markedDates: all.desafio_100_depositos?.markedDates || {},
+            updatedAt: all.desafio_100_depositos?.updatedAt || null,
+          },
         };
-        if (res.updatedAt) setLastSavedAt(res.updatedAt);
+        setStore(nextStore);
+        latestPayloadRef.current = {
+          desafio_10k: {
+            marked: all.desafio_10k?.marked || [],
+            markedDates: all.desafio_10k?.markedDates || {},
+          },
+          desafio_100_depositos: {
+            marked: all.desafio_100_depositos?.marked || [],
+            markedDates: all.desafio_100_depositos?.markedDates || {},
+          },
+        };
       })
       .catch((err) => {
-        console.error("Erro ao carregar desafio:", err);
+        console.error("Erro ao carregar desafios:", err);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -77,24 +162,47 @@ export default function DesafiosFinanceirosPage() {
 
     return () => {
       active = false;
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      Object.values(saveTimersRef.current).forEach((t) => {
+        if (t) clearTimeout(t);
+      });
     };
   }, []);
 
+  const activeChallenge = useMemo(
+    () => CHALLENGES.find((c) => c.id === activeId) || CHALLENGES[0],
+    [activeId]
+  );
+
+  const activeProgress = store[activeChallenge.id];
+  const markedSet = activeProgress.marked;
+  const markedDates = activeProgress.markedDates;
+
+  const allNumbers = useMemo(
+    () =>
+      Array.from({ length: activeChallenge.totalSquares }, (_, i) => i + 1),
+    [activeChallenge.totalSquares]
+  );
+
   const persistDebounced = useCallback(
-    (nextMarked: number[], nextDates: Record<string, string>) => {
-      latestStateRef.current = { marked: nextMarked, markedDates: nextDates };
+    (
+      challengeId: SavingsChallengeId,
+      nextMarked: number[],
+      nextDates: Record<string, string>
+    ) => {
+      latestPayloadRef.current[challengeId] = {
+        marked: nextMarked,
+        markedDates: nextDates,
+      };
       setSaving(true);
 
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-      }
+      const existingTimer = saveTimersRef.current[challengeId];
+      if (existingTimer) clearTimeout(existingTimer);
 
-      saveTimerRef.current = setTimeout(async () => {
-        const snapshot = latestStateRef.current;
+      saveTimersRef.current[challengeId] = setTimeout(async () => {
+        const snapshot = latestPayloadRef.current[challengeId];
         try {
           const res = await saveSavingsChallengeProgressAction({
-            challengeId: CHALLENGE_ID,
+            challengeId,
             marked: snapshot.marked,
             markedDates: snapshot.markedDates,
           });
@@ -103,7 +211,13 @@ export default function DesafiosFinanceirosPage() {
               variant: "error",
             });
           } else {
-            setLastSavedAt(new Date().toISOString());
+            setStore((prev) => ({
+              ...prev,
+              [challengeId]: {
+                ...prev[challengeId],
+                updatedAt: new Date().toISOString(),
+              },
+            }));
           }
         } catch {
           showAlert("Erro ao sincronizar o desafio com o servidor.", {
@@ -116,6 +230,12 @@ export default function DesafiosFinanceirosPage() {
     },
     [showAlert]
   );
+
+  const handleSelectChallenge = (id: SavingsChallengeId) => {
+    setActiveId(id);
+    setFilter("all");
+    setSuggestedNum(null);
+  };
 
   const handleToggleSquare = (num: number) => {
     const todayStr = new Date().toISOString().split("T")[0];
@@ -134,13 +254,19 @@ export default function DesafiosFinanceirosPage() {
     }
 
     const nextMarked = Array.from(nextSet).sort((a, b) => a - b);
-    setMarkedSet(nextSet);
-    setMarkedDates(nextDates);
-    persistDebounced(nextMarked, nextDates);
+    setStore((prev) => ({
+      ...prev,
+      [activeChallenge.id]: {
+        ...prev[activeChallenge.id],
+        marked: nextSet,
+        markedDates: nextDates,
+      },
+    }));
+    persistDebounced(activeChallenge.id, nextMarked, nextDates);
   };
 
   const handleSuggestRandom = () => {
-    const remaining = ALL_NUMBERS.filter((n) => !markedSet.has(n));
+    const remaining = allNumbers.filter((n) => !markedSet.has(n));
     if (remaining.length === 0) return;
     const pick = remaining[Math.floor(Math.random() * remaining.length)];
     setSuggestedNum(pick);
@@ -148,7 +274,7 @@ export default function DesafiosFinanceirosPage() {
       setFilter("all");
     }
     setTimeout(() => {
-      const el = document.getElementById(`challenge-cell-${pick}`);
+      const el = document.getElementById(`challenge-cell-${activeChallenge.id}-${pick}`);
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 40);
   };
@@ -156,7 +282,7 @@ export default function DesafiosFinanceirosPage() {
   const handleResetChallenge = async () => {
     if (markedSet.size === 0) return;
     const confirmed = await showConfirm(
-      "Deseja desmarcar todos os quadradinhos e reiniciar o Desafio 10 Mil do zero?",
+      `Deseja desmarcar todos os quadradinhos e reiniciar o ${activeChallenge.title} do zero?`,
       {
         title: "Reiniciar desafio",
         variant: "danger",
@@ -165,22 +291,30 @@ export default function DesafiosFinanceirosPage() {
     );
     if (!confirmed) return;
 
-    setMarkedSet(new Set());
-    setMarkedDates({});
+    setStore((prev) => ({
+      ...prev,
+      [activeChallenge.id]: {
+        ...prev[activeChallenge.id],
+        marked: new Set(),
+        markedDates: {},
+      },
+    }));
     setSuggestedNum(null);
-    persistDebounced([], {});
+    persistDebounced(activeChallenge.id, [], {});
   };
 
-  // Cálculos exatos da planilha
   const stats = useMemo(() => {
     let totalGuardado = 0;
     markedSet.forEach((n) => {
       totalGuardado += n;
     });
-    const faltaGuardar = Math.max(0, TOTAL_GOAL_AMOUNT - totalGuardado);
-    const progressoPct = (totalGuardado / TOTAL_GOAL_AMOUNT) * 100;
+    const faltaGuardar = Math.max(
+      0,
+      activeChallenge.totalGoalAmount - totalGuardado
+    );
+    const progressoPct = (totalGuardado / activeChallenge.totalGoalAmount) * 100;
     const marcadosCount = markedSet.size;
-    const faltamCount = TOTAL_SQUARES - marcadosCount;
+    const faltamCount = activeChallenge.totalSquares - marcadosCount;
     const valorPorSemana = Math.round(faltaGuardar / WEEKS_IN_YEAR);
     const quadsPorSemana = (faltamCount / WEEKS_IN_YEAR)
       .toFixed(1)
@@ -194,15 +328,15 @@ export default function DesafiosFinanceirosPage() {
       faltamCount,
       valorPorSemana,
       quadsPorSemana,
-      isCompleted: marcadosCount === TOTAL_SQUARES,
+      isCompleted: marcadosCount === activeChallenge.totalSquares,
     };
-  }, [markedSet]);
+  }, [markedSet, activeChallenge]);
 
   const visibleNumbers = useMemo(() => {
-    if (filter === "pending") return ALL_NUMBERS.filter((n) => !markedSet.has(n));
-    if (filter === "done") return ALL_NUMBERS.filter((n) => markedSet.has(n));
-    return ALL_NUMBERS;
-  }, [filter, markedSet]);
+    if (filter === "pending") return allNumbers.filter((n) => !markedSet.has(n));
+    if (filter === "done") return allNumbers.filter((n) => markedSet.has(n));
+    return allNumbers;
+  }, [filter, allNumbers, markedSet]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#09090b] px-4 py-6 sm:px-6 lg:px-8">
@@ -218,14 +352,13 @@ export default function DesafiosFinanceirosPage() {
             </p>
           </div>
 
-          {/* Indicador discreto de sincronização */}
           <div className="flex items-center gap-2 self-start sm:self-auto text-xs text-slate-500 dark:text-zinc-400">
             {saving ? (
               <span className="inline-flex items-center gap-1.5">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 <span>Salvando...</span>
               </span>
-            ) : lastSavedAt ? (
+            ) : activeProgress.updatedAt ? (
               <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
                 <CloudCheck className="w-3.5 h-3.5" />
                 <span>Progresso salvo</span>
@@ -234,18 +367,35 @@ export default function DesafiosFinanceirosPage() {
           </div>
         </div>
 
-        {/* ── 2. SELETOR DE DESAFIOS (PREPARADO PARA NOVOS DESAFIOS) ─────── */}
+        {/* ── 2. SELETOR DE DESAFIOS ─────────────────────────────────────── */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          <button
-            type="button"
-            className="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 border border-zinc-900 dark:border-zinc-100"
-          >
-            <Trophy className="w-3.5 h-3.5" />
-            <span>Desafio 10 Mil</span>
-            <span className="opacity-75 tabular-nums">
-              ({stats.marcadosCount}/{TOTAL_SQUARES})
-            </span>
-          </button>
+          {CHALLENGES.map((ch) => {
+            const Icon = ch.icon;
+            const isSelected = activeId === ch.id;
+            const count = store[ch.id].marked.size;
+            return (
+              <button
+                key={ch.id}
+                type="button"
+                onClick={() => handleSelectChallenge(ch.id)}
+                className={`shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                  isSelected
+                    ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+                    : "bg-white dark:bg-zinc-900/70 text-slate-700 dark:text-zinc-300 border-slate-200 dark:border-white/[0.08] hover:bg-slate-50 dark:hover:bg-zinc-800/70"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{ch.shortLabel}</span>
+                <span
+                  className={`tabular-nums ${
+                    isSelected ? "opacity-75" : "text-slate-400 dark:text-zinc-500"
+                  }`}
+                >
+                  ({count}/{ch.totalSquares})
+                </span>
+              </button>
+            );
+          })}
 
           <span className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-dashed border-slate-200 dark:border-white/[0.1] text-slate-400 dark:text-zinc-500">
             <Sparkles className="w-3.5 h-3.5" />
@@ -260,10 +410,11 @@ export default function DesafiosFinanceirosPage() {
               <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <div>
                 <h2 className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
-                  Parabéns! Desafio 10 Mil concluído!
+                  Parabéns! {activeChallenge.title} concluído!
                 </h2>
                 <p className="text-xs text-emerald-700 dark:text-emerald-300/80 mt-0.5">
-                  Você marcou todos os 141 quadradinhos e acumulou R$ 10.011,00.
+                  Você marcou todos os {activeChallenge.totalSquares} quadradinhos e acumulou{" "}
+                  <CurrencyValue value={activeChallenge.totalGoalAmount} subtleCents={false} />.
                 </p>
               </div>
             </div>
@@ -277,9 +428,8 @@ export default function DesafiosFinanceirosPage() {
           </div>
         )}
 
-        {/* ── 3. OS 4 CARDS DE RESUMO (ALINHADOS E FIÉIS À PLANILHA) ─────── */}
+        {/* ── 3. OS 4 CARDS DE RESUMO (ALINHADOS PELA MESMA BASE) ────────── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Card 1: Total Guardado */}
           <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 flex flex-col">
             <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
               Total guardado
@@ -289,12 +439,15 @@ export default function DesafiosFinanceirosPage() {
             </p>
             <div className="mt-auto pt-3">
               <p className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
-                Meta total: <CurrencyValue value={TOTAL_GOAL_AMOUNT} subtleCents={false} />
+                Meta total:{" "}
+                <CurrencyValue
+                  value={activeChallenge.totalGoalAmount}
+                  subtleCents={false}
+                />
               </p>
             </div>
           </div>
 
-          {/* Card 2: Falta Guardar */}
           <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 flex flex-col">
             <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
               Falta guardar
@@ -306,12 +459,15 @@ export default function DesafiosFinanceirosPage() {
               <p className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
                 {stats.faltamCount === 0
                   ? "Meta totalmente alcançada"
-                  : `${stats.faltamCount} ${stats.faltamCount === 1 ? "quadradinho restante" : "quadradinhos restantes"}`}
+                  : `${stats.faltamCount} ${
+                      stats.faltamCount === 1
+                        ? "depósito restante"
+                        : "depósitos restantes"
+                    }`}
               </p>
             </div>
           </div>
 
-          {/* Card 3: Progresso da Meta */}
           <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 flex flex-col">
             <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
               Progresso da meta
@@ -327,12 +483,11 @@ export default function DesafiosFinanceirosPage() {
                 />
               </div>
               <p className="text-[11px] text-slate-400 dark:text-zinc-500">
-                Prazo sugerido: 1 ano (52 semanas)
+                {activeChallenge.paceSubtitle}
               </p>
             </div>
           </div>
 
-          {/* Card 4: Quadradinhos & Meta (1 ano) */}
           <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-lg p-5 flex flex-col">
             <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
               Quadradinhos e meta (1 ano)
@@ -340,7 +495,7 @@ export default function DesafiosFinanceirosPage() {
             <p className="text-2xl font-semibold text-slate-900 dark:text-zinc-50 tracking-tight tabular-nums mt-2">
               {stats.marcadosCount}{" "}
               <span className="text-base font-medium text-slate-400 dark:text-zinc-500">
-                / {TOTAL_SQUARES}
+                / {activeChallenge.totalSquares}
               </span>
             </p>
             <div className="mt-auto pt-3">
@@ -355,25 +510,58 @@ export default function DesafiosFinanceirosPage() {
           </div>
         </div>
 
-        {/* ── 4. GRADE INTERATIVA DO DESAFIO (R$ 1 A R$ 141) ─────────────── */}
+        {/* ── 3.5. COMO FUNCIONA + DICA EXTRA (COLAPSÁVEL PARA ZERO POLUIÇÃO) */}
+        <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowTips((v) => !v)}
+            className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
+              <span className="text-xs font-semibold text-slate-800 dark:text-zinc-100">
+                Como funciona o {activeChallenge.title} e dica para render mais
+              </span>
+            </div>
+            <ChevronDown
+              className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                showTips ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+
+          {showTips && (
+            <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-slate-100 dark:border-white/[0.06] space-y-3 text-xs text-slate-600 dark:text-zinc-300">
+              <ul className="space-y-1.5 list-disc pl-4 leading-relaxed">
+                {activeChallenge.howItWorks.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
+              </ul>
+              <div className="p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-500/25 text-emerald-900 dark:text-emerald-200 leading-relaxed">
+                <strong className="font-semibold">Dica extra:</strong>{" "}
+                {activeChallenge.extraTip}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* ── 4. GRADE INTERATIVA DO DESAFIO ─────────────────────────────── */}
         <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 sm:p-6 space-y-4">
-          {/* Cabeçalho & Controles da Grade */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-white/[0.08]">
             <div>
               <h2 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-zinc-100">
-                Grade do Desafio 10 Mil — R$ 1 a R$ 141
+                {activeChallenge.gridTitle}
               </h2>
               <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                Clique em qualquer quadradinho ao guardar o valor correspondente para pintar de verde.
+                {activeChallenge.gridSubtitle}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {/* Filtros rápidos */}
               <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.08] rounded-lg text-xs">
                 {(
                   [
-                    { id: "all", label: `Todos (${TOTAL_SQUARES})` },
+                    { id: "all", label: `Todos (${activeChallenge.totalSquares})` },
                     { id: "pending", label: `Faltam (${stats.faltamCount})` },
                     { id: "done", label: `Guardados (${stats.marcadosCount})` },
                   ] as const
@@ -393,7 +581,6 @@ export default function DesafiosFinanceirosPage() {
                 ))}
               </div>
 
-              {/* Sugerir valor aleatório */}
               {stats.faltamCount > 0 && (
                 <button
                   type="button"
@@ -406,7 +593,6 @@ export default function DesafiosFinanceirosPage() {
                 </button>
               )}
 
-              {/* Zerar */}
               {stats.marcadosCount > 0 && (
                 <button
                   type="button"
@@ -421,12 +607,13 @@ export default function DesafiosFinanceirosPage() {
             </div>
           </div>
 
-          {/* Aviso sutil de valor sorteado */}
           {suggestedNum !== null && !markedSet.has(suggestedNum) && (
             <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-500/30 text-xs">
               <span className="text-amber-900 dark:text-amber-200">
                 Valor sorteado para hoje:{" "}
-                <strong className="font-semibold tabular-nums">R$ {suggestedNum}</strong>
+                <strong className="font-semibold tabular-nums">
+                  R$ {suggestedNum}
+                </strong>
               </span>
               <div className="flex items-center gap-2">
                 <button
@@ -447,7 +634,6 @@ export default function DesafiosFinanceirosPage() {
             </div>
           )}
 
-          {/* Grade 10 colunas no desktop / 5 no mobile */}
           {loading ? (
             <div className="py-16 flex flex-col items-center justify-center gap-2 text-slate-400 dark:text-zinc-500 text-xs">
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -469,7 +655,7 @@ export default function DesafiosFinanceirosPage() {
                 return (
                   <button
                     key={num}
-                    id={`challenge-cell-${num}`}
+                    id={`challenge-cell-${activeChallenge.id}-${num}`}
                     type="button"
                     role="checkbox"
                     aria-checked={isChecked}

@@ -154,8 +154,8 @@ export function CommandPalette() {
       {
         id: "nav-desafios",
         label: "Desafios Financeiros",
-        subtitle: "Desafio 10 Mil (grade R$ 1 a R$ 141) e metas gamificadas",
-        keywords: "desafios 10 mil grade poupanca guardar dinheiro 141",
+        subtitle: "Desafio 10 Mil (R$ 1–141) e Desafio dos 100 Depósitos (R$ 5.050)",
+        keywords: "desafios 10 mil 100 depositos 5050 grade poupanca guardar dinheiro 141",
         group: "Navegação",
         icon: Trophy,
         action: () => go("/desafios"),
