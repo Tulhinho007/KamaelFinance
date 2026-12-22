@@ -4,18 +4,29 @@ import { prisma } from "@/lib/prisma";
 import { requireActiveUserId } from "@/lib/actions";
 import { revalidatePath } from "next/cache";
 
-export type SavingsChallengeId = "desafio_10k" | "desafio_100_depositos";
+export type SavingsChallengeId =
+  | "desafio_10k"
+  | "desafio_100_depositos"
+  | "desafio_6_meses";
+
+export type SixMonthsMode = "progressive" | "fixed";
 
 export type SavingsChallengeState = {
   challengeId: SavingsChallengeId;
   marked: number[];
   markedDates: Record<string, string>;
+  targetAmount?: number | null;
+  mode?: SixMonthsMode | null;
   updatedAt: string | null;
 };
 
-const VALID_CHALLENGES: Record<SavingsChallengeId, { min: number; max: number }> = {
+const VALID_CHALLENGES: Record<
+  SavingsChallengeId,
+  { min: number; max: number; defaultTarget?: number }
+> = {
   desafio_10k: { min: 1, max: 141 },
   desafio_100_depositos: { min: 1, max: 100 },
+  desafio_6_meses: { min: 1, max: 24, defaultTarget: 2000 },
 };
 
 function isValidChallengeId(id: string): id is SavingsChallengeId {
@@ -50,11 +61,27 @@ function sanitizeDates(
   const result: Record<string, string> = {};
   for (const [k, v] of Object.entries(rawDates as Record<string, unknown>)) {
     const n = Number(k);
-    if (validNumbers.has(n) && typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+    if (
+      validNumbers.has(n) &&
+      typeof v === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(v)
+    ) {
       result[String(n)] = v;
     }
   }
   return result;
+}
+
+function sanitizeTargetAmount(raw: unknown, fallback?: number): number | null {
+  if (raw === undefined || raw === null) return fallback ?? null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 100) return fallback ?? null;
+  return Math.min(1000000, Math.round(n * 100) / 100);
+}
+
+function sanitizeMode(raw: unknown, isSixMonths: boolean): SixMonthsMode | null {
+  if (!isSixMonths) return null;
+  return raw === "fixed" ? "fixed" : "progressive";
 }
 
 export async function getSavingsChallengeProgressAction(
@@ -79,6 +106,8 @@ export async function getSavingsChallengeProgressAction(
         challengeId,
         marked: [],
         markedDates: {},
+        targetAmount: bounds.defaultTarget ?? null,
+        mode: challengeId === "desafio_6_meses" ? "progressive" : null,
         updatedAt: null,
       };
     }
@@ -86,11 +115,18 @@ export async function getSavingsChallengeProgressAction(
     const parsed = JSON.parse(row.value);
     const marked = sanitizeMarked(parsed?.marked, bounds.min, bounds.max);
     const markedDates = sanitizeDates(parsed?.markedDates, new Set(marked));
+    const targetAmount = sanitizeTargetAmount(
+      parsed?.targetAmount,
+      bounds.defaultTarget
+    );
+    const mode = sanitizeMode(parsed?.mode, challengeId === "desafio_6_meses");
 
     return {
       challengeId,
       marked,
       markedDates,
+      targetAmount,
+      mode,
       updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : null,
     };
   } catch (error) {
@@ -99,6 +135,8 @@ export async function getSavingsChallengeProgressAction(
       challengeId,
       marked: [],
       markedDates: {},
+      targetAmount: bounds.defaultTarget ?? null,
+      mode: challengeId === "desafio_6_meses" ? "progressive" : null,
       updatedAt: null,
     };
   }
@@ -112,11 +150,26 @@ export async function getAllSavingsChallengesProgressAction(): Promise<
   const keys = ids.map((id) => getSettingKey(userId, id));
 
   const emptyResult: Record<SavingsChallengeId, SavingsChallengeState> = {
-    desafio_10k: { challengeId: "desafio_10k", marked: [], markedDates: {}, updatedAt: null },
+    desafio_10k: {
+      challengeId: "desafio_10k",
+      marked: [],
+      markedDates: {},
+      targetAmount: null,
+      updatedAt: null,
+    },
     desafio_100_depositos: {
       challengeId: "desafio_100_depositos",
       marked: [],
       markedDates: {},
+      targetAmount: null,
+      updatedAt: null,
+    },
+    desafio_6_meses: {
+      challengeId: "desafio_6_meses",
+      marked: [],
+      markedDates: {},
+      targetAmount: 2000,
+      mode: "progressive",
       updatedAt: null,
     },
   };
@@ -138,10 +191,17 @@ export async function getAllSavingsChallengesProgressAction(): Promise<
         const parsed = JSON.parse(row.value);
         const marked = sanitizeMarked(parsed?.marked, bounds.min, bounds.max);
         const markedDates = sanitizeDates(parsed?.markedDates, new Set(marked));
+        const targetAmount = sanitizeTargetAmount(
+          parsed?.targetAmount,
+          bounds.defaultTarget
+        );
+        const mode = sanitizeMode(parsed?.mode, id === "desafio_6_meses");
         emptyResult[id] = {
           challengeId: id,
           marked,
           markedDates,
+          targetAmount,
+          mode,
           updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : null,
         };
       } catch {
@@ -159,6 +219,8 @@ export async function saveSavingsChallengeProgressAction(input: {
   challengeId?: string;
   marked: number[];
   markedDates?: Record<string, string>;
+  targetAmount?: number | null;
+  mode?: SixMonthsMode | null;
 }): Promise<{ success: boolean; marked: number[]; error?: string }> {
   const challengeId = input.challengeId || "desafio_10k";
   if (!isValidChallengeId(challengeId)) {
@@ -170,11 +232,18 @@ export async function saveSavingsChallengeProgressAction(input: {
     const userId = await requireActiveUserId();
     const marked = sanitizeMarked(input.marked, bounds.min, bounds.max);
     const markedDates = sanitizeDates(input.markedDates, new Set(marked));
+    const targetAmount = sanitizeTargetAmount(
+      input.targetAmount,
+      bounds.defaultTarget
+    );
+    const mode = sanitizeMode(input.mode, challengeId === "desafio_6_meses");
     const key = getSettingKey(userId, challengeId);
 
     const payload = JSON.stringify({
       marked,
       markedDates,
+      ...(targetAmount !== null ? { targetAmount } : {}),
+      ...(mode !== null ? { mode } : {}),
       updatedAt: new Date().toISOString(),
     });
 
