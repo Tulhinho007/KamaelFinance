@@ -14,6 +14,7 @@ import {
   PiggyBank,
   CalendarRange,
   Calendar,
+  Flame,
   ArrowDownUp,
   ChevronDown,
 } from "lucide-react";
@@ -49,6 +50,11 @@ const BASE_DESAFIO_6M = [
 ];
 const TOTAL_BASE_6M = 2000;
 const PRESET_TARGETS_6M = [1000, 2000, 3000, 5000, 6000, 10000];
+const PRESET_DAYS_30D = [10, 15, 30, 60];
+
+function calcularTotalDiario(totalDias: number): number {
+  return (totalDias * (totalDias + 1)) / 2;
+}
 
 function gerarDesafio6Meses(
   metaTotal: number,
@@ -217,6 +223,26 @@ const CHALLENGES: ChallengeConfig[] = [
       "Guardando esses depósitos semanais em uma caixinha ou CDB de liquidez diária, os rendimentos ao longo das 52 semanas fazem você encerrar o ano com ainda mais que R$ 1.378,00.",
     icon: Calendar,
   },
+  {
+    id: "desafio_30_dias",
+    title: "Desafio dos 30 dias",
+    shortLabel: "Desafio dos 30 dias",
+    kind: "grid",
+    totalSquares: 30,
+    fixedGoalAmount: 465,
+    gridTitle: "Grade diária — marque livremente conforme depositar",
+    gridSubtitle:
+      "No dia 1 guarde R$ 1, no dia 2 guarde R$ 2 e assim por diante. Você pode marcar qualquer dia livremente (maiores quando cair salário, menores nos dias de aperto).",
+    paceSubtitle: "Disciplina diária · Comece leve",
+    howItWorks: [
+      "Esse é um dos melhores desafios para criar o hábito de juntar dinheiro, porque exige pouquíssimo no início e treina a disciplina diária sem pesar no orçamento.",
+      "A regra é simples: guarde o valor correspondente ao número do dia — dia 1 = R$ 1,00; dia 2 = R$ 2,00; até chegar ao último dia (em 30 dias, R$ 30,00 = R$ 465,00 no mês).",
+      "Você tem liberdade total: pode marcar qualquer dia fora de ordem (ex.: pagar R$ 30 quando cair o salário e R$ 1 nos dias de aperto) e até escolher 10, 15, 30 ou 60 dias.",
+    ],
+    extraTip:
+      "Repetindo o desafio de 30 dias (R$ 465,00) todos os meses, ao final de 1 ano você acumula R$ 5.580,00 — e ainda mais se guardar em uma conta ou CDB que renda diariamente.",
+    icon: Flame,
+  },
 ];
 
 type ProgressEntry = {
@@ -224,6 +250,7 @@ type ProgressEntry = {
   markedDates: Record<string, string>;
   targetAmount: number | null;
   mode: SixMonthsMode | null;
+  totalDays: number | null;
   updatedAt: string | null;
 };
 
@@ -252,12 +279,13 @@ export default function DesafiosFinanceirosPage() {
 
   const [activeId, setActiveId] = useState<SavingsChallengeId>("desafio_10k");
   const [store, setStore] = useState<ProgressStore>({
-    desafio_10k: { marked: new Set(), markedDates: {}, targetAmount: null, mode: null, updatedAt: null },
+    desafio_10k: { marked: new Set(), markedDates: {}, targetAmount: null, mode: null, totalDays: null, updatedAt: null },
     desafio_100_depositos: {
       marked: new Set(),
       markedDates: {},
       targetAmount: null,
       mode: null,
+      totalDays: null,
       updatedAt: null,
     },
     desafio_6_meses: {
@@ -265,6 +293,7 @@ export default function DesafiosFinanceirosPage() {
       markedDates: {},
       targetAmount: 2000,
       mode: "progressive",
+      totalDays: null,
       updatedAt: null,
     },
     desafio_52_semanas: {
@@ -272,10 +301,20 @@ export default function DesafiosFinanceirosPage() {
       markedDates: {},
       targetAmount: null,
       mode: null,
+      totalDays: null,
+      updatedAt: null,
+    },
+    desafio_30_dias: {
+      marked: new Set(),
+      markedDates: {},
+      targetAmount: null,
+      mode: null,
+      totalDays: 30,
       updatedAt: null,
     },
   });
   const [customTargetInput, setCustomTargetInput] = useState<string>("2.000");
+  const [customDaysInput, setCustomDaysInput] = useState<string>("30");
   const [invert52Order, setInvert52Order] = useState<boolean>(false);
   const [filter, setFilter] = useState<GridFilter>("all");
   const [suggestedNum, setSuggestedNum] = useState<number | null>(null);
@@ -294,13 +333,15 @@ export default function DesafiosFinanceirosPage() {
         markedDates: Record<string, string>;
         targetAmount?: number | null;
         mode?: SixMonthsMode | null;
+        totalDays?: number | null;
       }
     >
   >({
-    desafio_10k: { marked: [], markedDates: {}, targetAmount: null, mode: null },
-    desafio_100_depositos: { marked: [], markedDates: {}, targetAmount: null, mode: null },
-    desafio_6_meses: { marked: [], markedDates: {}, targetAmount: 2000, mode: "progressive" },
-    desafio_52_semanas: { marked: [], markedDates: {}, targetAmount: null, mode: null },
+    desafio_10k: { marked: [], markedDates: {}, targetAmount: null, mode: null, totalDays: null },
+    desafio_100_depositos: { marked: [], markedDates: {}, targetAmount: null, mode: null, totalDays: null },
+    desafio_6_meses: { marked: [], markedDates: {}, targetAmount: 2000, mode: "progressive", totalDays: null },
+    desafio_52_semanas: { marked: [], markedDates: {}, targetAmount: null, mode: null, totalDays: null },
+    desafio_30_dias: { marked: [], markedDates: {}, targetAmount: null, mode: null, totalDays: 30 },
   });
 
   useEffect(() => {
@@ -313,12 +354,14 @@ export default function DesafiosFinanceirosPage() {
         const target6m = all.desafio_6_meses?.targetAmount || 2000;
         const mode6m: SixMonthsMode =
           all.desafio_6_meses?.mode === "fixed" ? "fixed" : "progressive";
+        const days30 = all.desafio_30_dias?.totalDays || 30;
         const nextStore: ProgressStore = {
           desafio_10k: {
             marked: new Set(all.desafio_10k?.marked || []),
             markedDates: all.desafio_10k?.markedDates || {},
             targetAmount: null,
             mode: null,
+            totalDays: null,
             updatedAt: all.desafio_10k?.updatedAt || null,
           },
           desafio_100_depositos: {
@@ -326,6 +369,7 @@ export default function DesafiosFinanceirosPage() {
             markedDates: all.desafio_100_depositos?.markedDates || {},
             targetAmount: null,
             mode: null,
+            totalDays: null,
             updatedAt: all.desafio_100_depositos?.updatedAt || null,
           },
           desafio_6_meses: {
@@ -333,6 +377,7 @@ export default function DesafiosFinanceirosPage() {
             markedDates: all.desafio_6_meses?.markedDates || {},
             targetAmount: target6m,
             mode: mode6m,
+            totalDays: null,
             updatedAt: all.desafio_6_meses?.updatedAt || null,
           },
           desafio_52_semanas: {
@@ -340,10 +385,20 @@ export default function DesafiosFinanceirosPage() {
             markedDates: all.desafio_52_semanas?.markedDates || {},
             targetAmount: null,
             mode: null,
+            totalDays: null,
             updatedAt: all.desafio_52_semanas?.updatedAt || null,
+          },
+          desafio_30_dias: {
+            marked: new Set(all.desafio_30_dias?.marked || []),
+            markedDates: all.desafio_30_dias?.markedDates || {},
+            targetAmount: null,
+            mode: null,
+            totalDays: days30,
+            updatedAt: all.desafio_30_dias?.updatedAt || null,
           },
         };
         setStore(nextStore);
+        setCustomDaysInput(String(days30));
         setCustomTargetInput(
           target6m.toLocaleString("pt-BR", {
             minimumFractionDigits: Number.isInteger(target6m) ? 0 : 2,
@@ -356,24 +411,35 @@ export default function DesafiosFinanceirosPage() {
             markedDates: all.desafio_10k?.markedDates || {},
             targetAmount: null,
             mode: null,
+            totalDays: null,
           },
           desafio_100_depositos: {
             marked: all.desafio_100_depositos?.marked || [],
             markedDates: all.desafio_100_depositos?.markedDates || {},
             targetAmount: null,
             mode: null,
+            totalDays: null,
           },
           desafio_6_meses: {
             marked: all.desafio_6_meses?.marked || [],
             markedDates: all.desafio_6_meses?.markedDates || {},
             targetAmount: target6m,
             mode: mode6m,
+            totalDays: null,
           },
           desafio_52_semanas: {
             marked: all.desafio_52_semanas?.marked || [],
             markedDates: all.desafio_52_semanas?.markedDates || {},
             targetAmount: null,
             mode: null,
+            totalDays: null,
+          },
+          desafio_30_dias: {
+            marked: all.desafio_30_dias?.marked || [],
+            markedDates: all.desafio_30_dias?.markedDates || {},
+            targetAmount: null,
+            mode: null,
+            totalDays: days30,
           },
         };
       })
@@ -418,15 +484,22 @@ export default function DesafiosFinanceirosPage() {
     return map;
   }, [meses6Plan]);
 
+  const days30Total = store.desafio_30_dias.totalDays || 30;
+  const activeSquaresCount =
+    activeChallenge.id === "desafio_30_dias"
+      ? days30Total
+      : activeChallenge.totalSquares;
+
   const activeTotalGoal =
     activeChallenge.kind === "six_months"
       ? target6Meses
+      : activeChallenge.id === "desafio_30_dias"
+      ? calcularTotalDiario(days30Total)
       : activeChallenge.fixedGoalAmount || 0;
 
   const allNumbers = useMemo(
-    () =>
-      Array.from({ length: activeChallenge.totalSquares }, (_, i) => i + 1),
-    [activeChallenge.totalSquares]
+    () => Array.from({ length: activeSquaresCount }, (_, i) => i + 1),
+    [activeSquaresCount]
   );
 
   const persistDebounced = useCallback(
@@ -435,13 +508,15 @@ export default function DesafiosFinanceirosPage() {
       nextMarked: number[],
       nextDates: Record<string, string>,
       nextTargetAmount?: number | null,
-      nextMode?: SixMonthsMode | null
+      nextMode?: SixMonthsMode | null,
+      nextTotalDays?: number | null
     ) => {
       latestPayloadRef.current[challengeId] = {
         marked: nextMarked,
         markedDates: nextDates,
         targetAmount: nextTargetAmount,
         mode: nextMode,
+        totalDays: nextTotalDays,
       };
       setSaving(true);
 
@@ -457,6 +532,7 @@ export default function DesafiosFinanceirosPage() {
             markedDates: snapshot.markedDates,
             targetAmount: snapshot.targetAmount,
             mode: snapshot.mode,
+            totalDays: snapshot.totalDays,
           });
           if (!res.success) {
             showAlert(res.error || "Não foi possível salvar seu progresso.", {
@@ -536,6 +612,27 @@ export default function DesafiosFinanceirosPage() {
     );
   };
 
+  const handleChange30DiasCount = (nextDays: number, rawStr?: string) => {
+    const safeDays = Math.max(5, Math.min(120, Math.round(nextDays)));
+    setStore((prev) => ({
+      ...prev,
+      desafio_30_dias: {
+        ...prev.desafio_30_dias,
+        totalDays: safeDays,
+      },
+    }));
+    setCustomDaysInput(rawStr !== undefined ? rawStr : String(safeDays));
+    const curMarked = Array.from(store.desafio_30_dias.marked).sort((a, b) => a - b);
+    persistDebounced(
+      "desafio_30_dias",
+      curMarked,
+      store.desafio_30_dias.markedDates,
+      null,
+      null,
+      safeDays
+    );
+  };
+
   const handleToggleSquare = (num: number) => {
     const todayStr = new Date().toISOString().split("T")[0];
     const nextSet = new Set(markedSet);
@@ -566,7 +663,8 @@ export default function DesafiosFinanceirosPage() {
       nextMarked,
       nextDates,
       activeChallenge.id === "desafio_6_meses" ? target6Meses : null,
-      activeChallenge.id === "desafio_6_meses" ? mode6Meses : null
+      activeChallenge.id === "desafio_6_meses" ? mode6Meses : null,
+      activeChallenge.id === "desafio_30_dias" ? days30Total : null
     );
   };
 
@@ -612,28 +710,34 @@ export default function DesafiosFinanceirosPage() {
       [],
       {},
       activeChallenge.id === "desafio_6_meses" ? target6Meses : null,
-      activeChallenge.id === "desafio_6_meses" ? mode6Meses : null
+      activeChallenge.id === "desafio_6_meses" ? mode6Meses : null,
+      activeChallenge.id === "desafio_30_dias" ? days30Total : null
     );
   };
 
   const stats = useMemo(() => {
     let totalGuardado = 0;
+    let marcadosCount = 0;
+
     if (activeChallenge.kind === "six_months") {
       markedSet.forEach((id) => {
         totalGuardado += weekAmountById.get(id) || 0;
+        marcadosCount += 1;
       });
       totalGuardado = Number(totalGuardado.toFixed(2));
     } else {
       markedSet.forEach((n) => {
-        totalGuardado += n;
+        if (n <= activeSquaresCount) {
+          totalGuardado += n;
+          marcadosCount += 1;
+        }
       });
     }
 
     const faltaGuardar = Number(Math.max(0, activeTotalGoal - totalGuardado).toFixed(2));
     const progressoPct =
       activeTotalGoal > 0 ? (totalGuardado / activeTotalGoal) * 100 : 0;
-    const marcadosCount = markedSet.size;
-    const faltamCount = activeChallenge.totalSquares - marcadosCount;
+    const faltamCount = Math.max(0, activeSquaresCount - marcadosCount);
     const valorPorSemana =
       activeChallenge.kind === "six_months"
         ? faltamCount > 0
@@ -644,6 +748,14 @@ export default function DesafiosFinanceirosPage() {
       .toFixed(1)
       .replace(".", ",");
 
+    const annualCycles =
+      activeChallenge.id === "desafio_30_dias"
+        ? days30Total <= 31
+          ? 12
+          : Math.max(1, Math.floor(365 / days30Total))
+        : 1;
+    const projecaoAnual30d = activeTotalGoal * annualCycles;
+
     return {
       totalGuardado,
       faltaGuardar,
@@ -652,9 +764,18 @@ export default function DesafiosFinanceirosPage() {
       faltamCount,
       valorPorSemana,
       quadsPorSemana,
-      isCompleted: marcadosCount === activeChallenge.totalSquares,
+      projecaoAnual30d,
+      annualCycles,
+      isCompleted: marcadosCount === activeSquaresCount && activeSquaresCount > 0,
     };
-  }, [markedSet, activeChallenge, activeTotalGoal, weekAmountById]);
+  }, [
+    markedSet,
+    activeChallenge,
+    activeTotalGoal,
+    activeSquaresCount,
+    weekAmountById,
+    days30Total,
+  ]);
 
   const visibleNumbers = useMemo(() => {
     const ordered =
@@ -700,7 +821,14 @@ export default function DesafiosFinanceirosPage() {
           {CHALLENGES.map((ch) => {
             const Icon = ch.icon;
             const isSelected = activeId === ch.id;
-            const count = store[ch.id].marked.size;
+            const totalForTab =
+              ch.id === "desafio_30_dias"
+                ? store.desafio_30_dias.totalDays || 30
+                : ch.totalSquares;
+            const count =
+              ch.id === "desafio_30_dias"
+                ? Array.from(store.desafio_30_dias.marked).filter((n) => n <= totalForTab).length
+                : store[ch.id].marked.size;
             return (
               <button
                 key={ch.id}
@@ -719,7 +847,7 @@ export default function DesafiosFinanceirosPage() {
                     isSelected ? "opacity-75" : "text-slate-400 dark:text-zinc-500"
                   }`}
                 >
-                  ({count}/{ch.totalSquares})
+                  ({count}/{totalForTab})
                 </span>
               </button>
             );
@@ -741,7 +869,7 @@ export default function DesafiosFinanceirosPage() {
                   Parabéns! {activeChallenge.title} concluído!
                 </h2>
                 <p className="text-xs text-emerald-700 dark:text-emerald-300/80 mt-0.5">
-                  Você concluiu todos os {activeChallenge.totalSquares} depósitos e acumulou{" "}
+                  Você concluiu todos os {activeSquaresCount} depósitos e acumulou{" "}
                   <CurrencyValue value={activeTotalGoal} subtleCents={false} />.
                 </p>
               </div>
@@ -753,6 +881,71 @@ export default function DesafiosFinanceirosPage() {
             >
               Começar novo ciclo
             </button>
+          </div>
+        )}
+
+        {/* ── SELETOR DE DIAS PERSONALIZÁVEL (EXCLUSIVO DESAFIO DOS 30 DIAS) ─ */}
+        {activeChallenge.id === "desafio_30_dias" && (
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <span className="text-xs font-semibold text-slate-900 dark:text-zinc-100 block">
+                Escolha a duração do seu desafio diário
+              </span>
+              <p className="text-xs text-slate-500 dark:text-zinc-400">
+                Sugerimos começar por <strong>30 dias (R$ 465)</strong>, mas você pode ajustar para 10, 15, 60 ou qualquer quantidade de dias (5 a 120).
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {PRESET_DAYS_30D.map((d) => {
+                const selected = days30Total === d;
+                const sumVal = calcularTotalDiario(d);
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => handleChange30DiasCount(d)}
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-medium border tabular-nums transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                      selected
+                        ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+                        : "bg-slate-50 hover:bg-slate-100 dark:bg-zinc-950/60 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 border-slate-200 dark:border-white/[0.08]"
+                    }`}
+                  >
+                    <span>{d} dias</span>
+                    <span className={selected ? "opacity-75" : "text-slate-400 dark:text-zinc-500"}>
+                      · R$ {sumVal.toLocaleString("pt-BR")}
+                    </span>
+                  </button>
+                );
+              })}
+
+              <div className="relative w-28">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="Quantidade personalizada de dias"
+                  value={customDaysInput}
+                  onChange={(e) => {
+                    const onlyDigits = e.target.value.replace(/\D/g, "").slice(0, 3);
+                    setCustomDaysInput(onlyDigits);
+                    const n = Number(onlyDigits);
+                    if (n >= 5 && n <= 120) {
+                      handleChange30DiasCount(n, onlyDigits);
+                    }
+                  }}
+                  onBlur={() => {
+                    const n = Number(customDaysInput);
+                    const safe = n >= 5 ? Math.min(120, n) : 30;
+                    handleChange30DiasCount(safe);
+                  }}
+                  placeholder="Dias"
+                  className="w-full h-8 pl-2.5 pr-10 rounded-md border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950 text-xs font-semibold tabular-nums text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                />
+                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 dark:text-zinc-500 pointer-events-none">
+                  dias
+                </span>
+              </div>
+            </div>
           </div>
         )}
 
@@ -893,6 +1086,10 @@ export default function DesafiosFinanceirosPage() {
                         ? "semana restante"
                         : "semanas restantes"
                     }`
+                  : activeChallenge.id === "desafio_30_dias"
+                  ? `${stats.faltamCount} ${
+                      stats.faltamCount === 1 ? "dia restante" : "dias restantes"
+                    }`
                   : `${stats.faltamCount} ${
                       stats.faltamCount === 1
                         ? "depósito restante"
@@ -926,25 +1123,42 @@ export default function DesafiosFinanceirosPage() {
             <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
               {activeChallenge.kind === "six_months"
                 ? "Semanas concluídas"
+                : activeChallenge.id === "desafio_30_dias"
+                ? "Dias concluídos e projeção anual"
                 : "Quadradinhos e meta (1 ano)"}
             </span>
             <p className="text-2xl font-semibold text-slate-900 dark:text-zinc-50 tracking-tight tabular-nums mt-2">
               {stats.marcadosCount}{" "}
               <span className="text-base font-medium text-slate-400 dark:text-zinc-500">
-                / {activeChallenge.totalSquares}
+                / {activeSquaresCount}
               </span>
             </p>
             <div className="mt-auto pt-3">
               <p className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
-                {stats.faltamCount === 0
-                  ? "100% concluído"
-                  : activeChallenge.kind === "six_months"
-                  ? isPrivate
-                    ? "Média restante: R$ •••/sem"
-                    : `Média restante: R$ ${stats.valorPorSemana.toLocaleString("pt-BR")}/sem`
-                  : isPrivate
-                  ? `Meta 1 ano: R$ •••/sem (${stats.quadsPorSemana} quad./sem)`
-                  : `Meta 1 ano: R$ ${stats.valorPorSemana.toLocaleString("pt-BR")}/sem (${stats.quadsPorSemana} quad./sem)`}
+                {activeChallenge.id === "desafio_30_dias" ? (
+                  isPrivate ? (
+                    "Repetindo em 1 ano: R$ •••••"
+                  ) : (
+                    <>
+                      {days30Total <= 31 ? "Repetindo/mês" : `${stats.annualCycles}x no ano`}:{" "}
+                      <strong className="font-medium text-emerald-600 dark:text-emerald-400">
+                        R$ {stats.projecaoAnual30d.toLocaleString("pt-BR")}/ano
+                      </strong>
+                    </>
+                  )
+                ) : stats.faltamCount === 0 ? (
+                  "100% concluído"
+                ) : activeChallenge.kind === "six_months" ? (
+                  isPrivate ? (
+                    "Média restante: R$ •••/sem"
+                  ) : (
+                    `Média restante: R$ ${stats.valorPorSemana.toLocaleString("pt-BR")}/sem`
+                  )
+                ) : isPrivate ? (
+                  `Meta 1 ano: R$ •••/sem (${stats.quadsPorSemana} quad./sem)`
+                ) : (
+                  `Meta 1 ano: R$ ${stats.valorPorSemana.toLocaleString("pt-BR")}/sem (${stats.quadsPorSemana} quad./sem)`
+                )}
               </p>
             </div>
           </div>
@@ -994,6 +1208,8 @@ export default function DesafiosFinanceirosPage() {
                   ? mode6Meses === "fixed"
                     ? "Cronograma com parcelas fixas — 6 meses (4 semanas por mês)"
                     : "Cronograma progressivo — 6 meses (4 semanas por mês)"
+                  : activeChallenge.id === "desafio_30_dias"
+                  ? `Grade de ${days30Total} dias — R$ 1 a R$ ${days30Total} (Total: R$ ${activeTotalGoal.toLocaleString("pt-BR")})`
                   : activeChallenge.gridTitle}
               </h2>
               <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
@@ -1005,7 +1221,7 @@ export default function DesafiosFinanceirosPage() {
               <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.08] rounded-lg text-xs">
                 {(
                   [
-                    { id: "all", label: `Todos (${activeChallenge.totalSquares})` },
+                    { id: "all", label: `Todos (${activeSquaresCount})` },
                     { id: "pending", label: `Faltam (${stats.faltamCount})` },
                     { id: "done", label: `Guardados (${stats.marcadosCount})` },
                   ] as const
@@ -1258,6 +1474,11 @@ export default function DesafiosFinanceirosPage() {
                     {activeChallenge.id === "desafio_52_semanas" && (
                       <span className="text-[10px] opacity-60 tabular-nums leading-none">
                         Sem. {invert52Order ? 53 - num : num}
+                      </span>
+                    )}
+                    {activeChallenge.id === "desafio_30_dias" && (
+                      <span className="text-[10px] opacity-60 tabular-nums leading-none">
+                        Dia {num}
                       </span>
                     )}
 

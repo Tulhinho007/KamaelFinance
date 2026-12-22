@@ -8,7 +8,8 @@ export type SavingsChallengeId =
   | "desafio_10k"
   | "desafio_100_depositos"
   | "desafio_6_meses"
-  | "desafio_52_semanas";
+  | "desafio_52_semanas"
+  | "desafio_30_dias";
 
 export type SixMonthsMode = "progressive" | "fixed";
 
@@ -18,17 +19,19 @@ export type SavingsChallengeState = {
   markedDates: Record<string, string>;
   targetAmount?: number | null;
   mode?: SixMonthsMode | null;
+  totalDays?: number | null;
   updatedAt: string | null;
 };
 
 const VALID_CHALLENGES: Record<
   SavingsChallengeId,
-  { min: number; max: number; defaultTarget?: number }
+  { min: number; max: number; defaultTarget?: number; defaultDays?: number }
 > = {
   desafio_10k: { min: 1, max: 141 },
   desafio_100_depositos: { min: 1, max: 100 },
   desafio_6_meses: { min: 1, max: 24, defaultTarget: 2000 },
   desafio_52_semanas: { min: 1, max: 52 },
+  desafio_30_dias: { min: 1, max: 120, defaultDays: 30 },
 };
 
 function isValidChallengeId(id: string): id is SavingsChallengeId {
@@ -86,6 +89,13 @@ function sanitizeMode(raw: unknown, isSixMonths: boolean): SixMonthsMode | null 
   return raw === "fixed" ? "fixed" : "progressive";
 }
 
+function sanitizeTotalDays(raw: unknown, fallback?: number): number | null {
+  if (fallback === undefined) return null;
+  const n = Math.round(Number(raw));
+  if (!Number.isFinite(n) || n < 5) return fallback;
+  return Math.min(120, n);
+}
+
 export async function getSavingsChallengeProgressAction(
   challengeId: string = "desafio_10k"
 ): Promise<SavingsChallengeState> {
@@ -110,6 +120,7 @@ export async function getSavingsChallengeProgressAction(
         markedDates: {},
         targetAmount: bounds.defaultTarget ?? null,
         mode: challengeId === "desafio_6_meses" ? "progressive" : null,
+        totalDays: bounds.defaultDays ?? null,
         updatedAt: null,
       };
     }
@@ -122,6 +133,7 @@ export async function getSavingsChallengeProgressAction(
       bounds.defaultTarget
     );
     const mode = sanitizeMode(parsed?.mode, challengeId === "desafio_6_meses");
+    const totalDays = sanitizeTotalDays(parsed?.totalDays, bounds.defaultDays);
 
     return {
       challengeId,
@@ -129,6 +141,7 @@ export async function getSavingsChallengeProgressAction(
       markedDates,
       targetAmount,
       mode,
+      totalDays,
       updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : null,
     };
   } catch (error) {
@@ -139,6 +152,7 @@ export async function getSavingsChallengeProgressAction(
       markedDates: {},
       targetAmount: bounds.defaultTarget ?? null,
       mode: challengeId === "desafio_6_meses" ? "progressive" : null,
+      totalDays: bounds.defaultDays ?? null,
       updatedAt: null,
     };
   }
@@ -180,6 +194,16 @@ export async function getAllSavingsChallengesProgressAction(): Promise<
       markedDates: {},
       targetAmount: null,
       mode: null,
+      totalDays: null,
+      updatedAt: null,
+    },
+    desafio_30_dias: {
+      challengeId: "desafio_30_dias",
+      marked: [],
+      markedDates: {},
+      targetAmount: null,
+      mode: null,
+      totalDays: 30,
       updatedAt: null,
     },
   };
@@ -206,12 +230,14 @@ export async function getAllSavingsChallengesProgressAction(): Promise<
           bounds.defaultTarget
         );
         const mode = sanitizeMode(parsed?.mode, id === "desafio_6_meses");
+        const totalDays = sanitizeTotalDays(parsed?.totalDays, bounds.defaultDays);
         emptyResult[id] = {
           challengeId: id,
           marked,
           markedDates,
           targetAmount,
           mode,
+          totalDays,
           updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : null,
         };
       } catch {
@@ -231,6 +257,7 @@ export async function saveSavingsChallengeProgressAction(input: {
   markedDates?: Record<string, string>;
   targetAmount?: number | null;
   mode?: SixMonthsMode | null;
+  totalDays?: number | null;
 }): Promise<{ success: boolean; marked: number[]; error?: string }> {
   const challengeId = input.challengeId || "desafio_10k";
   if (!isValidChallengeId(challengeId)) {
@@ -247,6 +274,7 @@ export async function saveSavingsChallengeProgressAction(input: {
       bounds.defaultTarget
     );
     const mode = sanitizeMode(input.mode, challengeId === "desafio_6_meses");
+    const totalDays = sanitizeTotalDays(input.totalDays, bounds.defaultDays);
     const key = getSettingKey(userId, challengeId);
 
     const payload = JSON.stringify({
@@ -254,6 +282,7 @@ export async function saveSavingsChallengeProgressAction(input: {
       markedDates,
       ...(targetAmount !== null ? { targetAmount } : {}),
       ...(mode !== null ? { mode } : {}),
+      ...(totalDays !== null ? { totalDays } : {}),
       updatedAt: new Date().toISOString(),
     });
 
