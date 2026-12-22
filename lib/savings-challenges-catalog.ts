@@ -43,6 +43,19 @@ export interface ChallengeWalletOption {
   walletType: string;
 }
 
+export interface SavingsChallengeState {
+  challengeId: SavingsChallengeId;
+  customTitle?: string | null;
+  marked: number[];
+  markedDates: Record<string, string>;
+  targetAmount?: number | null;
+  mode?: SixMonthsMode | null;
+  totalDays?: number | null;
+  walletId?: string | null;
+  walletLabel?: string | null;
+  updatedAt: string | null;
+}
+
 export interface PresetChallengeCopy {
   id: string;
   presetId: SavingsChallengeId;

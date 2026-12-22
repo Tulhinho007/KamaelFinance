@@ -42,6 +42,7 @@ import {
   type ChallengeTier,
   type SavingsChallengeId,
   type SixMonthsMode,
+  type SavingsChallengeState,
   type PresetChallengeConfig,
   type PresetChallengeCopy,
   type ChallengeWalletOption,
@@ -49,7 +50,6 @@ import {
   type CustomChallengeFrequency,
   type CustomChallengeMode,
 } from "@/lib/savings-challenges-catalog";
-import type { SavingsChallengeState } from "@/lib/savings-challenge-actions";
 import { parseCurrencyInput } from "@/lib/constants";
 import { CurrencyValue } from "@/components/currency-value";
 import { usePrivacyMode } from "@/components/privacy-context";

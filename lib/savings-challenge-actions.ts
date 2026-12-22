@@ -1,5 +1,3 @@
-"use server";
-
 import { prisma } from "@/lib/prisma";
 import { requireActiveUserId } from "@/lib/actions";
 import {
@@ -7,6 +5,7 @@ import {
   PRESET_CHALLENGES_MAP,
   type SavingsChallengeId,
   type SixMonthsMode,
+  type SavingsChallengeState,
   type PresetChallengeCopy,
   type ChallengeWalletOption,
   type CustomChallenge,
@@ -14,30 +13,6 @@ import {
   type CustomChallengeMode,
   type CustomFreeDeposit,
 } from "@/lib/savings-challenges-catalog";
-
-export type {
-  SavingsChallengeId,
-  SixMonthsMode,
-  PresetChallengeCopy,
-  ChallengeWalletOption,
-  CustomChallenge,
-  CustomChallengeFrequency,
-  CustomChallengeMode,
-  CustomFreeDeposit,
-};
-
-export type SavingsChallengeState = {
-  challengeId: SavingsChallengeId;
-  customTitle?: string | null;
-  marked: number[];
-  markedDates: Record<string, string>;
-  targetAmount?: number | null;
-  mode?: SixMonthsMode | null;
-  totalDays?: number | null;
-  walletId?: string | null;
-  walletLabel?: string | null;
-  updatedAt: string | null;
-};
 
 function isValidChallengeId(id: string): id is SavingsChallengeId {
   return id in PRESET_CHALLENGES_MAP;
