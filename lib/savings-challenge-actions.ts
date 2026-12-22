@@ -3,15 +3,25 @@
 import { prisma } from "@/lib/prisma";
 import { requireActiveUserId } from "@/lib/actions";
 import { revalidatePath } from "next/cache";
+import {
+  PRESET_CHALLENGES,
+  PRESET_CHALLENGES_MAP,
+  type SavingsChallengeId,
+  type SixMonthsMode,
+  type CustomChallenge,
+  type CustomChallengeFrequency,
+  type CustomChallengeMode,
+  type CustomFreeDeposit,
+} from "@/lib/savings-challenges-catalog";
 
-export type SavingsChallengeId =
-  | "desafio_10k"
-  | "desafio_100_depositos"
-  | "desafio_6_meses"
-  | "desafio_52_semanas"
-  | "desafio_30_dias";
-
-export type SixMonthsMode = "progressive" | "fixed";
+export type {
+  SavingsChallengeId,
+  SixMonthsMode,
+  CustomChallenge,
+  CustomChallengeFrequency,
+  CustomChallengeMode,
+  CustomFreeDeposit,
+};
 
 export type SavingsChallengeState = {
   challengeId: SavingsChallengeId;
@@ -23,23 +33,16 @@ export type SavingsChallengeState = {
   updatedAt: string | null;
 };
 
-const VALID_CHALLENGES: Record<
-  SavingsChallengeId,
-  { min: number; max: number; defaultTarget?: number; defaultDays?: number }
-> = {
-  desafio_10k: { min: 1, max: 141 },
-  desafio_100_depositos: { min: 1, max: 100 },
-  desafio_6_meses: { min: 1, max: 24, defaultTarget: 2000 },
-  desafio_52_semanas: { min: 1, max: 52 },
-  desafio_30_dias: { min: 1, max: 120, defaultDays: 30 },
-};
-
 function isValidChallengeId(id: string): id is SavingsChallengeId {
-  return id in VALID_CHALLENGES;
+  return id in PRESET_CHALLENGES_MAP;
 }
 
 function getSettingKey(userId: string, challengeId: SavingsChallengeId): string {
   return `challenge_grid:${userId}:${challengeId}`;
+}
+
+function getCustomListKey(userId: string): string {
+  return `challenge_custom_list:${userId}`;
 }
 
 function sanitizeMarked(
@@ -77,10 +80,11 @@ function sanitizeDates(
   return result;
 }
 
-function sanitizeTargetAmount(raw: unknown, fallback?: number): number | null {
-  if (raw === undefined || raw === null) return fallback ?? null;
+function sanitizeTargetAmount(raw: unknown, isSixMonths: boolean): number | null {
+  if (!isSixMonths) return null;
+  if (raw === undefined || raw === null || raw === "") return 0;
   const n = Number(raw);
-  if (!Number.isFinite(n) || n < 100) return fallback ?? null;
+  if (!Number.isFinite(n) || n <= 0) return 0;
   return Math.min(1000000, Math.round(n * 100) / 100);
 }
 
@@ -89,130 +93,45 @@ function sanitizeMode(raw: unknown, isSixMonths: boolean): SixMonthsMode | null 
   return raw === "fixed" ? "fixed" : "progressive";
 }
 
-function sanitizeTotalDays(raw: unknown, fallback?: number): number | null {
-  if (fallback === undefined) return null;
+function sanitizeTotalDays(raw: unknown, isDailyCustom: boolean): number | null {
+  if (!isDailyCustom) return null;
   const n = Math.round(Number(raw));
-  if (!Number.isFinite(n) || n < 5) return fallback;
+  if (!Number.isFinite(n) || n < 5) return 30;
   return Math.min(120, n);
 }
 
-export async function getSavingsChallengeProgressAction(
-  challengeId: string = "desafio_10k"
-): Promise<SavingsChallengeState> {
-  if (!isValidChallengeId(challengeId)) {
-    throw new Error("Desafio inválido.");
-  }
-  const bounds = VALID_CHALLENGES[challengeId];
-
-  const userId = await requireActiveUserId();
-  const key = getSettingKey(userId, challengeId);
-
-  try {
-    const row = await (prisma as any).systemSetting.findUnique({
-      where: { key },
-      select: { value: true, updatedAt: true },
-    });
-
-    if (!row?.value) {
-      return {
-        challengeId,
-        marked: [],
-        markedDates: {},
-        targetAmount: bounds.defaultTarget ?? null,
-        mode: challengeId === "desafio_6_meses" ? "progressive" : null,
-        totalDays: bounds.defaultDays ?? null,
-        updatedAt: null,
-      };
-    }
-
-    const parsed = JSON.parse(row.value);
-    const marked = sanitizeMarked(parsed?.marked, bounds.min, bounds.max);
-    const markedDates = sanitizeDates(parsed?.markedDates, new Set(marked));
-    const targetAmount = sanitizeTargetAmount(
-      parsed?.targetAmount,
-      bounds.defaultTarget
-    );
-    const mode = sanitizeMode(parsed?.mode, challengeId === "desafio_6_meses");
-    const totalDays = sanitizeTotalDays(parsed?.totalDays, bounds.defaultDays);
-
-    return {
-      challengeId,
-      marked,
-      markedDates,
-      targetAmount,
-      mode,
-      totalDays,
-      updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : null,
-    };
-  } catch (error) {
-    console.error("Erro ao carregar progresso do desafio:", error);
-    return {
-      challengeId,
-      marked: [],
-      markedDates: {},
-      targetAmount: bounds.defaultTarget ?? null,
-      mode: challengeId === "desafio_6_meses" ? "progressive" : null,
-      totalDays: bounds.defaultDays ?? null,
-      updatedAt: null,
-    };
-  }
+function buildEmptyPresetState(id: SavingsChallengeId): SavingsChallengeState {
+  return {
+    challengeId: id,
+    marked: [],
+    markedDates: {},
+    targetAmount: id === "desafio_6_meses" ? 0 : null,
+    mode: id === "desafio_6_meses" ? "progressive" : null,
+    totalDays: id === "desafio_30_dias" ? 30 : null,
+    updatedAt: null,
+  };
 }
 
-export async function getAllSavingsChallengesProgressAction(): Promise<
-  Record<SavingsChallengeId, SavingsChallengeState>
-> {
+export async function getAllChallengesBundleAction(): Promise<{
+  presets: Record<SavingsChallengeId, SavingsChallengeState>;
+  custom: CustomChallenge[];
+}> {
   const userId = await requireActiveUserId();
-  const ids = Object.keys(VALID_CHALLENGES) as SavingsChallengeId[];
-  const keys = ids.map((id) => getSettingKey(userId, id));
+  const ids = PRESET_CHALLENGES.map((c) => c.id);
+  const presetKeys = ids.map((id) => getSettingKey(userId, id));
+  const customKey = getCustomListKey(userId);
 
-  const emptyResult: Record<SavingsChallengeId, SavingsChallengeState> = {
-    desafio_10k: {
-      challengeId: "desafio_10k",
-      marked: [],
-      markedDates: {},
-      targetAmount: null,
-      updatedAt: null,
-    },
-    desafio_100_depositos: {
-      challengeId: "desafio_100_depositos",
-      marked: [],
-      markedDates: {},
-      targetAmount: null,
-      updatedAt: null,
-    },
-    desafio_6_meses: {
-      challengeId: "desafio_6_meses",
-      marked: [],
-      markedDates: {},
-      targetAmount: 2000,
-      mode: "progressive",
-      updatedAt: null,
-    },
-    desafio_52_semanas: {
-      challengeId: "desafio_52_semanas",
-      marked: [],
-      markedDates: {},
-      targetAmount: null,
-      mode: null,
-      totalDays: null,
-      updatedAt: null,
-    },
-    desafio_30_dias: {
-      challengeId: "desafio_30_dias",
-      marked: [],
-      markedDates: {},
-      targetAmount: null,
-      mode: null,
-      totalDays: 30,
-      updatedAt: null,
-    },
-  };
+  const presets = {} as Record<SavingsChallengeId, SavingsChallengeState>;
+  for (const id of ids) {
+    presets[id] = buildEmptyPresetState(id);
+  }
+  let custom: CustomChallenge[] = [];
 
   try {
     const rows: { key: string; value: string; updatedAt: Date }[] = await (
       prisma as any
     ).systemSetting.findMany({
-      where: { key: { in: keys } },
+      where: { key: { in: [...presetKeys, customKey] } },
       select: { key: true, value: true, updatedAt: true },
     });
 
@@ -220,18 +139,21 @@ export async function getAllSavingsChallengesProgressAction(): Promise<
       const key = getSettingKey(userId, id);
       const row = rows.find((r) => r.key === key);
       if (!row?.value) continue;
-      const bounds = VALID_CHALLENGES[id];
+      const cfg = PRESET_CHALLENGES_MAP[id];
       try {
         const parsed = JSON.parse(row.value);
-        const marked = sanitizeMarked(parsed?.marked, bounds.min, bounds.max);
+        const marked = sanitizeMarked(parsed?.marked, 1, cfg.maxSquaresAllowed);
         const markedDates = sanitizeDates(parsed?.markedDates, new Set(marked));
         const targetAmount = sanitizeTargetAmount(
           parsed?.targetAmount,
-          bounds.defaultTarget
+          id === "desafio_6_meses"
         );
         const mode = sanitizeMode(parsed?.mode, id === "desafio_6_meses");
-        const totalDays = sanitizeTotalDays(parsed?.totalDays, bounds.defaultDays);
-        emptyResult[id] = {
+        const totalDays = sanitizeTotalDays(
+          parsed?.totalDays,
+          id === "desafio_30_dias"
+        );
+        presets[id] = {
           challengeId: id,
           marked,
           markedDates,
@@ -244,37 +166,52 @@ export async function getAllSavingsChallengesProgressAction(): Promise<
         // ignora JSON inválido
       }
     }
+
+    const customRow = rows.find((r) => r.key === customKey);
+    if (customRow?.value) {
+      try {
+        const parsed = JSON.parse(customRow.value);
+        if (Array.isArray(parsed)) {
+          custom = parsed;
+        }
+      } catch {
+        custom = [];
+      }
+    }
   } catch (error) {
-    console.error("Erro ao carregar desafios do usuário:", error);
+    console.error("Erro ao carregar desafios financeiros:", error);
   }
 
-  return emptyResult;
+  return { presets, custom };
 }
 
 export async function saveSavingsChallengeProgressAction(input: {
-  challengeId?: string;
+  challengeId: string;
   marked: number[];
   markedDates?: Record<string, string>;
   targetAmount?: number | null;
   mode?: SixMonthsMode | null;
   totalDays?: number | null;
 }): Promise<{ success: boolean; marked: number[]; error?: string }> {
-  const challengeId = input.challengeId || "desafio_10k";
-  if (!isValidChallengeId(challengeId)) {
+  if (!isValidChallengeId(input.challengeId)) {
     return { success: false, marked: [], error: "Desafio inválido." };
   }
-  const bounds = VALID_CHALLENGES[challengeId];
+  const challengeId = input.challengeId;
+  const cfg = PRESET_CHALLENGES_MAP[challengeId];
 
   try {
     const userId = await requireActiveUserId();
-    const marked = sanitizeMarked(input.marked, bounds.min, bounds.max);
+    const marked = sanitizeMarked(input.marked, 1, cfg.maxSquaresAllowed);
     const markedDates = sanitizeDates(input.markedDates, new Set(marked));
     const targetAmount = sanitizeTargetAmount(
       input.targetAmount,
-      bounds.defaultTarget
+      challengeId === "desafio_6_meses"
     );
     const mode = sanitizeMode(input.mode, challengeId === "desafio_6_meses");
-    const totalDays = sanitizeTotalDays(input.totalDays, bounds.defaultDays);
+    const totalDays = sanitizeTotalDays(
+      input.totalDays,
+      challengeId === "desafio_30_dias"
+    );
     const key = getSettingKey(userId, challengeId);
 
     const payload = JSON.stringify({
@@ -300,6 +237,108 @@ export async function saveSavingsChallengeProgressAction(input: {
       success: false,
       marked: [],
       error: "Não foi possível salvar seu progresso agora.",
+    };
+  }
+}
+
+function sanitizeCustomList(raw: unknown): CustomChallenge[] {
+  if (!Array.isArray(raw)) return [];
+  const validFreqs = new Set<CustomChallengeFrequency>([
+    "livre",
+    "diario",
+    "semanal",
+    "quinzenal",
+    "mensal",
+  ]);
+  const sanitized: CustomChallenge[] = [];
+
+  for (const item of raw.slice(0, 50)) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as any;
+    const title = String(obj.title || "").trim().slice(0, 80);
+    const targetAmount = Math.min(10000000, Math.max(1, Math.round(Number(obj.targetAmount || 0) * 100) / 100));
+    if (!title || !Number.isFinite(targetAmount) || targetAmount <= 0) continue;
+
+    const mode: CustomChallengeMode = obj.mode === "fixed_grid" ? "fixed_grid" : "free";
+    const depositAmount =
+      mode === "fixed_grid" && Number(obj.depositAmount) > 0
+        ? Math.min(targetAmount, Math.max(1, Math.round(Number(obj.depositAmount) * 100) / 100))
+        : null;
+
+    const frequency: CustomChallengeFrequency = validFreqs.has(obj.frequency)
+      ? obj.frequency
+      : "livre";
+
+    const startDate =
+      typeof obj.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(obj.startDate)
+        ? obj.startDate
+        : null;
+    const endDate =
+      typeof obj.endDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(obj.endDate)
+        ? obj.endDate
+        : null;
+
+    const marked = sanitizeMarked(obj.marked, 1, 200);
+    const markedDates = sanitizeDates(obj.markedDates, new Set(marked));
+
+    const deposits: CustomFreeDeposit[] = Array.isArray(obj.deposits)
+      ? obj.deposits
+          .slice(0, 500)
+          .filter((d: any) => d && Number(d.amount) > 0)
+          .map((d: any) => ({
+            id: String(d.id || crypto.randomUUID()),
+            amount: Math.round(Number(d.amount) * 100) / 100,
+            date:
+              typeof d.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.date)
+                ? d.date
+                : new Date().toISOString().split("T")[0],
+            note: d.note ? String(d.note).trim().slice(0, 120) : undefined,
+          }))
+      : [];
+
+    sanitized.push({
+      id: String(obj.id || crypto.randomUUID()),
+      title,
+      targetAmount,
+      mode,
+      depositAmount,
+      frequency,
+      startDate,
+      endDate,
+      marked,
+      markedDates,
+      deposits,
+      createdAt: typeof obj.createdAt === "string" ? obj.createdAt : new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  return sanitized;
+}
+
+export async function saveCustomChallengesListAction(
+  challenges: CustomChallenge[]
+): Promise<{ success: boolean; custom: CustomChallenge[]; error?: string }> {
+  try {
+    const userId = await requireActiveUserId();
+    const cleaned = sanitizeCustomList(challenges);
+    const key = getCustomListKey(userId);
+    const payload = JSON.stringify(cleaned);
+
+    await (prisma as any).systemSetting.upsert({
+      where: { key },
+      create: { key, value: payload },
+      update: { value: payload },
+    });
+
+    revalidatePath("/desafios");
+    return { success: true, custom: cleaned };
+  } catch (error) {
+    console.error("Erro ao salvar desafios personalizados:", error);
+    return {
+      success: false,
+      custom: [],
+      error: "Não foi possível salvar seus desafios personalizados.",
     };
   }
 }

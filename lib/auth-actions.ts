@@ -1427,7 +1427,12 @@ export async function deleteMyAccountAction(password: string): Promise<{
       });
 
       await (tx as any).systemSetting.deleteMany({
-        where: { key: { startsWith: `challenge_grid:${user.id}:` } },
+        where: {
+          OR: [
+            { key: { startsWith: `challenge_grid:${user.id}:` } },
+            { key: `challenge_custom_list:${user.id}` },
+          ],
+        },
       }).catch(() => {});
 
       await tx.user.delete({
