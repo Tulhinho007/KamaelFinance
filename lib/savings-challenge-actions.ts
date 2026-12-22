@@ -121,10 +121,13 @@ function sanitizePresetCopiesList(raw: unknown): PresetChallengeCopy[] {
 
     const marked = sanitizeMarked(obj.marked, 1, cfg.maxSquaresAllowed);
     const markedDates = sanitizeDates(obj.markedDates, new Set(marked));
-    const targetAmount = sanitizeTargetAmount(
+    const rawTarget = sanitizeTargetAmount(
       obj.targetAmount,
       presetId === "desafio_6_meses"
     );
+    // Se nenhuma semana foi marcada ainda no Desafio dos 6 meses, inicia zerado ("Você define")
+    const targetAmount =
+      presetId === "desafio_6_meses" && marked.length === 0 ? 0 : rawTarget;
     const mode = sanitizeMode(obj.mode, presetId === "desafio_6_meses");
     const totalDays = sanitizeTotalDays(
       obj.totalDays,
@@ -208,10 +211,13 @@ export async function getAllChallengesBundleAction(): Promise<{
         const parsed = JSON.parse(row.value);
         const marked = sanitizeMarked(parsed?.marked, 1, cfg.maxSquaresAllowed);
         const markedDates = sanitizeDates(parsed?.markedDates, new Set(marked));
-        const targetAmount = sanitizeTargetAmount(
+        const rawTarget = sanitizeTargetAmount(
           parsed?.targetAmount,
           id === "desafio_6_meses"
         );
+        // Se nenhuma semana foi marcada ainda no Desafio dos 6 meses, mantém zerado (limpa legado R$ 2.000)
+        const targetAmount =
+          id === "desafio_6_meses" && marked.length === 0 ? 0 : rawTarget;
         const mode = sanitizeMode(parsed?.mode, id === "desafio_6_meses");
         const totalDays = sanitizeTotalDays(
           parsed?.totalDays,

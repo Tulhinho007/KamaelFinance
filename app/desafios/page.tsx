@@ -192,7 +192,7 @@ function computePresetSummary(
       pct,
       markedCount,
       totalCount: 24,
-      started: markedCount > 0 || target > 0,
+      started: markedCount > 0,
       completed: target > 0 && markedCount >= 24,
     };
   }
@@ -1964,7 +1964,12 @@ export default function DesafiosFinanceirosPage() {
       );
       if (!confirmed) return;
       setSuggestedNum(null);
-      savePatch({ marked: [], markedDates: {} }, 0);
+      if (cfg.kind === "six_months") {
+        setCustomTarget6mInput("");
+        savePatch({ marked: [], markedDates: {}, targetAmount: 0 }, 0);
+      } else {
+        savePatch({ marked: [], markedDates: {} }, 0);
+      }
     };
 
     const suggestedSquareObj =
