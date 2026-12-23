@@ -23,6 +23,8 @@ import {
   X,
   BookOpen,
   Trophy,
+  ShoppingBag,
+  CalendarCheck2,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-context";
 import { usePrivacyMode } from "@/components/privacy-context";
@@ -150,6 +152,24 @@ export function CommandPalette() {
         group: "Navegação",
         icon: Target,
         action: () => go("/metas"),
+      },
+      {
+        id: "nav-posso-comprar",
+        label: "Posso Comprar?",
+        subtitle: "Visão Financeira · Simule impacto em 12 meses, horas de vida e CDI",
+        keywords: "posso comprar simulador parcela avista cdi horas trabalho visao financeira",
+        group: "Navegação",
+        icon: ShoppingBag,
+        action: () => go("/visao/posso-comprar"),
+      },
+      {
+        id: "nav-liberdade",
+        label: "Dia da Liberdade",
+        subtitle: "Visão Financeira · Mapa de parcelas, bola de neve e quitação de dívidas",
+        keywords: "dia liberdade dividas parcelas emprestimo bola de neve avalanche quitacao visao financeira",
+        group: "Navegação",
+        icon: CalendarCheck2,
+        action: () => go("/visao/liberdade"),
       },
       {
         id: "nav-desafios",

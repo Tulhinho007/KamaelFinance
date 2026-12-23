@@ -1432,6 +1432,8 @@ export async function deleteMyAccountAction(password: string): Promise<{
             { key: { startsWith: `challenge_grid:${user.id}:` } },
             { key: `challenge_custom_list:${user.id}` },
             { key: `challenge_preset_copies:${user.id}` },
+            { key: `vision_extra_debts:${user.id}` },
+            { key: `vision_prefs:${user.id}` },
           ],
         },
       }).catch(() => {});

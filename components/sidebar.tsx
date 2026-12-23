@@ -28,6 +28,8 @@ import {
   Search,
   BookOpen,
   Trophy,
+  ShoppingBag,
+  CalendarCheck2,
 } from "lucide-react";
 import { openCommandPalette } from "@/components/command-palette";
 import { useTheme } from "@/components/theme-context";
@@ -60,6 +62,14 @@ export const sidebarNavigation: SidebarNavGroup[] = [
     ],
   },
   {
+    group: "VISÃO FINANCEIRA",
+    collapsible: true,
+    items: [
+      { name: "Posso Comprar?", href: "/visao/posso-comprar", icon: ShoppingBag },
+      { name: "Dia da Liberdade", href: "/visao/liberdade", icon: CalendarCheck2 },
+    ],
+  },
+  {
     group: "MAIS FERRAMENTAS",
     collapsible: true,
     items: [
@@ -88,15 +98,36 @@ export function Sidebar() {
   const [userAvatar, setUserAvatar] = useState<string | null>(null);
   const [isMaster, setIsMaster] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [moreToolsOpen, setMoreToolsOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set());
 
-  // Expande automaticamente "Mais Ferramentas" se o usuário estiver em uma dessas rotas
+  // Expande automaticamente o grupo recolhível correspondente à rota ativa
   useEffect(() => {
-    const moreGroup = sidebarNavigation.find((g) => g.collapsible);
-    if (moreGroup?.items.some((item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href)))) {
-      setMoreToolsOpen(true);
+    const activeCollapsible = sidebarNavigation.filter(
+      (g) =>
+        g.collapsible &&
+        g.items.some(
+          (item) =>
+            pathname === item.href ||
+            (item.href !== "/" && pathname.startsWith(item.href))
+        )
+    );
+    if (activeCollapsible.length > 0) {
+      setOpenGroups((prev) => {
+        const next = new Set(prev);
+        for (const g of activeCollapsible) next.add(g.group);
+        return next;
+      });
     }
   }, [pathname]);
+
+  const toggleSidebarGroup = (groupName: string) => {
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(groupName)) next.delete(groupName);
+      else next.add(groupName);
+      return next;
+    });
+  };
 
   useEffect(() => {
     getUserProfile().then((user) => {
@@ -219,21 +250,22 @@ export function Sidebar() {
 
       {sidebarNavigation.map((group) => {
         if (group.collapsible) {
+          const isGroupOpen = openGroups.has(group.group);
           return (
             <div key={group.group} className="space-y-0.5">
               <button
                 type="button"
-                onClick={() => setMoreToolsOpen((prev) => !prev)}
+                onClick={() => toggleSidebarGroup(group.group)}
                 className="w-full flex items-center justify-between px-3 py-1 mb-1 rounded-lg text-[9px] font-semibold text-slate-400 dark:text-zinc-500 hover:text-slate-600 dark:hover:text-zinc-300 tracking-[0.16em] uppercase transition-colors cursor-pointer"
               >
                 <span>{group.group}</span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    moreToolsOpen ? "rotate-180" : ""
+                    isGroupOpen ? "rotate-180" : ""
                   }`}
                 />
               </button>
-              {moreToolsOpen && (
+              {isGroupOpen && (
                 <div className="space-y-0.5">
                   {group.items.map((item) =>
                     navLink(item.href, item.name, item.icon, item.badge)
