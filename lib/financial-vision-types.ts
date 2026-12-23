@@ -48,6 +48,60 @@ export interface VisionCardOption {
   vencimento: number;
 }
 
+export interface LeakGroupItem {
+  label: string;
+  count: number;
+  total90d: number;
+  monthlyAvg: number;
+  annualized: number;
+  avgTicket: number;
+}
+
+export interface WeekdaySpendPoint {
+  dayIndex: number; // 0=Dom ... 6=Sáb
+  label: string;
+  shortLabel: string;
+  total: number;
+  count: number;
+  pct: number;
+}
+
+export interface RaioXSummary {
+  analyzedDays: number;
+  totalExpenses90d: number;
+  smallLeaksCount: number;
+  smallLeaksMonthly: number;
+  smallLeaksAnnualized: number;
+  committedSalaryPct: number;
+  committedMonthlyAmount: number;
+  weekdayHeatmap: WeekdaySpendPoint[];
+  peakWeekdaysLabel: string;
+  topLeaks: LeakGroupItem[];
+  subscriptions: { id: string; name: string; amount: number; annual: number }[];
+  healthScore: number;
+  healthRating: "Excelente" | "Saudável" | "Atenção" | "Crítico";
+  actionTips: string[];
+}
+
+export interface FairSplitParticipant {
+  id: string;
+  name: string;
+  monthlyIncome: number;
+}
+
+export interface FairSplitExpense {
+  id: string;
+  title: string;
+  amount: number;
+  paidById: string;
+}
+
+export interface FairSplitData {
+  mode: "proportional" | "equal";
+  participants: FairSplitParticipant[];
+  expenses: FairSplitExpense[];
+}
+
 export interface FinancialVisionSnapshot {
   avgMonthlyIncome: number;
   avgMonthlyFixedExpenses: number;
@@ -59,6 +113,8 @@ export interface FinancialVisionSnapshot {
   activeInstallments: ActiveInstallmentItem[];
   extraDebts: ExtraDebtItem[];
   prefs: VisionPreferences;
+  raioX: RaioXSummary;
+  fairSplit: FairSplitData;
 }
 
 const MONTH_ABBR_PT = [
@@ -522,5 +578,259 @@ export function simulateDebtStrategy(
     totalInterestPaid: Number(totalInterestPaid.toFixed(2)),
     payoffOrder,
     monthlyWeightCurve,
+  };
+}
+
+// ── SIMULADOR 3: "PROJEÇÃO 12 MESES" (MÁQUINA DO TEMPO + CENÁRIOS "E SE...?") ──
+
+export interface TimeMachineInput {
+  startingBalance: number;
+  forecast12Months: MonthlyForecastPoint[];
+  extraMonthlyIncome: number; // +R$/mês
+  monthlyExpenseCut: number; // economia +R$/mês
+  incomeLossMonths: number; // 0..6 meses sem renda
+  incomeLossStartOffset: number; // 0..11
+  oneTimeAmount: number; // positivo (ex: 13º) ou negativo (ex: IPVA)
+  oneTimeMonthOffset: number; // 0..11
+}
+
+export interface TimeMachineMonthPoint {
+  key: string;
+  label: string;
+  shortLabel: string;
+  baseMonthlyNet: number;
+  baseAccumulated: number;
+  simMonthlyNet: number;
+  simAccumulated: number;
+  isIncomeLossMonth: boolean;
+}
+
+export interface TimeMachineResult {
+  points: TimeMachineMonthPoint[];
+  baseFinalBalance: number;
+  simFinalBalance: number;
+  difference12m: number;
+  lowestSimBalance: number;
+  lowestSimMonthLabel: string;
+  negativeMonthsSim: number;
+  avgMonthlyOutflow: number;
+  runwayMonths: number;
+}
+
+export function simulateTimeMachine(
+  input: TimeMachineInput
+): TimeMachineResult {
+  const startBal = Number(input.startingBalance || 0);
+  const extraInc = Number(input.extraMonthlyIncome || 0);
+  const expCut = Number(input.monthlyExpenseCut || 0);
+  const lossCount = Math.max(0, Math.min(12, Math.round(input.incomeLossMonths || 0)));
+  const lossStart = Math.max(0, Math.min(11, Math.round(input.incomeLossStartOffset || 0)));
+  const oneTimeAmt = Number(input.oneTimeAmount || 0);
+  const oneTimeOff = Math.max(0, Math.min(11, Math.round(input.oneTimeMonthOffset || 0)));
+
+  let baseAcc = startBal;
+  let simAcc = startBal;
+  let lowestSimBalance = startBal;
+  let lowestSimMonthLabel = "Hoje";
+  let negativeMonthsSim = 0;
+
+  const points: TimeMachineMonthPoint[] = input.forecast12Months.map((m, idx) => {
+    const baseNet = Number((m.income - m.totalCommitted).toFixed(2));
+    baseAcc = Number((baseAcc + baseNet).toFixed(2));
+
+    const isLoss = lossCount > 0 && idx >= lossStart && idx < lossStart + lossCount;
+    const simIncome = isLoss ? 0 : Math.max(0, m.income + extraInc);
+    const simExpenses = Math.max(0, m.totalCommitted - expCut);
+    const oneTimeDelta = idx === oneTimeOff ? oneTimeAmt : 0;
+    const simNet = Number((simIncome - simExpenses + oneTimeDelta).toFixed(2));
+    simAcc = Number((simAcc + simNet).toFixed(2));
+
+    if (simAcc < lowestSimBalance) {
+      lowestSimBalance = simAcc;
+      lowestSimMonthLabel = m.label;
+    }
+    if (simAcc < 0) negativeMonthsSim += 1;
+
+    return {
+      key: m.key,
+      label: m.label,
+      shortLabel: m.shortLabel,
+      baseMonthlyNet: baseNet,
+      baseAccumulated: baseAcc,
+      simMonthlyNet: simNet,
+      simAccumulated: simAcc,
+      isIncomeLossMonth: isLoss,
+    };
+  });
+
+  const avgOutflow =
+    input.forecast12Months.length > 0
+      ? Number(
+          (
+            input.forecast12Months.reduce((s, m) => s + m.totalCommitted, 0) /
+            input.forecast12Months.length
+          ).toFixed(2)
+        )
+      : 0;
+
+  const runwayMonths =
+    avgOutflow > 0 && startBal > 0
+      ? Number((startBal / avgOutflow).toFixed(1))
+      : 0;
+
+  const baseFinal = points.length > 0 ? points[points.length - 1].baseAccumulated : startBal;
+  const simFinal = points.length > 0 ? points[points.length - 1].simAccumulated : startBal;
+
+  return {
+    points,
+    baseFinalBalance: baseFinal,
+    simFinalBalance: simFinal,
+    difference12m: Number((simFinal - baseFinal).toFixed(2)),
+    lowestSimBalance: Number(lowestSimBalance.toFixed(2)),
+    lowestSimMonthLabel,
+    negativeMonthsSim,
+    avgMonthlyOutflow: avgOutflow,
+    runwayMonths,
+  };
+}
+
+// ── SIMULADOR 4: "DIVISÃO JUSTA" (CASAL / CASA COMPARTILHADA) ───────────────
+
+export interface FairSplitTransfer {
+  fromId: string;
+  fromName: string;
+  toId: string;
+  toName: string;
+  amount: number;
+}
+
+export interface FairSplitParticipantBreakdown {
+  id: string;
+  name: string;
+  monthlyIncome: number;
+  sharePct: number;
+  equalShare: number;
+  proportionalShare: number;
+  activeShare: number;
+  totalPaid: number;
+  balance: number; // positivo = recebe; negativo = precisa transferir
+}
+
+export interface FairSplitCalculation {
+  totalExpenses: number;
+  totalIncome: number;
+  breakdowns: FairSplitParticipantBreakdown[];
+  transfers: FairSplitTransfer[];
+  whatsappSummary: string;
+}
+
+export function calculateFairSplit(data: FairSplitData): FairSplitCalculation {
+  const participants = data.participants || [];
+  const expenses = data.expenses || [];
+  const totalExpenses = Number(
+    expenses.reduce((s, e) => s + Math.max(0, Number(e.amount || 0)), 0).toFixed(2)
+  );
+  const totalIncome = Number(
+    participants
+      .reduce((s, p) => s + Math.max(0, Number(p.monthlyIncome || 0)), 0)
+      .toFixed(2)
+  );
+
+  const count = Math.max(1, participants.length);
+  const paidByMap = new Map<string, number>();
+  for (const exp of expenses) {
+    paidByMap.set(
+      exp.paidById,
+      (paidByMap.get(exp.paidById) || 0) + Math.max(0, Number(exp.amount || 0))
+    );
+  }
+
+  const breakdowns: FairSplitParticipantBreakdown[] = participants.map((p) => {
+    const inc = Math.max(0, Number(p.monthlyIncome || 0));
+    const equalShare = Number((totalExpenses / count).toFixed(2));
+    const shareRatio = totalIncome > 0 ? inc / totalIncome : 1 / count;
+    const proportionalShare = Number((totalExpenses * shareRatio).toFixed(2));
+    const activeShare =
+      data.mode === "equal" ? equalShare : proportionalShare;
+    const totalPaid = Number((paidByMap.get(p.id) || 0).toFixed(2));
+    const balance = Number((totalPaid - activeShare).toFixed(2));
+
+    return {
+      id: p.id,
+      name: p.name,
+      monthlyIncome: inc,
+      sharePct: Number(
+        ((data.mode === "equal" ? 1 / count : shareRatio) * 100).toFixed(1)
+      ),
+      equalShare,
+      proportionalShare,
+      activeShare,
+      totalPaid,
+      balance,
+    };
+  });
+
+  // Algoritmo guloso para gerar o menor número de transferências exatas
+  const debtors = breakdowns
+    .filter((b) => b.balance < -0.01)
+    .map((b) => ({ id: b.id, name: b.name, owes: Math.abs(b.balance) }))
+    .sort((a, b) => b.owes - a.owes);
+
+  const creditors = breakdowns
+    .filter((b) => b.balance > 0.01)
+    .map((b) => ({ id: b.id, name: b.name, gets: b.balance }))
+    .sort((a, b) => b.gets - a.gets);
+
+  const transfers: FairSplitTransfer[] = [];
+  let di = 0;
+  let ci = 0;
+  while (di < debtors.length && ci < creditors.length) {
+    const debtor = debtors[di];
+    const creditor = creditors[ci];
+    const amt = Number(Math.min(debtor.owes, creditor.gets).toFixed(2));
+    if (amt >= 0.01) {
+      transfers.push({
+        fromId: debtor.id,
+        fromName: debtor.name,
+        toId: creditor.id,
+        toName: creditor.name,
+        amount: amt,
+      });
+    }
+    debtor.owes = Number((debtor.owes - amt).toFixed(2));
+    creditor.gets = Number((creditor.gets - amt).toFixed(2));
+    if (debtor.owes <= 0.01) di += 1;
+    if (creditor.gets <= 0.01) ci += 1;
+  }
+
+  const fmt = (v: number) =>
+    v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+  const modeLabel =
+    data.mode === "equal" ? "Divisão Igual (50/50)" : "Divisão Proporcional à Renda";
+
+  const lines: string[] = [
+    `*Resumo da Divisão Justa* (${modeLabel})`,
+    `Total das despesas: *${fmt(totalExpenses)}*`,
+    "",
+    ...breakdowns.map(
+      (b) =>
+        `• ${b.name} (${b.sharePct}%): cota ${fmt(b.activeShare)} | pagou ${fmt(b.totalPaid)}`
+    ),
+    "",
+    transfers.length > 0
+      ? "*Acerto final:*"
+      : "✅ Tudo já está quitado e equilibrado!",
+    ...transfers.map(
+      (t) => `→ *${t.fromName}* transfere *${fmt(t.amount)}* para *${t.toName}*`
+    ),
+  ];
+
+  return {
+    totalExpenses,
+    totalIncome,
+    breakdowns,
+    transfers,
+    whatsappSummary: lines.join("\n"),
   };
 }

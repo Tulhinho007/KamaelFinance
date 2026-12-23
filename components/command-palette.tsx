@@ -25,6 +25,9 @@ import {
   Trophy,
   ShoppingBag,
   CalendarCheck2,
+  Activity,
+  Clock,
+  Scale,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-context";
 import { usePrivacyMode } from "@/components/privacy-context";
@@ -170,6 +173,33 @@ export function CommandPalette() {
         group: "Navegação",
         icon: CalendarCheck2,
         action: () => go("/visao/liberdade"),
+      },
+      {
+        id: "nav-raio-x",
+        label: "Raio-X de Vazamentos",
+        subtitle: "Visão Financeira · Pequenos gastos anualizados, mapa de calor e saúde",
+        keywords: "raio x vazamentos vampiros cafezinho heatmap mapa calor saude financeira visao",
+        group: "Navegação",
+        icon: Activity,
+        action: () => go("/visao/raio-x"),
+      },
+      {
+        id: "nav-projecao",
+        label: "Projeção 12 Meses",
+        subtitle: "Visão Financeira · Máquina do tempo, cenários E se e autonomia da reserva",
+        keywords: "projecao 12 meses futuro maquina tempo cenarios reserva autonomia runway visao",
+        group: "Navegação",
+        icon: Clock,
+        action: () => go("/visao/projecao"),
+      },
+      {
+        id: "nav-divisao-justa",
+        label: "Divisão Justa",
+        subtitle: "Visão Financeira · Divisão proporcional à renda ou 50/50 para casal e casa",
+        keywords: "divisao justa casal casa compartilhada proporcional 50 50 whatsapp acerto visao",
+        group: "Navegação",
+        icon: Scale,
+        action: () => go("/visao/divisao-justa"),
       },
       {
         id: "nav-desafios",

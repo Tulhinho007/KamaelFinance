@@ -4,6 +4,7 @@ import {
   getFinancialVisionSnapshot,
   saveVisionExtraDebts,
   saveVisionPreferences,
+  saveVisionFairSplit,
 } from "@/lib/financial-vision-service";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,11 @@ export async function POST(request: NextRequest) {
 
     if (kind === "prefs") {
       const res = await saveVisionPreferences(userId, body.prefs || {});
+      return NextResponse.json(res, { status: res.success ? 200 : 400 });
+    }
+
+    if (kind === "fair_split") {
+      const res = await saveVisionFairSplit(userId, body.fairSplit);
       return NextResponse.json(res, { status: res.success ? 200 : 400 });
     }
 

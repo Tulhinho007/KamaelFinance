@@ -10,10 +10,16 @@ import {
   formatMonthShort,
   type ActiveInstallmentItem,
   type ExtraDebtItem,
+  type FairSplitData,
+  type FairSplitExpense,
+  type FairSplitParticipant,
   type FinancialVisionSnapshot,
+  type LeakGroupItem,
   type MonthlyForecastPoint,
+  type RaioXSummary,
   type VisionCardOption,
   type VisionPreferences,
+  type WeekdaySpendPoint,
 } from "@/lib/financial-vision-types";
 
 function getExtraDebtsKey(userId: string): string {
@@ -22,6 +28,10 @@ function getExtraDebtsKey(userId: string): string {
 
 function getVisionPrefsKey(userId: string): string {
   return `vision_prefs:${userId}`;
+}
+
+function getFairSplitKey(userId: string): string {
+  return `vision_fair_split:${userId}`;
 }
 
 function isInvoicePaymentTx(tx: {
@@ -109,6 +119,64 @@ function sanitizeVisionPrefs(raw: unknown): VisionPreferences {
   };
 }
 
+function buildDefaultFairSplit(): FairSplitData {
+  return {
+    mode: "proportional",
+    participants: [
+      { id: "p-1", name: "Pessoa 1", monthlyIncome: 0 },
+      { id: "p-2", name: "Pessoa 2", monthlyIncome: 0 },
+    ],
+    expenses: [],
+  };
+}
+
+function sanitizeFairSplit(raw: unknown): FairSplitData {
+  if (!raw || typeof raw !== "object") return buildDefaultFairSplit();
+  const obj = raw as any;
+  const mode: "proportional" | "equal" =
+    obj.mode === "equal" ? "equal" : "proportional";
+
+  const participants: FairSplitParticipant[] = Array.isArray(obj.participants)
+    ? obj.participants
+        .slice(0, 10)
+        .filter((p: any) => p && typeof p === "object")
+        .map((p: any, idx: number) => ({
+          id: String(p.id || `p-${idx + 1}`).slice(0, 48),
+          name: String(p.name || `Pessoa ${idx + 1}`).trim().slice(0, 50) || `Pessoa ${idx + 1}`,
+          monthlyIncome: Math.min(
+            10000000,
+            Math.max(0, Math.round(Number(p.monthlyIncome || 0) * 100) / 100)
+          ),
+        }))
+    : [];
+
+  const finalParticipants =
+    participants.length >= 2
+      ? participants
+      : buildDefaultFairSplit().participants;
+  const validPIds = new Set(finalParticipants.map((p) => p.id));
+  const fallbackPId = finalParticipants[0].id;
+
+  const expenses: FairSplitExpense[] = Array.isArray(obj.expenses)
+    ? obj.expenses
+        .slice(0, 100)
+        .filter((e: any) => e && Number(e.amount) > 0)
+        .map((e: any) => ({
+          id: String(e.id || crypto.randomUUID()).slice(0, 48),
+          title: String(e.title || "Despesa").trim().slice(0, 80) || "Despesa",
+          amount: Math.min(
+            10000000,
+            Math.max(0.01, Math.round(Number(e.amount || 0) * 100) / 100)
+          ),
+          paidById: validPIds.has(String(e.paidById))
+            ? String(e.paidById)
+            : fallbackPId,
+        }))
+    : [];
+
+  return { mode, participants: finalParticipants, expenses };
+}
+
 function stripInstallmentSuffix(desc: string): string {
   return desc.replace(/\s*\(\d+\/\d+\)\s*$/, "").trim() || desc.trim();
 }
@@ -187,17 +255,25 @@ export async function getFinancialVisionSnapshot(
       }),
       (prisma as any).systemSetting.findMany({
         where: {
-          key: { in: [getExtraDebtsKey(userId), getVisionPrefsKey(userId)] },
+          key: {
+            in: [
+              getExtraDebtsKey(userId),
+              getVisionPrefsKey(userId),
+              getFairSplitKey(userId),
+            ],
+          },
         },
         select: { key: true, value: true },
       }) as Promise<{ key: string; value: string }[]>,
     ]);
 
-  // Carrega preferências e dívidas extras
+  // Carrega preferências, dívidas extras e divisão justa
   const debtsRow = settings.find((s) => s.key === getExtraDebtsKey(userId));
   const prefsRow = settings.find((s) => s.key === getVisionPrefsKey(userId));
+  const splitRow = settings.find((s) => s.key === getFairSplitKey(userId));
   let extraDebts: ExtraDebtItem[] = [];
   let prefs: VisionPreferences = sanitizeVisionPrefs({});
+  let fairSplit: FairSplitData = buildDefaultFairSplit();
   if (debtsRow?.value) {
     try {
       extraDebts = sanitizeExtraDebts(JSON.parse(debtsRow.value));
@@ -206,6 +282,11 @@ export async function getFinancialVisionSnapshot(
   if (prefsRow?.value) {
     try {
       prefs = sanitizeVisionPrefs(JSON.parse(prefsRow.value));
+    } catch {}
+  }
+  if (splitRow?.value) {
+    try {
+      fairSplit = sanitizeFairSplit(JSON.parse(splitRow.value));
     } catch {}
   }
 
@@ -468,6 +549,202 @@ export async function getFinancialVisionSnapshot(
     }
   );
 
+  // ── RAIO-X DE VAZAMENTOS (últimos 90 dias de despesas reais) ──
+  const ninetyDaysAgo = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+  const weekdayLabels = [
+    { label: "Domingo", short: "Dom" },
+    { label: "Segunda", short: "Seg" },
+    { label: "Terça", short: "Ter" },
+    { label: "Quarta", short: "Qua" },
+    { label: "Quinta", short: "Qui" },
+    { label: "Sexta", short: "Sex" },
+    { label: "Sábado", short: "Sáb" },
+  ];
+  const weekdayTotals = Array.from({ length: 7 }, () => ({ total: 0, count: 0 }));
+  const leakMap = new Map<string, { display: string; count: number; total: number }>();
+  let totalExpenses90d = 0;
+  let smallLeaksTotal90d = 0;
+  let smallLeaksCount = 0;
+
+  for (const tx of transactions) {
+    if (tx.type !== "EXPENSE") continue;
+    if (tx.source === "TRANSFER" || isInvoicePaymentTx(tx) || isTransactionEstorno(tx)) {
+      continue;
+    }
+    const rawAmt = Number(tx.amount || 0);
+    if (!Number.isFinite(rawAmt) || rawAmt <= 0) continue;
+
+    // Ignora parcelas futuras além de hoje na auditoria de comportamento passado
+    const txDate = tx.purchaseDate || tx.date;
+    if (txDate < ninetyDaysAgo || txDate > now) continue;
+
+    totalExpenses90d += rawAmt;
+    const dow = txDate.getDay();
+    weekdayTotals[dow].total += rawAmt;
+    weekdayTotals[dow].count += 1;
+
+    if (rawAmt <= 80 && !tx.isRecurring) {
+      smallLeaksTotal90d += rawAmt;
+      smallLeaksCount += 1;
+    }
+
+    // Agrupa por nome normalizado (sem sufixo de parcela) para detectar vazamentos repetitivos
+    const cleanLabel = stripInstallmentSuffix(tx.description).replace(/\s+/g, " ").trim();
+    const normKey = cleanLabel.toLowerCase();
+    if (normKey && !tx.isRecurring) {
+      const cur = leakMap.get(normKey) || { display: cleanLabel, count: 0, total: 0 };
+      cur.count += 1;
+      cur.total += rawAmt;
+      leakMap.set(normKey, cur);
+    }
+  }
+
+  const weekdayHeatmap: WeekdaySpendPoint[] = weekdayTotals.map((w, idx) => ({
+    dayIndex: idx,
+    label: weekdayLabels[idx].label,
+    shortLabel: weekdayLabels[idx].short,
+    total: Number(w.total.toFixed(2)),
+    count: w.count,
+    pct:
+      totalExpenses90d > 0
+        ? Number(((w.total / totalExpenses90d) * 100).toFixed(1))
+        : 0,
+  }));
+
+  const sortedDays = [...weekdayHeatmap].sort((a, b) => b.total - a.total);
+  const top2Pct = Number(
+    ((sortedDays[0]?.pct || 0) + (sortedDays[1]?.pct || 0)).toFixed(0)
+  );
+  const peakWeekdaysLabel =
+    totalExpenses90d > 0 && sortedDays[0] && sortedDays[1]
+      ? `${sortedDays[0].label} e ${sortedDays[1].label} concentram ${top2Pct}% dos seus gastos`
+      : "Registre algumas despesas para mapear seus dias de maior gasto";
+
+  // Top vazamentos: prioriza itens repetidos (>= 2x) ou pequenos recorrentes, ordenados por impacto anual
+  const allLeaks: LeakGroupItem[] = Array.from(leakMap.values())
+    .filter((item) => item.count >= 2 || item.total / item.count <= 100)
+    .map((item) => {
+      const monthlyAvg = Number((item.total / 3).toFixed(2));
+      return {
+        label: item.display,
+        count: item.count,
+        total90d: Number(item.total.toFixed(2)),
+        monthlyAvg,
+        annualized: Number((monthlyAvg * 12).toFixed(2)),
+        avgTicket: Number((item.total / item.count).toFixed(2)),
+      };
+    })
+    .sort((a, b) => b.annualized - a.annualized)
+    .slice(0, 8);
+
+  const smallLeaksMonthly = Number((smallLeaksTotal90d / 3).toFixed(2));
+  const smallLeaksAnnualized = Number((smallLeaksMonthly * 12).toFixed(2));
+
+  const currentMonthForecast = forecast12Months[0];
+  const committedMonthlyAmount = currentMonthForecast
+    ? currentMonthForecast.totalCommitted
+    : avgMonthlyFixedExpenses;
+  const committedSalaryPct =
+    effectiveIncome > 0
+      ? Number(
+          Math.min(200, (committedMonthlyAmount / effectiveIncome) * 100).toFixed(1)
+        )
+      : 0;
+
+  // Nota de Saúde Financeira (0–100) baseada em 3 pilares objetivos
+  let healthScore = 70;
+  if (effectiveIncome > 0) {
+    const commitScore =
+      committedSalaryPct <= 50
+        ? 40
+        : committedSalaryPct <= 70
+        ? 30
+        : committedSalaryPct <= 85
+        ? 18
+        : 5;
+    const reserveTarget = Math.max(1, committedMonthlyAmount * 6);
+    const totalReserve = totalLiquidBalance + totalReservedInGoals;
+    const reserveScore = Math.min(30, Math.round((totalReserve / reserveTarget) * 30));
+    const leaksRatio = smallLeaksMonthly / effectiveIncome;
+    const leakScore =
+      leaksRatio <= 0.08 ? 30 : leaksRatio <= 0.15 ? 20 : leaksRatio <= 0.25 ? 10 : 4;
+    healthScore = Math.max(0, Math.min(100, commitScore + reserveScore + leakScore));
+  }
+
+  const healthRating: RaioXSummary["healthRating"] =
+    healthScore >= 80
+      ? "Excelente"
+      : healthScore >= 60
+      ? "Saudável"
+      : healthScore >= 40
+      ? "Atenção"
+      : "Crítico";
+
+  const actionTips: string[] = [];
+  if (committedSalaryPct > 70) {
+    actionTips.push(
+      `Mais de ${committedSalaryPct}% da sua renda já nasce comprometida. Evite novas parcelas nos próximos 60 dias.`
+    );
+  } else if (effectiveIncome > 0) {
+    actionTips.push(
+      `Seu comprometimento atual (${committedSalaryPct}%) está sob controle — tente direcionar pelo menos 15% da folga para sua reserva.`
+    );
+  }
+  if (smallLeaksAnnualized >= 1200) {
+    actionTips.push(
+      `Pequenos gastos até R$ 80 somam ${smallLeaksAnnualized.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+      })}/ano. Cortar 25% deles libera ${Math.round(smallLeaksAnnualized * 0.25).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+      })} no ano.`
+    );
+  }
+  if (totalExpenses90d > 0 && sortedDays[0]?.pct >= 22) {
+    actionTips.push(
+      `${sortedDays[0].label} é seu dia mais caro (${sortedDays[0].pct}% dos gastos). Defina um teto específico para esse dia.`
+    );
+  }
+  if (subscriptionsTotal > 0) {
+    actionTips.push(
+      `Suas assinaturas somam ${(subscriptionsTotal * 12).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+      })}/ano — revise se todas estão realmente sendo usadas.`
+    );
+  }
+  if (actionTips.length === 0) {
+    actionTips.push(
+      "Continue registrando suas receitas e despesas para recomendações cada vez mais precisas."
+    );
+  }
+
+  const raioX: RaioXSummary = {
+    analyzedDays: 90,
+    totalExpenses90d: Number(totalExpenses90d.toFixed(2)),
+    smallLeaksCount,
+    smallLeaksMonthly,
+    smallLeaksAnnualized,
+    committedSalaryPct,
+    committedMonthlyAmount,
+    weekdayHeatmap,
+    peakWeekdaysLabel,
+    topLeaks: allLeaks,
+    subscriptions: subscriptions.map((s) => {
+      const amt = Number(s.amount || 0);
+      return {
+        id: s.id,
+        name: s.name,
+        amount: amt,
+        annual: Number((amt * 12).toFixed(2)),
+      };
+    }),
+    healthScore,
+    healthRating,
+    actionTips: actionTips.slice(0, 3),
+  };
+
   return {
     avgMonthlyIncome,
     avgMonthlyFixedExpenses,
@@ -479,7 +756,32 @@ export async function getFinancialVisionSnapshot(
     activeInstallments,
     extraDebts,
     prefs,
+    raioX,
+    fairSplit,
   };
+}
+
+export async function saveVisionFairSplit(
+  userId: string,
+  rawSplit: FairSplitData
+): Promise<{ success: boolean; fairSplit: FairSplitData; error?: string }> {
+  try {
+    const cleaned = sanitizeFairSplit(rawSplit);
+    const key = getFairSplitKey(userId);
+    await (prisma as any).systemSetting.upsert({
+      where: { key },
+      create: { key, value: JSON.stringify(cleaned) },
+      update: { value: JSON.stringify(cleaned) },
+    });
+    return { success: true, fairSplit: cleaned };
+  } catch (error) {
+    console.error("Erro ao salvar Divisão Justa:", error);
+    return {
+      success: false,
+      fairSplit: buildDefaultFairSplit(),
+      error: "Não foi possível salvar a divisão agora.",
+    };
+  }
 }
 
 export async function saveVisionExtraDebts(

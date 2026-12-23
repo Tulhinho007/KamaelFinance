@@ -1434,6 +1434,7 @@ export async function deleteMyAccountAction(password: string): Promise<{
             { key: `challenge_preset_copies:${user.id}` },
             { key: `vision_extra_debts:${user.id}` },
             { key: `vision_prefs:${user.id}` },
+            { key: `vision_fair_split:${user.id}` },
           ],
         },
       }).catch(() => {});

@@ -30,6 +30,9 @@ import {
   Trophy,
   ShoppingBag,
   CalendarCheck2,
+  Activity,
+  Clock,
+  Scale,
 } from "lucide-react";
 import { openCommandPalette } from "@/components/command-palette";
 import { useTheme } from "@/components/theme-context";
@@ -67,6 +70,9 @@ export const sidebarNavigation: SidebarNavGroup[] = [
     items: [
       { name: "Posso Comprar?", href: "/visao/posso-comprar", icon: ShoppingBag },
       { name: "Dia da Liberdade", href: "/visao/liberdade", icon: CalendarCheck2 },
+      { name: "Raio-X de Vazamentos", href: "/visao/raio-x", icon: Activity },
+      { name: "Projeção 12 Meses", href: "/visao/projecao", icon: Clock },
+      { name: "Divisão Justa", href: "/visao/divisao-justa", icon: Scale },
     ],
   },
   {
