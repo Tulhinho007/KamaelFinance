@@ -140,7 +140,7 @@ export function BudgetCalculator() {
   const [justSynced, setJustSynced] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState<boolean>(false);
 
-  // Carrega preferências salvas localmente (preset, porcentagens custom e renda manual)
+  // Carrega preferências salvas localmente (preset e porcentagens custom; renda sempre começa vazia em 0)
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -148,9 +148,6 @@ export function BudgetCalculator() {
         const parsed = JSON.parse(raw);
         if (parsed.presetId) setPresetId(parsed.presetId);
         if (parsed.customPct) setCustomPct(parsed.customPct);
-        if (typeof parsed.incomeInput === "string") {
-          setIncomeInput(parsed.incomeInput);
-        }
       }
     } catch {
       // ignora erro de localStorage
@@ -164,12 +161,12 @@ export function BudgetCalculator() {
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ presetId, customPct, incomeInput })
+        JSON.stringify({ presetId, customPct })
       );
     } catch {
       // ignora erro de localStorage
     }
-  }, [hydrated, presetId, customPct, incomeInput]);
+  }, [hydrated, presetId, customPct]);
 
   const fetchRealPeriodData = useCallback(
     async (applyToFields = false) => {
@@ -212,18 +209,10 @@ export function BudgetCalculator() {
     [selectedMonth, selectedYear, scope]
   );
 
-  // Carrega dados reais do período selecionado em segundo plano
+  // Carrega dados reais do período selecionado em segundo plano (somente preenche se o usuário clicar em sincronizar)
   useEffect(() => {
     fetchRealPeriodData(false);
   }, [fetchRealPeriodData]);
-
-  // Se o usuário ainda não digitou renda e existem receitas reais no período, preenche na primeira carga
-  useEffect(() => {
-    if (!hydrated || !realData) return;
-    if (!incomeInput && realData.realIncome > 0) {
-      setIncomeInput(formatInputFromNumber(realData.realIncome));
-    }
-  }, [hydrated, realData]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleToggleCompare = () => {
     const next = !compareMode;

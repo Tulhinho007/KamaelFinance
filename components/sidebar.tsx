@@ -55,6 +55,7 @@ export interface SidebarNavGroup {
 export const sidebarNavigation: SidebarNavGroup[] = [
   {
     group: "PRINCIPAL",
+    collapsible: true,
     items: [
       { name: "Dashboard", href: "/", icon: LayoutDashboard },
       { name: "Contas & Despesas", href: "/contas", icon: Building2 },
@@ -86,6 +87,7 @@ export const sidebarNavigation: SidebarNavGroup[] = [
   },
   {
     group: "SISTEMA",
+    collapsible: true,
     items: [
       { name: "Manual", href: "/manual", icon: BookOpen },
       { name: "Usuários", href: "/usuarios", icon: Users },
@@ -253,6 +255,11 @@ export function Sidebar() {
       </button>
 
       {sidebarNavigation.map((group) => {
+        const visibleItems = group.items.filter(
+          (item) => item.href !== "/usuarios" || isMaster
+        );
+        if (visibleItems.length === 0) return null;
+
         if (group.collapsible) {
           const isGroupOpen = openGroups.has(group.group);
           return (
@@ -271,7 +278,7 @@ export function Sidebar() {
               </button>
               {isGroupOpen && (
                 <div className="space-y-0.5">
-                  {group.items.map((item) =>
+                  {visibleItems.map((item) =>
                     navLink(item.href, item.name, item.icon, item.badge)
                   )}
                 </div>
@@ -279,11 +286,6 @@ export function Sidebar() {
             </div>
           );
         }
-
-        const visibleItems = group.items.filter(
-          (item) => item.href !== "/usuarios" || isMaster
-        );
-        if (visibleItems.length === 0) return null;
 
         return (
           <div key={group.group} className="space-y-0.5">

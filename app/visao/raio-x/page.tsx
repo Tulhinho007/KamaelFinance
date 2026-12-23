@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   AlertTriangle,
   Percent,
+  ChevronDown,
 } from "lucide-react";
 import type { FinancialVisionSnapshot } from "@/lib/financial-vision-types";
 import { CurrencyValue } from "@/components/currency-value";
@@ -26,6 +27,7 @@ export default function RaioXVazamentosPage() {
   const { isPrivate } = usePrivacyMode();
   const [snapshot, setSnapshot] = useState<FinancialVisionSnapshot | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [showHowItWorks, setShowHowItWorks] = useState<boolean>(false);
 
   useEffect(() => {
     document.title = "Raio-X de Vazamentos | Kamael Finance";
@@ -196,6 +198,76 @@ export default function RaioXVazamentosPage() {
                   </p>
                 </div>
               </div>
+            </div>
+
+            {/* Como funcionam os cards e cálculos (colapsável) */}
+            <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowHowItWorks((v) => !v)}
+                className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-800 dark:text-zinc-100">
+                    Como funcionam os cards e a nota do Raio-X?
+                  </span>
+                </div>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                    showHowItWorks ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {showHowItWorks && (
+                <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-2.5 text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                  <ul className="space-y-1.5 list-disc pl-4">
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Saúde Financeira (0 a 100):
+                      </strong>{" "}
+                      combina 3 pilares — <strong>Comprometimento da renda</strong>{" "}
+                      (até 40 pts), <strong>Reserva acumulada</strong> frente a 6
+                      meses de custo (até 30 pts) e{" "}
+                      <strong>Controle de pequenos gastos</strong> (até 30 pts).
+                      Faixas: 80+ <em>Excelente</em>, 60–79 <em>Saudável</em>,
+                      40–59 <em>Atenção</em>, abaixo de 40 <em>Crítico</em>.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Renda comprometida (dia 1º):
+                      </strong>{" "}
+                      mostra qual percentual da sua renda mensal já nasce travado
+                      com contas fixas, assinaturas e faturas de cartão do mês
+                      atual antes mesmo dos gastos do dia a dia.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Pequenos gastos (até R$ 80):
+                      </strong>{" "}
+                      soma todos os gastos variáveis pequenos (até R$ 80 cada)
+                      dos últimos 90 dias, calcula a média mensal e projeta para
+                      12 meses para revelar o impacto invisível no ano.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Assinaturas anuais:
+                      </strong>{" "}
+                      soma todas as assinaturas ativas cadastradas e multiplica
+                      por 12 meses para mostrar quanto elas custam no ano.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Mapa de calor por dia da semana:
+                      </strong>{" "}
+                      agrupa seus gastos dos últimos 90 dias de domingo a sábado
+                      para mostrar os dias em que você mais gasta (verde = leve,
+                      amarelo = moderado, vermelho = pico).
+                    </li>
+                  </ul>
+                </div>
+              )}
             </div>
 
             {/* Ações recomendadas */}
