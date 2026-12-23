@@ -13,6 +13,8 @@ import {
   Sparkles,
   CheckCircle2,
   X,
+  Lightbulb,
+  ChevronDown,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -55,6 +57,7 @@ export default function DiaDaLiberdadePage() {
   // Controles do simulador Bola de Neve vs Avalanche
   const [strategy, setStrategy] = useState<"snowball" | "avalanche">("snowball");
   const [extraMonthlyInput, setExtraMonthlyInput] = useState<string>("0");
+  const [showHowItWorks, setShowHowItWorks] = useState<boolean>(false);
 
   // Modal Adicionar / Editar Dívida Extra
   const [modalOpen, setModalOpen] = useState<boolean>(false);
@@ -445,6 +448,71 @@ export default function DiaDaLiberdadePage() {
                   </p>
                 </div>
               </div>
+            </div>
+
+            {/* Como funciona o Dia da Liberdade (colapsável) */}
+            <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowHowItWorks((v) => !v)}
+                className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-800 dark:text-zinc-100">
+                    Como funcionam os dados e o simulador desta página?
+                  </span>
+                </div>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                    showHowItWorks ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {showHowItWorks && (
+                <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-2.5 text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                  <ul className="space-y-1.5 list-disc pl-4">
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        De onde vêm os números:
+                      </strong>{" "}
+                      o sistema puxa automaticamente todos os{" "}
+                      <strong>parcelamentos futuros dos seus cartões de crédito</strong>{" "}
+                      (que ainda não venceram nem foram pagos) e soma com os{" "}
+                      <strong>empréstimos ou dívidas extras</strong> que você
+                      cadastrar no botão <em>+ Adicionar dívida / empréstimo</em>.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Data da Liberdade e Próximo alívio:
+                      </strong>{" "}
+                      mostra o mês exato em que todas as suas parcelas terminam
+                      e qual é a próxima parcela que vai acabar — revelando
+                      quanto de renda mensal volta a ficar livre no seu bolso.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Bola de Neve (menor saldo primeiro):
+                      </strong>{" "}
+                      direciona o valor extra + o dinheiro das parcelas que vão
+                      acabando para quitar primeiro a menor dívida, gerando
+                      vitórias rápidas e motivação.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Avalanche (maior juro primeiro):
+                      </strong>{" "}
+                      foca primeiro na dívida com a maior taxa de juros mensal,
+                      gerando a maior economia possível em juros no total.
+                    </li>
+                  </ul>
+                  <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                    O simulador abaixo é 100% visual e não altera suas faturas
+                    nem seus lançamentos reais.
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Simulador Bola de Neve vs. Avalanche */}

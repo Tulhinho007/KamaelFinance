@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  Activity,
   Flame,
   Calendar,
   Lightbulb,
@@ -279,109 +278,47 @@ export default function RaioXVazamentosPage() {
               </div>
             </div>
 
-            {/* Top Vazamentos Anualizados */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <section className="lg:col-span-8 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
-                      <Activity className="w-4 h-4 text-rose-500" />
-                      <span>Maiores vazamentos repetitivos (efeito anual)</span>
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                      Gastos variáveis agrupados e projetados para 12 meses.
-                    </p>
-                  </div>
+            {/* Assinaturas fixas */}
+            <section className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl overflow-hidden flex flex-col">
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-white/[0.06]">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-500" />
+                  <span>Assinaturas fixas</span>
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Custo silencioso em 12 meses.
+                </p>
+              </div>
+
+              {raioX.subscriptions.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-400 dark:text-zinc-500 my-auto">
+                  Nenhuma assinatura cadastrada no sistema.
                 </div>
-
-                {raioX.topLeaks.length === 0 ? (
-                  <div className="p-10 text-center text-xs text-slate-400 dark:text-zinc-500">
-                    Nenhum gasto repetitivo detectado nos últimos 90 dias.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-                    {raioX.topLeaks.map((item) => (
-                      <div
-                        key={item.label}
-                        className="px-5 py-3 flex items-center justify-between gap-3"
-                      >
-                        <div className="min-w-0">
-                          <span className="text-sm font-medium text-slate-900 dark:text-zinc-100 block truncate">
-                            {item.label}
-                          </span>
-                          <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
-                            {item.count}x em 90 dias · ticket médio{" "}
-                            {isPrivate ? "R$ •••" : formatBRL(item.avgTicket)}
-                          </span>
-                        </div>
-
-                        <div className="text-right shrink-0 tabular-nums">
-                          <span className="text-sm font-semibold text-rose-600 dark:text-rose-400 block">
-                            <CurrencyValue
-                              value={item.annualized}
-                              subtleCents={false}
-                            />
-                            <span className="text-[11px] font-normal text-slate-400">
-                              /ano
-                            </span>
-                          </span>
-                          <span className="text-[11px] text-slate-400 dark:text-zinc-500">
-                            ~
-                            <CurrencyValue
-                              value={item.monthlyAvg}
-                              subtleCents={false}
-                            />
-                            /mês
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-
-              {/* Assinaturas */}
-              <section className="lg:col-span-4 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl overflow-hidden flex flex-col">
-                <div className="px-5 py-4 border-b border-slate-100 dark:border-white/[0.06]">
-                  <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-500" />
-                    <span>Assinaturas fixas</span>
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                    Custo silencioso em 12 meses.
-                  </p>
-                </div>
-
-                {raioX.subscriptions.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-400 dark:text-zinc-500 my-auto">
-                    Nenhuma assinatura cadastrada no sistema.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-                    {raioX.subscriptions.map((sub) => (
-                      <div
-                        key={sub.id}
-                        className="px-5 py-3 flex items-center justify-between gap-2 text-xs"
-                      >
-                        <span className="font-medium text-slate-800 dark:text-zinc-200 truncate">
-                          {sub.name}
+              ) : (
+                <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                  {raioX.subscriptions.map((sub) => (
+                    <div
+                      key={sub.id}
+                      className="px-5 py-3 flex items-center justify-between gap-2 text-xs"
+                    >
+                      <span className="font-medium text-slate-800 dark:text-zinc-200 truncate">
+                        {sub.name}
+                      </span>
+                      <div className="text-right tabular-nums shrink-0">
+                        <span className="font-semibold text-slate-900 dark:text-zinc-100 block">
+                          <CurrencyValue value={sub.annual} subtleCents={false} />
+                          /ano
                         </span>
-                        <div className="text-right tabular-nums shrink-0">
-                          <span className="font-semibold text-slate-900 dark:text-zinc-100 block">
-                            <CurrencyValue value={sub.annual} subtleCents={false} />
-                            /ano
-                          </span>
-                          <span className="text-[11px] text-slate-400 dark:text-zinc-500">
-                            <CurrencyValue value={sub.amount} subtleCents={false} />
-                            /mês
-                          </span>
-                        </div>
+                        <span className="text-[11px] text-slate-400 dark:text-zinc-500">
+                          <CurrencyValue value={sub.amount} subtleCents={false} />
+                          /mês
+                        </span>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           </>
         )}
       </div>

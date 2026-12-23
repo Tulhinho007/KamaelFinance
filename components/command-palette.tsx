@@ -26,7 +26,6 @@ import {
   ShoppingBag,
   CalendarCheck2,
   Activity,
-  Clock,
   Scale,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-context";
@@ -182,15 +181,6 @@ export function CommandPalette() {
         group: "Navegação",
         icon: Activity,
         action: () => go("/visao/raio-x"),
-      },
-      {
-        id: "nav-projecao",
-        label: "Projeção 12 Meses",
-        subtitle: "Visão Financeira · Máquina do tempo, cenários E se e autonomia da reserva",
-        keywords: "projecao 12 meses futuro maquina tempo cenarios reserva autonomia runway visao",
-        group: "Navegação",
-        icon: Clock,
-        action: () => go("/visao/projecao"),
       },
       {
         id: "nav-divisao-justa",
