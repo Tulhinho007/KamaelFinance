@@ -13,6 +13,7 @@ import {
   Loader2,
   ChevronDown,
   Save,
+  Lightbulb,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -50,6 +51,7 @@ export default function PossoComprarPage() {
   const [snapshot, setSnapshot] = useState<FinancialVisionSnapshot | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [showBaseConfig, setShowBaseConfig] = useState<boolean>(false);
+  const [showHowItWorks, setShowHowItWorks] = useState<boolean>(false);
   const [showTable, setShowTable] = useState<boolean>(false);
   const [savingPrefs, setSavingPrefs] = useState<boolean>(false);
 
@@ -238,6 +240,82 @@ export default function PossoComprarPage() {
           </div>
         ) : (
           <>
+            {/* Como funciona o simulador (colapsável para manter a tela limpa) */}
+            <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowHowItWorks((v) => !v)}
+                className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                  <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-800 dark:text-zinc-100">
+                    Como funciona o simulador &quot;Posso Comprar?&quot;
+                  </span>
+                  {effectiveMonthlyIncome > 0 && (
+                    <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                      · Base: renda{" "}
+                      <CurrencyValue
+                        value={effectiveMonthlyIncome}
+                        subtleCents={false}
+                      />
+                      /mês ({parsedWorkHours}h)
+                    </span>
+                  )}
+                </div>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                    showHowItWorks ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {showHowItWorks && (
+                <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-2.5 text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                  <ul className="space-y-1.5 list-disc pl-4">
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Veredito (Tranquilo / Atenção / Risco):
+                      </strong>{" "}
+                      o sistema puxa automaticamente sua renda mensal, desconta
+                      contas fixas, assinaturas e todas as faturas futuras já
+                      lançadas nos seus cartões e verifica se a nova parcela
+                      deixa algum dos próximos 12 meses apertado ou no vermelho.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Custo em horas de vida:
+                      </strong>{" "}
+                      divide sua renda pelas horas trabalhadas no mês (ajustável
+                      em <em>Base de renda &amp; horas</em>) para mostrar
+                      quantas horas e dias de trabalho aquele item realmente
+                      custa.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        À vista vs. Parcelado (CDI):
+                      </strong>{" "}
+                      compara matematicamente o desconto à vista contra parcelar
+                      e deixar o dinheiro rendendo em uma caixinha/CDB (já
+                      descontando imposto de renda), indicando qual opção coloca
+                      mais dinheiro no seu bolso.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Se você investisse esse valor:
+                      </strong>{" "}
+                      mostra quanto esse valor renderia em 1, 3 e 5 anos no CDI
+                      líquido se fosse investido em vez de gasto.
+                    </li>
+                  </ul>
+                  <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                    Tudo aqui é 100% simulação — testar uma compra não cria
+                    despesa nem altera suas faturas reais.
+                  </p>
+                </div>
+              )}
+            </div>
+
             {/* Painel retrátil de parâmetros base (renda, horas/mês, CDI) */}
             {(showBaseConfig || effectiveMonthlyIncome <= 0) && (
               <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 sm:p-5 space-y-4">
