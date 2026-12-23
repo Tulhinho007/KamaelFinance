@@ -11,6 +11,8 @@ import {
   Loader2,
   Scale,
   CheckCircle2,
+  Lightbulb,
+  ChevronDown,
 } from "lucide-react";
 import {
   calculateFairSplit,
@@ -38,6 +40,7 @@ export default function DivisaoJustaPage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const [showHowItWorks, setShowHowItWorks] = useState<boolean>(false);
 
   // Form nova despesa compartilhada
   const [expTitle, setExpTitle] = useState<string>("");
@@ -374,10 +377,13 @@ export default function DivisaoJustaPage() {
                         key={idx}
                         className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-white/90 dark:bg-zinc-900/80 border border-emerald-200/70 dark:border-emerald-500/25 text-xs"
                       >
-                        <div className="flex items-center gap-2 font-medium text-slate-800 dark:text-zinc-100">
-                          <span>{t.fromName}</span>
+                        <div className="flex items-center gap-1.5 font-medium text-slate-800 dark:text-zinc-100 flex-wrap">
+                          <span className="font-semibold">{t.fromName}</span>
+                          <span className="text-slate-500 dark:text-zinc-400 font-normal">
+                            transfere para
+                          </span>
                           <ArrowRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                          <span>{t.toName}</span>
+                          <span className="font-semibold">{t.toName}</span>
                         </div>
                         <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                           <CurrencyValue value={t.amount} />
@@ -388,6 +394,79 @@ export default function DivisaoJustaPage() {
                 )}
               </div>
             )}
+
+            {/* Como funciona o cálculo (colapsável para manter a tela limpa) */}
+            <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowHowItWorks((v) => !v)}
+                className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-800 dark:text-zinc-100">
+                    Como funciona o cálculo da parte justa e do acerto do mês?
+                  </span>
+                </div>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                    showHowItWorks ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {showHowItWorks && (
+                <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-3 text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                  <ol className="space-y-2 list-decimal pl-4">
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Proporção da renda:
+                      </strong>{" "}
+                      somamos a renda de todos e descobrimos qual percentual da
+                      renda da casa vem de cada pessoa (
+                      <span className="font-mono text-[11px]">
+                        Renda da pessoa ÷ Renda combinada
+                      </span>
+                      ).
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Parte justa (Cota):
+                      </strong>{" "}
+                      aplicamos esse mesmo percentual sobre o total das despesas
+                      da casa. Assim, todos comprometem exatamente a{" "}
+                      <strong>mesma fatia do próprio salário</strong>
+                      {calc.totalIncome > 0 && calc.totalExpenses > 0 && (
+                        <>
+                          {" "}
+                          (no seu cenário atual:{" "}
+                          <strong className="text-emerald-600 dark:text-emerald-400">
+                            {((calc.totalExpenses / calc.totalIncome) * 100)
+                              .toFixed(1)
+                              .replace(".", ",")}
+                            %
+                          </strong>{" "}
+                          do salário de cada um)
+                        </>
+                      )}
+                      .
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Acerto do mês:
+                      </strong>{" "}
+                      comparamos a parte justa com o que cada um já pagou. Quem
+                      pagou menos que sua cota transfere a diferença (ex.: via
+                      Pix) para quem pagou a mais — deixando tudo empatado.
+                    </li>
+                  </ol>
+                  <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                    Prefere dividir meio a meio independente do salário? Basta
+                    trocar para <strong>Igual (50/50)</strong> no topo.
+                  </p>
+                </div>
+              )}
+            </div>
 
             {/* Participantes e Rendas */}
             <section className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl p-5 space-y-4">

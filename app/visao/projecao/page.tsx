@@ -10,6 +10,7 @@ import {
   Loader2,
   ChevronDown,
   Sparkles,
+  Lightbulb,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -41,6 +42,7 @@ export default function Projecao12MesesPage() {
   const [snapshot, setSnapshot] = useState<FinancialVisionSnapshot | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [showTable, setShowTable] = useState<boolean>(false);
+  const [showHowItWorks, setShowHowItWorks] = useState<boolean>(false);
 
   // Controles dos cenários "E se...?" (100% simulação — nunca altera dados reais)
   const [startingBalanceInput, setStartingBalanceInput] = useState<string>("");
@@ -290,6 +292,115 @@ export default function Projecao12MesesPage() {
                   </p>
                 </div>
               </div>
+            </div>
+
+            {/* Como funciona + Base do cálculo usada (colapsável) */}
+            <div className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowHowItWorks((v) => !v)}
+                className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                  <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-800 dark:text-zinc-100">
+                    Como funciona esta projeção?
+                  </span>
+                  {snapshot && (
+                    <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                      · Base usada: renda{" "}
+                      <CurrencyValue
+                        value={
+                          snapshot.prefs.monthlyIncomeOverride ??
+                          snapshot.avgMonthlyIncome
+                        }
+                        subtleCents={false}
+                      />
+                      /mês − gastos/faturas médios{" "}
+                      <CurrencyValue
+                        value={result.avgMonthlyOutflow}
+                        subtleCents={false}
+                      />
+                      /mês
+                    </span>
+                  )}
+                </div>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                    showHowItWorks ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {showHowItWorks && (
+                <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-3 text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                  <ul className="space-y-1.5 list-disc pl-4">
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Quanto sua reserva aguenta:
+                      </strong>{" "}
+                      divide seu caixa/reserva inicial pelo seu custo médio
+                      mensal — mostra quantos meses você consegue pagar tudo se
+                      ficar sem renda hoje.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Caixa em 12 meses (atual):
+                      </strong>{" "}
+                      soma mês a mês sua renda menos contas fixas, assinaturas e
+                      faturas futuras já lançadas nos cartões, partindo do seu
+                      caixa inicial.
+                    </li>
+                    <li>
+                      <strong className="text-slate-800 dark:text-zinc-100">
+                        Cenários &quot;E se...?&quot;:
+                      </strong>{" "}
+                      permite testar sem risco o que acontece se você fizer uma
+                      renda extra, cortar gastos, receber um 13º ou ficar alguns
+                      meses sem salário — destacando em{" "}
+                      <strong>Menor caixa no ano</strong> se algum mês ficaria
+                      no vermelho.
+                    </li>
+                  </ul>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                      Testar exemplo rápido:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleResetScenarios();
+                        setIncomeLossMonths(3);
+                        setIncomeLossStart(1);
+                      }}
+                      className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-white/[0.1] bg-slate-50 hover:bg-slate-100 dark:bg-zinc-950 dark:hover:bg-zinc-800 text-[11px] font-medium text-slate-700 dark:text-zinc-200 cursor-pointer"
+                    >
+                      3 meses sem renda
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleResetScenarios();
+                        setExpenseCutInput("300");
+                      }}
+                      className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-white/[0.1] bg-slate-50 hover:bg-slate-100 dark:bg-zinc-950 dark:hover:bg-zinc-800 text-[11px] font-medium text-slate-700 dark:text-zinc-200 cursor-pointer"
+                    >
+                      Economizar R$ 300/mês
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleResetScenarios();
+                        setExtraIncomeInput("500");
+                      }}
+                      className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-white/[0.1] bg-slate-50 hover:bg-slate-100 dark:bg-zinc-950 dark:hover:bg-zinc-800 text-[11px] font-medium text-slate-700 dark:text-zinc-200 cursor-pointer"
+                    >
+                      Renda extra +R$ 500/mês
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Painel de Cenários "E se...?" */}
